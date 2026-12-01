@@ -15,17 +15,14 @@ export default defineConfig({
   // Each entry maps an old slug to its closest equivalent on the new portfolio
   // so SEO signals consolidate instead of leaking into 404s.
   redirects: {
-    // Lingofable case study is archived (src/pages/work/_lingofable.astro) —
-    // temporary redirects so old links land on /home until it's restored.
-    "/lingofable": { status: 302, destination: "/home" },
-    "/work/lingofable": { status: 302, destination: "/home" },
+    "/lingofable": { status: 301, destination: "/work/lingofable" },
     "/splunk-case-study": { status: 301, destination: "/work/splunk" },
     "/microsoft-copilot": {
       status: 301,
       destination: "https://www.behance.net/gallery/229681695/Microsoft-x-DCC-SP25",
     },
     "/play": { status: 301, destination: "/playground" },
-    "/cu-reviews": { status: 301, destination: "/work/cu-reviews" },
+    "/cu-reviews": { status: 301, destination: "/home" },
     "/gcal-wrapped": { status: 301, destination: "/work/gcal-wrapped" },
   },
   vite: {
