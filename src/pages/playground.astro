@@ -3,29 +3,86 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Sidebar from "../components/home/Sidebar.astro";
 import Footer from "../components/home/Footer.astro";
 import CustomCursor from "../components/home/CustomCursor.astro";
-import Starfield from "../components/welcome/Starfield.astro";
 import { getCurrentVisitor } from "../lib/visitor-server";
 
 export const prerender = false;
 
 const visitor = await getCurrentVisitor(Astro);
 const cursorColor = visitor?.color ?? "pink";
+
+// ASCII sky: mono glyphs scattered on a jittered grid. Seeded so the layout
+// is identical on every load (no hydration, no layout shift).
+function mulberry32(a: number) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rand = mulberry32(29);
+const COLS = 12;
+const ROWS = 9;
+const stars: { x: number; y: number; glyph: string; tone: string; delay: number }[] = [];
+for (let row = 0; row < ROWS; row++) {
+  for (let col = 0; col < COLS; col++) {
+    const [skip, jx, jy, kind, delay] = [rand(), rand(), rand(), rand(), rand()];
+    if (skip < 0.35) continue;
+    // Keep the middle of the sky clear so no glyph sits behind the title.
+    const inTitle = col >= 3 && col <= 8 && row >= 3 && row <= 5;
+    if (inTitle) continue;
+    // Mostly faint dots, a few plus signs, the odd bright asterisk.
+    const [glyph, tone] = kind < 0.6 ? [".", "dim"] : kind < 0.88 ? ["+", "mid"] : ["*", "bright"];
+    stars.push({
+      x: ((col + 0.1 + jx * 0.8) / COLS) * 100,
+      y: ((row + 0.1 + jy * 0.8) / ROWS) * 100,
+      glyph,
+      tone,
+      delay: delay * 9,
+    });
+  }
+}
 ---
 
 <BaseLayout title="Playground — Megan Yap">
   <div class="flex items-stretch min-h-screen">
-    <Sidebar active="playground" anon={!visitor} visitorCard={visitor ? { name: visitor.name, color: visitor.color, number: visitor.number, issuedAt: visitor.issuedAt, signature: visitor.signature } : null} />
+    <Sidebar
+      active="playground"
+      anon={!visitor}
+      visitorCard={visitor
+        ? {
+            name: visitor.name,
+            color: visitor.color,
+            number: visitor.number,
+            issuedAt: visitor.issuedAt,
+            signature: visitor.signature,
+          }
+        : null}
+    />
 
-    <main class="pg-main relative flex flex-1 min-w-0 overflow-hidden items-center justify-center p-10">
-      <!-- Cosmic backdrop: solid cosmos color + ambient starfield. Animates
-           in on page arrival (see `.pg-cosmic-veil` keyframes below). -->
-      <div class="pg-cosmic-veil" aria-hidden="true">
-        <Starfield />
+    <main
+      class="pg-main relative flex flex-1 min-w-0 overflow-hidden items-center justify-center p-10"
+    >
+      <!-- Flat cosmos backdrop with a sky of ASCII stars. -->
+      <div class="pg-sky" aria-hidden="true">
+        {
+          stars.map((s) => (
+            <span
+              class={`pg-star pg-star--${s.tone}`}
+              style={`left:${s.x}%;top:${s.y}%;animation-delay:-${s.delay.toFixed(2)}s;`}
+            >
+              {s.glyph}
+            </span>
+          ))
+        }
       </div>
 
-      <!-- Single translucent overlay dead-center: mono "coming soon". -->
       <div class="pg-coming-soon relative z-[1]">
-        <span>coming soon</span>
+        <p class="pg-eyebrow">03. Playground</p>
+        <h2 class="pg-title">Coming soon</h2>
+        <p class="pg-note">Something to tinker with is on its way.</p>
       </div>
     </main>
   </div>
@@ -37,69 +94,102 @@ const cursorColor = visitor?.color ?? "pink";
 
 <style>
   /*
-    Cosmic stage for the Playground page. Sidebar stays cream (site
-    identity); the main area flips to a deep-ink reading-room with a
-    drifting starfield. Content is a single "coming soon" mono chip on
-    a translucent overlay, centered. An entrance animation fades the
-    veil in on mount so arriving feels like "stepping out into cosmos".
+    Playground stage. Sidebar stays cream (site identity); the main area is
+    a flat cosmos surface with mono-glyph stars. No gradients, blur or
+    shadows — the only content is a design-system Tag reading "coming soon".
   */
   .pg-main {
-    background:
-      radial-gradient(
-        1100px 760px at 22% -10%,
-        var(--color-cosmos-1, #1b1f30) 0%,
-        var(--color-cosmos, #0a0d16) 55%,
-        var(--color-cosmos-2, #05060d) 100%
-      );
-    color: var(--color-ink-inverted);
+    background: var(--color-cosmos);
   }
 
-  .pg-cosmic-veil {
+  .pg-sky {
     position: absolute;
     inset: 0;
     pointer-events: none;
     overflow: hidden;
-    opacity: 0;
-    transform: scale(1.08);
-    animation: pg-veil-arrive 720ms var(--ease-out-soft) forwards;
-  }
-
-  /*
-    The lone "coming soon" plaque. Translucent cream wash + backdrop
-    blur so the starfield shines through softly. Mono caps, tracked
-    out, quiet. Fades in after the veil settles.
-  */
-  .pg-coming-soon {
-    padding: 14px 26px;
-    border-radius: 10px;
-    background: rgba(234, 230, 219, 0.08);
-    box-shadow: inset 0 0 0 1px rgba(234, 230, 219, 0.22);
-    backdrop-filter: blur(12px) saturate(1.05);
-    -webkit-backdrop-filter: blur(12px) saturate(1.05);
     font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--color-starlight, #d8dde8);
-    opacity: 0;
-    animation: pg-content-arrive 560ms var(--ease-out-soft) 280ms forwards;
+    font-size: var(--text-subtitle-2);
+    line-height: 1;
+    user-select: none;
+    animation: pg-arrive var(--duration-slow) var(--ease-out-soft) both;
   }
 
-  @keyframes pg-veil-arrive {
-    from { opacity: 0; transform: scale(1.08); }
-    to   { opacity: 1; transform: scale(1); }
+  .pg-star {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    /* Stepped so stars blink like terminal characters instead of glowing. */
+    animation: pg-twinkle 9s steps(1, end) infinite;
   }
-  @keyframes pg-content-arrive {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
+  .pg-star--dim {
+    color: var(--color-starlight-1);
+  }
+  .pg-star--mid {
+    color: var(--color-starlight);
+  }
+  .pg-star--bright {
+    color: var(--color-starlight-0);
+  }
+
+  /* Title lockup: mono eyebrow, Gelica display line, mono note. Same type
+     pairing as the page headers elsewhere, set in starlight on cosmos. */
+  .pg-eyebrow,
+  .pg-note {
+    font-family: var(--font-mono);
+    font-size: var(--text-subtitle-2);
+    line-height: 1.4;
+    color: var(--color-starlight-1);
+    text-wrap: balance;
+  }
+  .pg-eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .pg-title {
+    margin: 16px 0 20px;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-h1);
+    line-height: 1;
+    color: var(--color-starlight-0);
+  }
+  @media (min-width: 768px) {
+    .pg-title {
+      font-size: var(--text-display);
+      line-height: var(--text-display--line-height);
+      letter-spacing: var(--text-display--letter-spacing);
+    }
+  }
+
+  .pg-coming-soon {
+    text-align: center;
+    animation: pg-arrive var(--duration-slow) var(--ease-out-soft) var(--duration-base) both;
+  }
+
+  @keyframes pg-twinkle {
+    0%,
+    86%,
+    100% {
+      opacity: 1;
+    }
+    88%,
+    98% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes pg-arrive {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pg-cosmic-veil,
+    .pg-sky,
+    .pg-star,
     .pg-coming-soon {
       animation: none;
     }
-    .pg-cosmic-veil { opacity: 1; transform: none; }
-    .pg-coming-soon { opacity: 1; transform: none; }
   }
 </style>
