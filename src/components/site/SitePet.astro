@@ -753,6 +753,28 @@
     color: #f3e9d6;
   }
 
+  /* Dragging a hat to the pet: no scroll/pan hijack on touch, a copy of
+     the hat follows the pointer, and the stand looks emptied while its
+     hat is in the air. */
+  .hat-rack__toggle,
+  .hat-rack__opt {
+    touch-action: none;
+  }
+  .hat-rack[data-hat-dragging="toggle"] .hat-rack__toggle svg {
+    opacity: 0.3;
+  }
+  .hat-drag-ghost {
+    position: fixed;
+    z-index: 200;
+    pointer-events: none;
+    /* Sit just above the pointer so a fingertip doesn't cover the hat. */
+    transform: translate(-50%, -85%) scale(1.4);
+    transform-origin: 50% 100%;
+  }
+  .hat-drag-ghost svg {
+    display: block;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .hat-rack__toggle,
     .hat-rack__menu,
@@ -2162,36 +2184,154 @@
         return;
       }
       rack.dataset.wired = "1";
+      function chooseHat(choice: HatKey) {
+        const prev = readHat();
+        try {
+          localStorage.setItem(HAT_KEY, choice);
+        } catch {}
+        applyHat(choice);
+        if (prev !== choice) {
+          fetch("/api/hat-picks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ from: prev, to: choice }),
+          }).catch(() => {});
+        }
+        rack!.removeAttribute("data-open");
+        const pet = el();
+        if (pet && !reduced) {
+          pet.setAttribute("data-hopping", "");
+          window.setTimeout(() => pet.removeAttribute("data-hopping"), 520);
+        }
+      }
+
+      /*
+        Drag a hat onto the pet. Pressing a menu option (or the hat sitting
+        on the stand) and moving past a small threshold lifts a copy of the
+        hat that follows the pointer; releasing it over the pet puts it on.
+        Releasing anywhere else changes nothing. A press without movement
+        is still a plain click, so the menu works exactly as before.
+      */
+      const DRAG_START_PX = 6;
+      const HAT_THANKS = ["ooh, for me?", "thanks!", "how do i look?", "nice throw", "fits great"];
+      let suppressClick = false;
+
+      function overPet(x: number, y: number) {
+        const hit = el()?.querySelector<HTMLElement>("[data-pet-hit]");
+        if (!hit) return false;
+        const r = hit.getBoundingClientRect();
+        // Generous target: the pet is small and keeps walking.
+        return x >= r.left - 20 && x <= r.right + 20 && y >= r.top - 36 && y <= r.bottom + 16;
+      }
+
+      function wireHatDrag(source: HTMLElement, hatFor: () => HatKey, kind: "toggle" | "option") {
+        let start: { x: number; y: number; id: number } | null = null;
+        let ghost: HTMLElement | null = null;
+        let hat: HatKey = "none";
+        let petHeld = false;
+
+        function holdPet(on: boolean) {
+          if (on === petHeld) return;
+          petHeld = on;
+          const pet = el();
+          if (!pet || dragging) return;
+          // Same pause the pet does when hovered, so it waits for the hat.
+          hovered = on;
+          if (on) pet.setAttribute("data-paused", "");
+          else pet.removeAttribute("data-paused");
+        }
+
+        function finish(keepPetHeld = false) {
+          if (!keepPetHeld) holdPet(false);
+          petHeld = false;
+          ghost?.remove();
+          ghost = null;
+          start = null;
+          rack!.removeAttribute("data-hat-dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onCancel);
+        }
+
+        function onMove(e: PointerEvent) {
+          if (!start || e.pointerId !== start.id) return;
+          if (!ghost) {
+            if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < DRAG_START_PX) return;
+            const art = rack!.querySelector<SVGElement>(`[data-hat-choice="${hat}"] svg`);
+            if (!art) return;
+            ghost = document.createElement("div");
+            ghost.className = "hat-drag-ghost";
+            ghost.setAttribute("aria-hidden", "true");
+            ghost.appendChild(art.cloneNode(true));
+            document.body.appendChild(ghost);
+            rack!.setAttribute("data-hat-dragging", kind);
+            // Close the menu so it isn't in the way of the throw.
+            rack!.removeAttribute("data-open");
+            rack!.setAttribute("data-hat-picked", "");
+          }
+          ghost.style.left = `${e.clientX}px`;
+          ghost.style.top = `${e.clientY}px`;
+          holdPet(overPet(e.clientX, e.clientY));
+        }
+
+        function onUp(e: PointerEvent) {
+          if (!start || e.pointerId !== start.id) return;
+          const wasDragging = !!ghost;
+          const landed = wasDragging && overPet(e.clientX, e.clientY);
+          // A mouse left resting on the pet keeps it paused; the pet's own
+          // pointerleave releases it. Touch has no hover to hand over to.
+          finish(landed && e.pointerType === "mouse");
+          if (!wasDragging) return;
+          // The release may still fire a click on the source; swallow it.
+          suppressClick = true;
+          window.setTimeout(() => (suppressClick = false), 0);
+          (document.activeElement as HTMLElement)?.blur?.();
+          if (landed) {
+            chooseHat(hat);
+            // Don't let the pending hover greeting talk over the thank-you.
+            window.clearTimeout(hoverTimer);
+            const pet = el();
+            if (pet) saySomething(pet, HAT_THANKS, 1600);
+          }
+        }
+
+        function onCancel(e: PointerEvent) {
+          if (start && e.pointerId === start.id) finish();
+        }
+
+        // Move/up are tracked on the window, not the source: a quick flick
+        // leaves the small hat button before its first pointermove fires.
+        source.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || start) return;
+          hat = hatFor();
+          if (hat === "none") return;
+          start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onCancel);
+        });
+      }
+
       rack.querySelectorAll<HTMLElement>("[data-hat-choice]").forEach((btn) => {
+        const choice = (btn.dataset.hatChoice || "none") as HatKey;
+        wireHatDrag(btn, () => choice, "option");
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
-          const prev = readHat();
-          const choice = (btn.dataset.hatChoice || "none") as HatKey;
-          try {
-            localStorage.setItem(HAT_KEY, choice);
-          } catch {}
-          applyHat(choice);
-          if (prev !== choice) {
-            fetch("/api/hat-picks", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ from: prev, to: choice }),
-            }).catch(() => {});
-          }
-          rack.removeAttribute("data-open");
+          if (suppressClick) return;
+          chooseHat(choice);
           rack.setAttribute("data-hat-picked", "");
           // Blur so :focus-within doesn't keep the menu visible.
           (document.activeElement as HTMLElement)?.blur?.();
-          const pet = el();
-          if (pet && !reduced) {
-            pet.setAttribute("data-hopping", "");
-            window.setTimeout(() => pet.removeAttribute("data-hopping"), 520);
-          }
         });
       });
       const toggle = rack.querySelector<HTMLButtonElement>("[data-rack-toggle]");
+      // The stand shows the sprout until a hat is worn, then the worn hat.
+      if (toggle) {
+        wireHatDrag(toggle, () => (readHat() === "none" ? "sprout" : readHat()), "toggle");
+      }
       toggle?.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (suppressClick) return;
         if (rack.hasAttribute("data-open")) rack.removeAttribute("data-open");
         else rack.setAttribute("data-open", "");
       });
