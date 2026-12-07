@@ -325,12 +325,13 @@ const CATEGORIES: Category[] = [
   /* Every lane sits in the same grid cell, so the frame is always as tall
      as the tallest category and switching never shifts the page. Inactive
      lanes are hidden with `visibility` (not `display`) to keep their size.
-     Lanes are top-aligned so covers start at the same y in every category. */
+     Each lane is centered in that cell so shorter rows (square song covers)
+     stay level with the arrows. */
   .favorites-lane-frame {
     flex: 1;
     min-width: 0;
     display: grid;
-    align-items: start;
+    align-items: center;
   }
   .favorites-lane {
     grid-area: 1 / 1;
