@@ -51,6 +51,23 @@ const logHtml = renderLogHtml(log.body, { previews: true });
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           <div class="flex flex-col gap-8 md:pt-0">
             <ProjectIndexCard
+              title="GCal Wrapped"
+              role="Co-Creator, Design, Dev"
+              team="with Simon Ilincev"
+              shipped="Apr - May 2025"
+              category="side-project"
+              description="Interactive Calendar Wrapped experience for college students"
+              metrics={[
+                { value: "11M+", label: "hours analyzed" },
+                { value: "18K+", label: "wraps" },
+                { value: "100+", label: "countries" },
+              ]}
+              image="/images/projects/gcal-wrapped.gif"
+              imageAspect="716 / 476"
+              href="/work/gcal-wrapped"
+              tilt={-0.6}
+            />
+            <ProjectIndexCard
               title="Lingofable"
               role="Co-Founder, Design, Dev, Marketing"
               team="with Simon Ilincev"
@@ -66,23 +83,6 @@ const logHtml = renderLogHtml(log.body, { previews: true });
               imageHeight={280}
               imagePosition="bottom"
               href="/work/lingofable"
-              tilt={-0.6}
-            />
-            <ProjectIndexCard
-              title="GCal Wrapped"
-              role="Co-Creator, Design, Dev"
-              team="with Simon Ilincev"
-              shipped="Apr - May 2025"
-              category="side-project"
-              description="Interactive Calendar Wrapped experience for college students"
-              metrics={[
-                { value: "11M+", label: "hours analyzed" },
-                { value: "18K+", label: "wraps" },
-                { value: "100+", label: "countries" },
-              ]}
-              image="/images/projects/gcal-wrapped.gif"
-              imageAspect="716 / 476"
-              href="/work/gcal-wrapped"
               tilt={0.5}
             />
             {/* ARCHIVED — Loop
