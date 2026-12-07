@@ -201,7 +201,7 @@ const CATEGORIES: Category[] = [
       {
         CATEGORIES.map((cat, catIdx) => (
           <div
-            class:list={["favorites-lane", catIdx === 0 ? "" : "hidden"]}
+            class:list={["favorites-lane", catIdx === 0 ? "" : "faves-hidden"]}
             data-lane={cat.key}
             data-faves-slide={catIdx}
           >
@@ -285,9 +285,6 @@ const CATEGORIES: Category[] = [
     gap: 8px;
     width: 100%;
     max-width: 100%;
-    /* Fixed height so switching categories doesn't shift layout.
-       Tallest category (5:8 cards) ≈ 237px cover + meta + row padding. */
-    min-height: 340px;
   }
   @media (min-width: 640px) {
     .favorites-carousel {
@@ -325,29 +322,32 @@ const CATEGORIES: Category[] = [
     color: var(--color-ink);
   }
 
-  .favorites-lane {
-    width: 100%;
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .favorites-lane.faves-hidden {
-    display: none;
-  }
+  /* Every lane sits in the same grid cell, so the frame is always as tall
+     as the tallest category and switching never shifts the page. Inactive
+     lanes are hidden with `visibility` (not `display`) to keep their size.
+     Lanes are top-aligned so covers start at the same y in every category. */
   .favorites-lane-frame {
     flex: 1;
     min-width: 0;
+    display: grid;
+    align-items: start;
+  }
+  .favorites-lane {
+    grid-area: 1 / 1;
+    width: 100%;
     display: flex;
-    align-items: center;
+    justify-content: center;
+  }
+  .favorites-lane.faves-hidden {
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .favorites-row {
     display: flex;
     gap: 20px;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
     padding: 32px 4px 24px;
     margin: -16px 0;
   }
@@ -471,43 +471,23 @@ const CATEGORIES: Category[] = [
   }
 
   .favorites-card[data-color="pink"] .favorites-card__cover {
-    background: linear-gradient(
-      145deg,
-      var(--color-pink) 0%,
-      var(--color-pink-0) 70%,
-      var(--color-pink-1) 100%
-    );
+    background: var(--color-pink);
   }
   .favorites-card[data-color="teal"] .favorites-card__cover {
-    background: linear-gradient(
-      145deg,
-      var(--color-teal) 0%,
-      var(--color-teal-0) 70%,
-      var(--color-teal-3) 100%
-    );
+    background: var(--color-teal);
   }
   .favorites-card[data-color="green"] .favorites-card__cover {
-    background: linear-gradient(
-      145deg,
-      var(--color-green) 0%,
-      var(--color-green-0) 70%,
-      var(--color-green-1) 100%
-    );
+    background: var(--color-green);
   }
   .favorites-card[data-color="orange"] .favorites-card__cover {
-    background: linear-gradient(
-      145deg,
-      var(--color-orange) 0%,
-      var(--color-orange-0) 70%,
-      var(--color-orange-1) 100%
-    );
+    background: var(--color-orange);
   }
   .favorites-card[data-color="neutral"] .favorites-card__cover {
-    background: linear-gradient(145deg, var(--color-bg-neutral-2) 0%, var(--color-bg-neutral) 100%);
+    background: var(--color-bg-neutral-2);
     color: var(--color-ink);
   }
   .favorites-card[data-color="ink"] .favorites-card__cover {
-    background: linear-gradient(145deg, #1a1a1a 0%, #242424 70%, #3a3a3a 100%);
+    background: var(--color-ink);
   }
 
   .favorites-card__cover-img {
@@ -647,12 +627,7 @@ const CATEGORIES: Category[] = [
     } catch {}
 
     let current = 0;
-
-    // Initial state: hide all but first
-    slides.forEach((s, i) => {
-      if (i !== 0) s.classList.add("faves-hidden");
-      else s.classList.remove("hidden");
-    });
+    slides.forEach((s, i) => (s.inert = i !== 0));
 
     function show(idx: number) {
       slides[current]
@@ -660,6 +635,7 @@ const CATEGORIES: Category[] = [
         .forEach((el) => el.removeAttribute("data-flipped"));
       slides.forEach((s, i) => {
         s.classList.toggle("faves-hidden", i !== idx);
+        s.inert = i !== idx;
       });
       if (caption) caption.textContent = titles[idx] ?? "";
       current = idx;
