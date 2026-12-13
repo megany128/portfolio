@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import {
   listPendingVisitors,
+  countPendingVisitors,
   approveVisitor,
   approveAllVisitors,
   rejectVisitor,
@@ -10,13 +11,17 @@ import { isAdminAuthorized as isAuthorized } from "../../../lib/admin-server";
 
 export const prerender = false;
 
-/** GET — list pending cards. */
+/** GET — list pending cards (newest first, capped) plus the true total. */
 export async function GET(ctx: APIContext) {
   if (!isAuthorized(ctx)) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const pending = await listPendingVisitors(ctx);
-  return Response.json({ pending });
+  // The list is capped, so the true backlog size comes from its own count.
+  const [pending, total] = await Promise.all([
+    listPendingVisitors(ctx),
+    countPendingVisitors(ctx),
+  ]);
+  return Response.json({ pending, total });
 }
 
 /** POST — moderate. Body: { id, action: "approve"|"reject" } | { action: "approve-all"|"resync-stats" } */
