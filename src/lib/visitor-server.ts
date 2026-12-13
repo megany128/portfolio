@@ -698,6 +698,14 @@ export async function listPendingVisitors(
   }));
 }
 
+/** Total visitors awaiting approval. `listPendingVisitors` is capped, this isn't. */
+export async function countPendingVisitors(ctx: APIContext): Promise<number> {
+  const row = await db(ctx)
+    .prepare(`SELECT COUNT(*) AS n FROM visitors WHERE approved = 0`)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
 /** Approve a visitor card — makes it visible in the gallery. */
 export async function approveVisitor(ctx: APIContext, id: string): Promise<boolean> {
   const d = db(ctx);

@@ -214,8 +214,8 @@ export const prerender = false;
       if (errEl) errEl.style.display = 'none';
       document.getElementById('login').style.display = 'none';
       document.getElementById('app').style.display = '';
-      const { pending } = await res.json();
-      render(pending);
+      const { pending, total } = await res.json();
+      render(pending, total);
       loadLogs();
       if (location.hash === '#logs') switchTab('logs');
     }
@@ -248,11 +248,58 @@ export const prerender = false;
       btn.style.display = count >= 2 ? '' : 'none';
     }
 
-    function render(cards) {
+    // True backlog size from the server. The list itself is capped, so the
+    // number of cards on the page can be smaller than this.
+    let pendingTotal = 0;
+
+    function setPendingCount(total, shown) {
+      pendingTotal = Math.max(total, shown, 0);
+      const fmt = (n) => n.toLocaleString('en-US');
+      document.getElementById('count').textContent =
+        fmt(pendingTotal) + ' pending' +
+        (shown > 0 && shown < pendingTotal ?' · showing newest ' + fmt(shown) : '');
+      updateApproveAllBtn(pendingTotal);
+      updateQueueBadge(pendingTotal);
+    }
+
+    // Bumped whenever the queue is replaced wholesale, so a slower, older
+    // fetch can't repaint cards that Approve All has since cleared.
+    let queueGen = 0;
+
+    // Fetch the next batch once every loaded card has been handled.
+    async function reloadQueue() {
+      const gen = ++queueGen;
       const q = document.getElementById('queue');
-      document.getElementById('count').textContent = cards.length + ' pending';
-      updateApproveAllBtn(cards.length);
-      updateQueueBadge(cards.length);
+      q.innerHTML = '<p class="empty">Loading more…</p>';
+      let data = null;
+      try {
+        const res = await fetch('/api/admin/moderate', {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        if (res.ok) data = await res.json();
+      } catch {
+        // Network error: fall through to the retry prompt.
+      }
+      if (gen !== queueGen) return;
+      if (!data) {
+        q.innerHTML = '';
+        const msg = document.createElement('p');
+        msg.className = 'empty';
+        msg.textContent = 'Couldn’t load the next cards. ';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', reloadQueue);
+        msg.appendChild(retry);
+        q.appendChild(msg);
+        return;
+      }
+      render(data.pending, data.total);
+    }
+
+    function render(cards, total = cards.length) {
+      const q = document.getElementById('queue');
+      setPendingCount(total, cards.length);
       if (!cards.length) {
         q.innerHTML = '<p class="empty">Nothing to review.</p>';
         requestAnimationFrame(updateTopBtn);
@@ -335,11 +382,13 @@ export const prerender = false;
         setTimeout(() => {
           card.remove();
           const remaining = document.querySelectorAll('.card').length;
-          document.getElementById('count').textContent = remaining + ' pending';
-          updateApproveAllBtn(remaining);
-          updateQueueBadge(remaining);
+          setPendingCount(pendingTotal - 1, remaining);
           if (remaining <= 0) {
-            document.getElementById('queue').innerHTML = '<p class="empty">Nothing to review.</p>';
+            if (pendingTotal > 0) {
+              reloadQueue();
+            } else {
+              document.getElementById('queue').innerHTML = '<p class="empty">Nothing to review.</p>';
+            }
           }
           updateTopBtn();
         }, 350);
@@ -350,6 +399,7 @@ export const prerender = false;
       const btn = document.getElementById('approve-all-btn');
       btn.disabled = true;
       btn.textContent = 'Approving…';
+      queueGen++; // drop any next-batch fetch still in flight
       const res = await fetch('/api/admin/moderate', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -362,14 +412,14 @@ export const prerender = false;
         });
         setTimeout(() => {
           document.getElementById('queue').innerHTML = '<p class="empty">Nothing to review.</p>';
-          document.getElementById('count').textContent = '0 pending';
-          updateApproveAllBtn(0);
-          updateQueueBadge(0);
+          setPendingCount(0, 0);
           updateTopBtn();
         }, 350);
       } else {
         btn.disabled = false;
         btn.textContent = 'Approve All';
+        // The dropped next-batch fetch still needs to happen.
+        if (!document.querySelector('.card') && pendingTotal > 0) reloadQueue();
       }
     });
 
