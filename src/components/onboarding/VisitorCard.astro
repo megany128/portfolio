@@ -225,11 +225,6 @@ const { nextNumber, edit = false, existingName, startColor = "pink", existingSig
       >
         {edit ? "save →" : "enter →"}
       </button>
-      {!edit && (
-        <p class="font-[family-name:var(--font-mono)] text-[length:var(--text-small)] text-[var(--color-ink-mute)] tracking-[0.02em] text-center leading-[var(--text-body--line-height)]">
-          Your card will appear in the visitor gallery after review.
-        </p>
-      )}
       <p
         data-submit-error
         class="font-[family-name:var(--font-mono)] text-[13px] text-[var(--color-pink)] opacity-0 transition-opacity duration-200"
@@ -264,7 +259,6 @@ const { nextNumber, edit = false, existingName, startColor = "pink", existingSig
     position: relative;
     width: calc(var(--card-w) * var(--card-scale));
     height: calc(var(--card-h) * var(--card-scale));
-    overflow: hidden;
   }
   .onboarding-card-scale > :global(:first-child) {
     position: absolute;

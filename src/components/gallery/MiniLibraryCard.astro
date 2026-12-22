@@ -125,6 +125,14 @@ const {
   .mini-card-wrap[data-flying] {
     content-visibility: visible;
   }
+  /* The visitor's own card never clips: its "That's you!" pill sits above
+     the top edge, and browsers without overflow-clip-margin (iOS Safari)
+     otherwise cut the pill off at the wrap whenever the card isn't hovered.
+     Only one card matches, so skipping the optimization costs nothing. */
+  .mini-card-wrap:has(> .mini-card-pill) {
+    overflow: visible;
+    content-visibility: visible;
+  }
   /* Virtualization: cards more than ~1500px outside the viewport keep their
      wrap (so layout / scrollbar height stay stable) but hide their children
      entirely. JS in Grid.astro toggles data-virt-far via IntersectionObserver. */
