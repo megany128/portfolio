@@ -335,7 +335,8 @@ export const prerender = false;
         dot.className = 'color-dot';
         dot.style.background = COLORS[c.color] || '#888';
         nameEl.appendChild(dot);
-        nameEl.appendChild(document.createTextNode(c.name));
+        // A default generated name needs no review, so only edited names show.
+        if (c.nameEdited) nameEl.appendChild(document.createTextNode(c.name));
         if (c.reportCount > 0) {
           const badge = document.createElement('span');
           badge.className = 'badge';

@@ -71,9 +71,18 @@ export function rippleColor(
   card.prepend(flare);
   card.prepend(overlay);
 
-  // A subtle breath: card inhales slightly and settles back.
-  const prevTransform = card.style.transform;
-  card.style.transition = "transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)";
+  // A subtle breath: card inhales slightly and settles back. Uses the
+  // standalone `scale` / `translate` properties so it composes with whatever
+  // `transform` the stylesheet gives the card. Writing an inline `transform`
+  // here replaced the onboarding wrapper's `scale(var(--card-scale))` on
+  // phones, so the card jumped to full size and was clipped mid-ripple. The
+  // translate keeps the breath centered whatever the card's transform-origin.
+  const BREATH = 1.015;
+  const breathRect = card.getBoundingClientRect();
+  const breathX = (-breathRect.width * (BREATH - 1)) / 2;
+  const breathY = (-breathRect.height * (BREATH - 1)) / 2;
+  card.style.transition =
+    "scale 1.1s cubic-bezier(0.22, 1, 0.36, 1), translate 1.1s cubic-bezier(0.22, 1, 0.36, 1)";
   requestAnimationFrame(() => {
     // Flip data-color on the same frame the clip-path starts expanding. The
     // card's CSS `transition: background-color, color` then cross-fades the
@@ -83,7 +92,8 @@ export function rippleColor(
     card.setAttribute("data-color", nextColor);
     overlay.style.clipPath = `circle(180% at ${originX} ${originY})`;
     flare.style.opacity = "1";
-    card.style.transform = `${prevTransform} scale(1.015)`.trim();
+    card.style.scale = String(BREATH);
+    card.style.translate = `${breathX.toFixed(2)}px ${breathY.toFixed(2)}px`;
   });
 
   // Flare fades as the wash approaches the far edge.
@@ -93,7 +103,8 @@ export function rippleColor(
 
   // Settle the breath + fade the overlay once the wash has covered the card.
   window.setTimeout(() => {
-    card.style.transform = prevTransform;
+    card.style.scale = "";
+    card.style.translate = "";
   }, 760);
 
   window.setTimeout(() => {

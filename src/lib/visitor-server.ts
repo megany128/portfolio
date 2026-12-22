@@ -670,7 +670,11 @@ export async function resyncGalleryStats(ctx: APIContext): Promise<GalleryStats>
 /*  Moderation                                                        */
 /* ------------------------------------------------------------------ */
 
-export type PendingVisitor = VisitorRecord & { reportCount: number };
+export type PendingVisitor = VisitorRecord & {
+  reportCount: number;
+  /** False when the card kept its generated default name. */
+  nameEdited: boolean;
+};
 
 /** List visitors awaiting approval, most recent first. */
 export async function listPendingVisitors(
@@ -695,6 +699,7 @@ export async function listPendingVisitors(
   return rows.results.map((row) => ({
     ...rowToRecord(row),
     reportCount: row.report_count,
+    nameEdited: !isGeneratedVisitorName(row.name),
   }));
 }
 

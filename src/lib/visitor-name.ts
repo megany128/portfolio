@@ -177,6 +177,8 @@ const nounSet = new Set<string>(nouns);
 export function isGeneratedVisitorName(name: string): boolean {
   const parts = name.split(" ");
   if (parts.length !== 2) return false;
+  // The generator never emits a blocked pair, so one must have been typed.
+  if (blockedPairs.has(name)) return false;
   return adjectiveSet.has(parts[0]) && nounSet.has(parts[1]);
 }
 
