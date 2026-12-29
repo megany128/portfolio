@@ -1138,7 +1138,10 @@ for (let y = 0; y < BALL; y++) {
     } else if (toggle) {
       const next = !partyState().on;
       setParty(next);
-      window.setTimeout(() => window.pet?.say(next ? petLine("party-on") : pickOne(OVER), next ? 2200 : 2800), 300);
+      // From the footer he cannot join in, and says so.
+      const stuck = document.querySelector<HTMLElement>("[data-site-pet]")?.dataset.zone === "footer";
+      const hello = stuck ? petLine("party-footer") : petLine("party-on");
+      window.setTimeout(() => window.pet?.say(next ? hello : pickOne(OVER), 2800), 300);
     } else if (el.closest("[data-party-off]")) {
       setParty(false);
       window.setTimeout(() => window.pet?.say(pickOne(OVER), 2800), 300);

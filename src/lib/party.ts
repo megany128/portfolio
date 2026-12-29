@@ -80,9 +80,25 @@ interface Track {
   clap: number[];
   /** Steps the bass plays on; an entry of 1 plays it an octave up. */
   bassline: (0 | 1 | null)[];
+  /** The band that plays it: which instruments, and how they are struck. */
+  style: Style;
+  /** How late the off sixteenths fall, as a part of a sixteenth: 0 is straight. */
+  swing: number;
+  /** The drums of the drop, which are this tune's own. */
+  drop: { kick: number[]; hat: number[]; clap: number[] };
   palette: readonly string[];
   dance: Dance;
 }
+
+/**
+ * chip: square waves, a broken chord running under the tune, a snappy snare.
+ * disco: a plucked saw bass, chord stabs off the beat, open hats, strings on the tune.
+ * lofi: a soft low kick, a rim click, held pads and a bell that rings on.
+ */
+type Style = "chip" | "disco" | "lofi";
+/** Where the disco chords stab. */
+const STABS = [3, 6, 11, 14];
+const EVERY = Array.from({ length: STEPS }, (_, i) => i);
 
 const R = null;
 const TRACKS: Track[] = [
@@ -99,28 +115,34 @@ const TRACKS: Track[] = [
     hat: [2, 6, 10, 14],
     clap: [4, 12],
     bassline: [0, R, R, 0, R, R, 1, R, 0, R, R, 0, R, 1, R, R],
+    style: "chip",
+    swing: 0.3,
+    drop: { kick: [0, 3, 6, 8, 11, 14], hat: EVERY, clap: [4, 12, 15] },
     palette: ["--color-pink-soft", "--color-teal-soft", "--color-orange-soft", "--color-green-soft"],
     dance: "hop",
   },
   {
     title: "Sticker Disco",
-    bpm: 120,
+    bpm: 122,
     bars: [
-      { chord: ["A3", "C4", "E4"], bass: "A1", lead: "A4 - - C5 - - E5 - D5 - C5 - - - A4 -" },
-      { chord: ["F3", "A3", "C4"], bass: "F1", lead: "F4 - - A4 - - C5 - A4 - - - F4 - - -" },
-      { chord: ["C4", "E4", "G4"], bass: "C2", lead: "G4 - - C5 - - E5 - G5 - E5 - - - C5 -" },
-      { chord: ["G3", "B3", "D4"], bass: "G1", lead: "B4 - - D5 - - G5 - - - D5 - B4 - - -" },
+      { chord: ["F#3", "A3", "C#4"], bass: "F#1", lead: "F#5 - - A5 - - C#6 - B5 - A5 - - - F#5 -" },
+      { chord: ["D3", "F#3", "A3"], bass: "D2", lead: "D5 - - F#5 - - A5 - F#5 - - - D5 - - -" },
+      { chord: ["A3", "C#4", "E4"], bass: "A1", lead: "E5 - - A5 - - C#6 - E6 - C#6 - - - A5 -" },
+      { chord: ["E3", "G#3", "B3"], bass: "E2", lead: "G#5 - - B5 - - E6 - - - B5 - G#5 - - -" },
     ],
     kick: [0, 4, 8, 12],
     hat: [2, 6, 10, 14],
     clap: [4, 12],
     bassline: [0, R, 1, R, 0, R, 1, R, 0, R, 1, R, 0, R, 1, 1],
+    style: "disco",
+    swing: 0,
+    drop: { kick: [0, 4, 8, 12], hat: [2, 6, 10, 14], clap: [4, 10, 12, 14] },
     palette: ["--color-pink", "--color-teal-soft", "--color-pink-soft", "--color-teal"],
     dance: "wave",
   },
   {
     title: "Tiny Legs",
-    bpm: 96,
+    bpm: 92,
     bars: [
       { chord: ["F3", "A3", "C4"], bass: "F1", lead: "C5 - - - A4 - C5 - F5 - - - - - - -" },
       { chord: ["D3", "F3", "A3"], bass: "D2", lead: "D5 - - - A4 - D5 - F5 - - - E5 - D5 -" },
@@ -131,6 +153,9 @@ const TRACKS: Track[] = [
     hat: [2, 4, 6, 10, 12, 14],
     clap: [4, 12],
     bassline: [0, R, R, R, R, R, 0, R, 0, R, R, 1, R, R, R, R],
+    style: "lofi",
+    swing: 0.2,
+    drop: { kick: [0, 3, 10], hat: [0, 2, 4, 6, 8, 10, 12, 14], clap: [8] },
     palette: ["--color-green-soft", "--color-orange-soft", "--color-green", "--color-orange"],
     dance: "sway",
   },
@@ -206,6 +231,13 @@ const beatTimers = new Set<number>();
 let dropFrom = -1;
 let dropTo = -1;
 let dropping = false;
+/** The filter everything passes through: it closes before a drop and opens wide in it. */
+let soften: BiquadFilterNode | null = null;
+const TONE_HZ = 5200;
+const TONE_SHUT_HZ = 700;
+const TONE_OPEN_HZ = 11000;
+/** How much louder the band is in the drop. */
+const DROP_LIFT = 1.18;
 
 function audio(): AudioContext | null {
   if (ctx) return ctx;
@@ -216,9 +248,9 @@ function audio(): AudioContext | null {
     out = ctx.createGain();
     out.gain.value = 0;
     // A soft top end, so nothing is ever sharp.
-    const soften = ctx.createBiquadFilter();
+    soften = ctx.createBiquadFilter();
     soften.type = "lowpass";
-    soften.frequency.value = 5200;
+    soften.frequency.value = TONE_HZ;
     // A limiter last, so the louder mix never clips on a busy bar.
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -6;
@@ -258,6 +290,42 @@ function tone(type: OscillatorType, freq: number, at: number, len: number, gain:
   osc.stop(at + len + 0.02);
 }
 
+/** A note with more say over it than `tone`: a slow start, two strings a little apart, a filter that closes. */
+function voice(o: {
+  type: OscillatorType;
+  freq: number;
+  at: number;
+  len: number;
+  gain: number;
+  to: AudioNode;
+  attack?: number;
+  detune?: number;
+  cutoff?: [number, number];
+}) {
+  if (!ctx || !o.freq) return;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = o.type;
+  osc.frequency.setValueAtTime(o.freq, o.at);
+  if (o.detune) osc.detune.setValueAtTime(o.detune, o.at);
+  g.gain.setValueAtTime(0.0001, o.at);
+  g.gain.exponentialRampToValueAtTime(o.gain, o.at + Math.min(o.attack ?? 0.012, o.len * 0.5));
+  g.gain.exponentialRampToValueAtTime(0.0001, o.at + o.len);
+  if (o.cutoff) {
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.Q.value = 3;
+    f.frequency.setValueAtTime(o.cutoff[0], o.at);
+    f.frequency.exponentialRampToValueAtTime(o.cutoff[1], o.at + o.len);
+    osc.connect(f).connect(g);
+  } else {
+    osc.connect(g);
+  }
+  g.connect(o.to);
+  osc.start(o.at);
+  osc.stop(o.at + o.len + 0.02);
+}
+
 /** A burst of noise. With `swellTo` it rises instead of dying away, sweeping up to `sweepTo`. */
 function hiss(
   at: number,
@@ -294,14 +362,68 @@ function sound(n: number, at: number) {
   const bar = t.bars[barIndex % t.bars.length]!;
   // The tune comes in after four bars of the band alone, then sits out the last of every sixteen.
   const pass = Math.floor(barIndex / t.bars.length);
-  // In the drop everybody plays: four on the floor, hats on every offbeat, the tune doubled.
+  // In the drop each band plays its own busier drums, and the tune is doubled.
   const drop = barIndex >= dropFrom && barIndex < dropTo;
   const withLead = drop || pass % 4 !== 0;
+  const style = t.style;
+  const drums = drop ? t.drop : t;
+  /* The bar before the drop: the drums fall away and the band goes dull, as if heard through a wall. */
+  const build = barIndex === dropFrom - 1;
+  if (soften && s === 0) {
+    const f = soften.frequency;
+    if (build) {
+      f.cancelScheduledValues(at);
+      f.setValueAtTime(TONE_HZ, at);
+      f.exponentialRampToValueAtTime(TONE_SHUT_HZ, at + sixteenth * 12);
+      // The wall comes down over the last beat.
+      f.exponentialRampToValueAtTime(TONE_OPEN_HZ, at + sixteenth * 16);
+    } else if (barIndex === dropFrom) {
+      // It lands: a boom underneath, a crash on top, and everything a notch louder and brighter.
+      f.cancelScheduledValues(at);
+      f.setValueAtTime(TONE_OPEN_HZ, at);
+      out.gain.setValueAtTime(MASTER * DROP_LIFT, at);
+      tone("sine", 82, at, 1.3, 1, out, 30);
+      hiss(at, 1.5, 0.2, 5200);
+    } else if (barIndex === dropTo && dropTo >= 0) {
+      f.cancelScheduledValues(at);
+      f.setValueAtTime(TONE_OPEN_HZ, at);
+      f.exponentialRampToValueAtTime(TONE_HZ, at + sixteenth * 16);
+      out.gain.setValueAtTime(MASTER * DROP_LIFT, at);
+      out.gain.linearRampToValueAtTime(MASTER, at + sixteenth * 16);
+    }
+  }
+  // A crash marks every fourth bar of the drop.
+  if (drop && s === 0 && barIndex > dropFrom && (barIndex - dropFrom) % 4 === 0) hiss(at, 0.9, 0.12, 5600);
+  const beatAt = at;
+  // A shuffle: the off sixteenths fall late.
+  if (s % 2 === 1) at += sixteenth * t.swing;
 
-  if (drop ? s % 4 === 0 : t.kick.includes(s)) tone("sine", 118, at, 0.16, 0.9, out, 44);
-  if (drop ? s % 2 === 0 && s % 4 !== 0 : t.hat.includes(s)) hiss(at, 0.035, drop ? 0.13 : 0.1, 7000);
-  if (drop && s % 2 === 1) hiss(at, 0.02, 0.05, 9000);
-  if (t.clap.includes(s)) hiss(at, 0.11, 0.16, 1700, "bandpass");
+  if (!build && drums.kick.includes(s)) {
+    if (style === "chip") tone("triangle", 170, at, 0.11, 0.85, out, 48);
+    else if (style === "disco") {
+      tone("sine", 118, at, 0.16, 0.9, out, 44);
+      hiss(at, 0.008, 0.07, 3000);
+    } else tone("sine", 92, at, 0.26, 0.8, out, 38);
+  }
+  if (drums.hat.includes(s)) {
+    if (style === "chip") hiss(at, 0.02, drop ? 0.07 : 0.09, 9000);
+    else if (style === "disco") hiss(at, 0.09, drop ? 0.13 : 0.11, 6500);
+    else hiss(at, 0.05, 0.07, 4500, "bandpass");
+  }
+  // Disco keeps a quiet tick on every off sixteenth under its open hats.
+  if (style === "disco" && s % 2 === 1) hiss(at, 0.02, drop ? 0.06 : 0.035, 9500);
+  if (!build && drums.clap.includes(s)) {
+    if (style === "chip") {
+      hiss(at, 0.06, 0.2, 2600);
+      tone("square", 230, at, 0.05, 0.1, out, 120);
+    } else if (style === "disco") {
+      hiss(at, 0.11, 0.16, 1700, "bandpass");
+      hiss(at + 0.013, 0.09, 0.1, 1500, "bandpass");
+    } else {
+      tone("triangle", 820, at, 0.035, 0.2, out);
+      hiss(at, 0.03, 0.08, 2800, "bandpass");
+    }
+  }
   // The bar before it: a rising rush, and a roll on the last two beats.
   if (barIndex === dropFrom - 1) {
     if (s === 0) hiss(at, sixteenth * 16, 0.0001, 900, "bandpass", 0.2, 6000);
@@ -309,10 +431,44 @@ function sound(n: number, at: number) {
   }
 
   const b = t.bassline[s];
-  if (b !== null && b !== undefined) tone("triangle", hz(bar.bass) * (b ? 2 : 1), at, sixteenth * 1.8, 0.5, out);
+  if (b !== null && b !== undefined) {
+    const low = hz(bar.bass) * (b ? 2 : 1);
+    if (style === "chip") voice({ type: "square", freq: low * 2, at, len: sixteenth * 0.9, gain: 0.15, to: out });
+    else if (style === "disco") {
+      voice({ type: "sawtooth", freq: low, at, len: sixteenth * 1.4, gain: 0.36, to: out, cutoff: [1100, 160] });
+      voice({ type: "sine", freq: low, at, len: sixteenth * 1.4, gain: 0.3, to: out });
+    } else {
+      voice({ type: "sine", freq: low, at, len: sixteenth * 3.6, gain: 0.55, to: out, attack: 0.03 });
+      voice({ type: "triangle", freq: low * 2, at, len: sixteenth * 3, gain: 0.07, to: out, attack: 0.03 });
+    }
+  }
 
-  // The chord, on the bar and again halfway through it.
-  if (s === 0 || s === 8) for (const note of bar.chord) tone("sine", hz(note), at, sixteenth * 7, 0.07, out);
+  // The chord: run as a broken chord, stabbed off the beat, or held under everything.
+  if (style === "chip") {
+    if (s % 2 === 0) {
+      const note = bar.chord[(s / 2) % bar.chord.length]!;
+      voice({ type: "square", freq: hz(note) * 2, at, len: sixteenth * 0.8, gain: 0.03, to: out });
+    }
+  } else if (style === "disco") {
+    if (STABS.includes(s)) {
+      for (const note of bar.chord) {
+        for (const detune of [-8, 8]) {
+          voice({ type: "sawtooth", freq: hz(note) * 2, at, len: sixteenth * 1.5, gain: 0.028, to: out, detune, cutoff: [2600, 500] });
+        }
+      }
+    }
+  } else if (s === 0) {
+    for (const note of bar.chord) {
+      voice({ type: "sine", freq: hz(note), at, len: sixteenth * 16, gain: 0.07, to: out, attack: 0.35 });
+      voice({ type: "triangle", freq: hz(note) * 2, at, len: sixteenth * 16, gain: 0.018, to: out, attack: 0.5 });
+    }
+  }
+
+  // In the drop a high run of the chord glitters over everything.
+  if (drop) {
+    const note = bar.chord[(s * 2 + Math.floor(s / 4)) % bar.chord.length]!;
+    voice({ type: "triangle", freq: hz(note) * (s % 4 === 3 ? 8 : 4), at, len: sixteenth * 0.9, gain: 0.03, to: out });
+  }
 
   const lead = LEADS[track]![barIndex % t.bars.length]![s];
   if (withLead && lead) {
@@ -320,11 +476,25 @@ function sound(n: number, at: number) {
     const g = ctx.createGain();
     g.gain.value = 1;
     g.connect(out);
-    g.connect(echo);
-    tone("square", lead, at, sixteenth * 1.6, 0.085, g);
-    tone("triangle", lead, at, sixteenth * 1.6, 0.11, g);
-    if (drop) tone("triangle", lead * 2, at, sixteenth * 1.2, 0.05, g);
+    // How much of it rings on: a dry blip, a little air, a long tail.
+    const send = ctx.createGain();
+    send.gain.value = style === "chip" ? 0.3 : style === "disco" ? 0.6 : 1;
+    g.connect(send).connect(echo);
+    if (style === "chip") {
+      voice({ type: "square", freq: lead, at, len: sixteenth * 0.9, gain: 0.1, to: g });
+      if (drop) voice({ type: "square", freq: lead * 2, at, len: sixteenth * 0.6, gain: 0.04, to: g });
+    } else if (style === "disco") {
+      for (const detune of [-7, 7]) {
+        voice({ type: "sawtooth", freq: lead, at, len: sixteenth * 2.2, gain: 0.06, to: g, detune, cutoff: [3400, 900] });
+      }
+      if (drop) voice({ type: "sawtooth", freq: lead * 2, at, len: sixteenth * 1.4, gain: 0.025, to: g, cutoff: [5000, 1500] });
+    } else {
+      voice({ type: "sine", freq: lead, at, len: sixteenth * 5, gain: 0.17, to: g });
+      voice({ type: "sine", freq: lead * 3, at, len: sixteenth * 1.4, gain: 0.02, to: g });
+      if (drop) voice({ type: "triangle", freq: lead * 2, at, len: sixteenth * 2.5, gain: 0.04, to: g });
+    }
   }
+  at = beatAt;
 
   // Tell the page on every beat, as it sounds.
   if (s % 4 === 0) {
@@ -387,6 +557,10 @@ function start() {
 
 function endDrop() {
   dropFrom = dropTo = -1;
+  if (ctx && soften) {
+    soften.frequency.cancelScheduledValues(ctx.currentTime);
+    soften.frequency.setValueAtTime(TONE_HZ, ctx.currentTime);
+  }
   if (!dropping) return;
   dropping = false;
   document.dispatchEvent(new CustomEvent("party:drop", { detail: { on: false, ms: 0 } }));

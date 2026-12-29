@@ -674,6 +674,7 @@ import { HATS } from "../../lib/club";
   /* Poked while the party is on. */
   const PARTY_POKE = petLines("party-poke");
   const PARTY = petLines("party");
+  const PARTY_FOOTER = petLines("party-footer");
   const PAGE_CLUB_NONE = petLines("page-club-none");
   const PAGE_CLUB_SOME = petLines("page-club-some");
   /* With the lines above while some are still to find: {found} and {left} are counts. */
@@ -1476,6 +1477,8 @@ import { HATS } from "../../lib/club";
       const here = pageLines();
       // With the party on he still mostly talks about where he is, with the music now and then.
       const html = document.documentElement;
+      // Down in the footer he can hear it and cannot join in.
+      if (html.hasAttribute("data-party-playing") && zone === "footer") return [...here, ...PARTY_FOOTER, ...PARTY_FOOTER];
       if (html.hasAttribute("data-party-playing")) return [...here, ...here, ...IDLE, pick(PARTY), pick(PARTY)];
       if (!club.freed) return [...IDLE_FOOTER, ...here];
       if (zone === "footer") return [...IDLE_HOME, ...here];
@@ -1823,7 +1826,10 @@ import { HATS } from "../../lib/club";
         });
         return;
       }
-      if (!freed) {
+      if (html.hasAttribute("data-party") && zone === "footer") {
+        // The party is on up there and he is stuck down here.
+        say(pick(PARTY_FOOTER), undefined, { aloud: true });
+      } else if (!freed) {
         // Not let out yet: the more he is clicked, the more he asks out.
         const line = footerClicks < FOOTER_CLICKS.length ? FOOTER_CLICKS[footerClicks]! : pick(FOOTER_PLEAS);
         footerClicks++;
