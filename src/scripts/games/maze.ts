@@ -18,7 +18,8 @@
   him close by, and then come after him, a little faster than he walks. He can
   run, for as long as his breath lasts, and that is how he gets away. In the
   dark all that shows of a bug is its two eyes. Caught, he is knocked back to
-  the clearing, dizzy, and the bugs go back to where they came from. The
+  the clearing, dizzy, with all his breath again, and each bug turns up
+  somewhere new in the maze: none of them keeps guard on the way to the sticker. The
   clearing is safe: no bug notices him there, or follows him in. Sprouts
   growing here and there widen his light for a few seconds.
 
@@ -692,6 +693,10 @@ export function startMaze(): boolean {
   let toPet = new Int16Array(0);
   let petCell = -1;
   let fromStart = new Int16Array(0);
+  /** The squares on the shortest way from where he starts to the sticker. */
+  const route = new Set<number>();
+  /** How many steps from his start a bug's place has to be, at least. */
+  let lairLeast = 5;
   /** Steps from every square to the nearest one outside the clearing: the way out of it. */
   let toOut = new Int16Array(0);
 
@@ -709,8 +714,10 @@ export function startMaze(): boolean {
     look: 0,
   });
 
-  /** Somewhere outside the clearing, well away from him and from the other bugs. */
-  function lair(from: Int16Array, least: number) {
+  /** Somewhere outside the clearing, well away from him and from the other bugs. Off the way
+      to the sticker for choice, and away from `avoid` (where the bugs were last time), so
+      that none of them is ever a guard on the one road he has to take. */
+  function lair(from: Int16Array, least: number, avoid: { c: number; r: number }[] = []) {
     let best = -1;
     let bestScore = -Infinity;
     for (let k = 0; k < from.length; k++) {
@@ -720,7 +727,14 @@ export function startMaze(): boolean {
       if (inRoom(c, r) || (c === goal.c && r === goal.r)) continue;
       let apart = 99;
       for (const b of bugs) apart = Math.min(apart, Math.hypot(b.home.c - c, b.home.r - r));
-      const score = Math.min(apart, 8) + Math.min(from[k]!, 14) * 0.3 + Math.random() * 3;
+      let moved = 99;
+      for (const a of avoid) moved = Math.min(moved, Math.hypot(a.c - c, a.r - r));
+      const score =
+        Math.min(apart, 8) +
+        Math.min(from[k]!, 14) * 0.3 +
+        Math.min(moved, 6) * 0.8 -
+        (route.has(k) ? 4 : 0) +
+        Math.random() * 4;
       if (score > bestScore) {
         bestScore = score;
         best = k;
@@ -852,11 +866,17 @@ export function startMaze(): boolean {
     return { d: best, hunting };
   }
 
-  function sendBugsHome() {
-    for (const b of bugs) {
-      Object.assign(b, bugAt(b.home.c, b.home.r));
-      choose(b);
+  /** He was caught: the bugs are gone from where they were, each to a new place in the maze. */
+  function scatterBugs() {
+    const was = bugs.splice(0);
+    const old = was.map((b) => b.home);
+    for (const b of was) {
+      const at = lair(fromStart, lairLeast, old) ?? b.home;
+      const next = bugAt(at.c, at.r);
+      next.hat = b.hat;
+      bugs.push(next);
     }
+    for (const b of bugs) choose(b);
   }
 
   /* ── Sprouts ──────────────────────────────────────────────────────── */
@@ -1058,7 +1078,10 @@ export function startMaze(): boolean {
     // What a sprout gave him is his to keep: the light dips while he is dizzy, and the time
     // left on it only runs while he is on his feet.
     lightTo = reach() * 0.6;
-    sendBugsHome();
+    // He starts over with all his breath.
+    breath = 1;
+    winded = sprinting = false;
+    scatterBugs();
     p!.stand(x, y + petH / 2, 0);
     p!.face("dizzy");
     p!.say(pick(CAUGHT), 1700);
@@ -1473,9 +1496,19 @@ export function startMaze(): boolean {
     bugs.length = 0;
     petCell = -1;
     toPet = new Int16Array(0);
+    // The way to the sticker, walked back from it a step at a time.
+    route.clear();
+    for (let c = goal.c, r = goal.r, d = fromStart[r * cols + c]!; d > 0; d--) {
+      route.add(r * cols + c);
+      const back = exits(c, r).find(([dc, dr]) => fromStart[(r + dr) * cols + c + dc] === d - 1);
+      if (!back) break;
+      c += back[0];
+      r += back[1];
+    }
     const far = Math.max(...fromStart);
+    lairLeast = Math.max(5, Math.round(far * 0.4));
     for (let i = 0; i < (ground.length < 50 ? 1 : 2); i++) {
-      const at = lair(fromStart, Math.max(5, Math.round(far * 0.4)));
+      const at = lair(fromStart, lairLeast);
       if (at) bugs.push(bugAt(at.c, at.r));
     }
     for (const b of bugs) choose(b);
@@ -1510,6 +1543,9 @@ export function startMaze(): boolean {
       sprouts,
       exits,
       steps: (c: number, r: number) => distances([[c, r]]),
+      route: [...route],
+      /** Has a bug catch him where he stands. */
+      catch: () => phase === "play" && caught(performance.now()),
       /** Finds the sticker where he stands, to look at what follows. */
       find: () => phase === "play" && found(performance.now()),
     });
