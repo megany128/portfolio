@@ -121,24 +121,25 @@ import { HATS } from "../../lib/club";
   }
   /* The 404 page is ink from edge to edge, so there he is drawn the other way round: a paper
      body with ink eyes. His hat keeps its colours. (The other games bring their own ground,
-     and he is ink on it as usual.) */
-  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) {
+     and he is ink on it as usual.) Once its sticker is found the page is paper, and he is
+     himself again. */
+  html:has(main[data-page="404"]:not([data-found])) .pet:is([data-mode="roam"], [data-mode="maze"]) {
     color: var(--color-paper);
     --hat-ink: var(--color-paper);
     --hat-detail: var(--color-ink);
   }
-  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) :is(.pet-sprite__body, .pet-sprite__leg) {
+  html:has(main[data-page="404"]:not([data-found])) .pet:is([data-mode="roam"], [data-mode="maze"]) :is(.pet-sprite__body, .pet-sprite__leg) {
     fill: var(--color-paper);
   }
-  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__eye {
+  html:has(main[data-page="404"]:not([data-found])) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__eye {
     fill: var(--color-ink);
   }
-  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__swirl {
+  html:has(main[data-page="404"]:not([data-found])) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__swirl {
     stroke: var(--color-ink);
   }
   /* What he says there is on the same matte glass as everywhere else, the maze showing
      through it; over ink it needs no veil of its own, and the words are full ink. */
-  html:has(main[data-page="404"]) .pet .pet__say .bubble {
+  html:has(main[data-page="404"]:not([data-found])) .pet .pet__say .bubble {
     background: none;
     color: var(--color-ink);
     /* The clearing is narrow: a long line is said on two, evenly. */

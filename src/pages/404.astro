@@ -6,6 +6,11 @@
   corridors is a sticker. Nothing has to be pressed to begin: he can be walked
   off at once. The maze itself is src/scripts/games/maze.ts.
 
+  A sticker found for the first time ends it: paper opens out from where he
+  stands, over the whole screen, and what is left is the page in ink on paper
+  with the way on to the Sticker Club, and the pet free to walk all over it. The words for that are here, on the
+  elements they replace.
+
   The header stays where it is and works as usual; the way back is in the
   clearing. There is no footer here: the maze has the rest of the screen.
 */
@@ -17,8 +22,17 @@ export const prerender = false;
 <SiteLayout title="Page not found — Megan Yap" rail={false} page="404" noindex>
   <section class="lost" data-lost data-no-text-cursor>
     <h1 class="lost__code t-display">404</h1>
-    <p class="t-body">There’s nothing at this address</p>
-    <a class="lost__back button t-body" href="/" data-cursor="grow" data-lost-back>Back to Work</a>
+    <p class="t-body" data-lost-note data-found="You found a sticker!">
+      There’s nothing at this address
+    </p>
+    <a
+      class="lost__back button t-body"
+      href="/"
+      data-cursor="grow"
+      data-lost-back
+      data-found="Go to the Sticker Club"
+      data-found-href="/sticker-club">Back to Work</a
+    >
   </section>
 
   <div class="maze" slot="after" data-maze>
@@ -29,15 +43,16 @@ export const prerender = false;
 
 <style is:global>
   /* This one page is ink. The header and the page take the palette the other way round
-     (what is paper elsewhere is ink here), so everything in them follows without knowing. */
-  html:has(main[data-page="404"]) {
+     (what is paper elsewhere is ink here), so everything in them follows without knowing.
+     Until the sticker is found: then it is paper again, like any other page. */
+  html:has(main[data-page="404"]:not([data-found])) {
     --lost-ink: var(--color-ink);
     --lost-paper: var(--color-paper);
     --lost-mute: var(--color-mute-on-ink);
     --lost-line: color-mix(in srgb, var(--color-paper) 16%, transparent);
     background: var(--color-ink);
   }
-  html:has(main[data-page="404"]) :is(.site-header, .page) {
+  html:has(main[data-page="404"]:not([data-found])) :is(.site-header, .page) {
     --color-paper: var(--lost-ink);
     --color-ink: var(--lost-paper);
     --color-ink-soft: var(--lost-mute);
@@ -65,6 +80,17 @@ export const prerender = false;
     padding-bottom: calc(var(--space-16) * 2);
   }
   /* The site's dot stays on over the maze, so the way to the button in the middle can be seen. */
+
+  /* The sticker found: the paper page opens out in a circle from where he stands (the circle
+     itself is run by maze.ts). Nothing fades, and the header is part of the one picture. */
+  html[data-lost-reveal] * {
+    view-transition-name: none !important;
+  }
+  html[data-lost-reveal]::view-transition-old(root),
+  html[data-lost-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
 </style>
 
 <style>
@@ -118,8 +144,6 @@ export const prerender = false;
 </style>
 
 <script>
-  import { getClub } from "../lib/club";
-
   /* The maze starts by itself, on a cold load and on arriving here from another page. It
      needs the pet, who may not have woken yet: it asks again for a moment before giving up. */
   const begin = (tries = 0) => {
@@ -135,21 +159,4 @@ export const prerender = false;
       .catch(giveUp);
   };
   document.addEventListener("astro:page-load", () => begin());
-
-  /* The way back is to Work. Only when the sticker out here has just been found, on this
-     visit to the page, is the way on to the card it is now on. */
-  let hadIt = true;
-  const way = (found: boolean) => {
-    const link = document.querySelector<HTMLAnchorElement>("[data-lost-back]");
-    if (!link) return;
-    link.href = found ? "/sticker-club" : "/";
-    link.textContent = found ? "Go to the Sticker Club" : "Back to Work";
-  };
-  document.addEventListener("astro:page-load", () => {
-    hadIt = getClub().found.includes("maze");
-    way(false);
-  });
-  document.addEventListener("club:change", () => {
-    if (!hadIt && getClub().found.includes("maze")) way(true);
-  });
 </script>

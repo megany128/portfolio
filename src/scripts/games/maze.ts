@@ -22,11 +22,14 @@
   clearing is safe: no bug notices him there, or follows him in. Sprouts
   growing here and there widen his light for a few seconds.
 
-  Walking onto the sticker finds it: the light opens out over the whole maze
-  and, if the sticker is new, he carries it off to the Sticker Club, where
-  the page (src/pages/sticker-club.astro) has him walk in and put it on the
-  card. If the visitor has it already, the dark closes in again on a new maze
-  with another one hidden in it, for as long as they like.
+  Walking onto the sticker finds it. A new one he picks up, and the maze is
+  over: paper opens out from where he stands until the page is ink on paper
+  with no walls left on it. He can still be walked about, anywhere on the
+  screen, the sticker held up, and the button there goes to the Sticker Club,
+  where the page (src/pages/sticker-club.astro) has him walk in and put it on
+  the card. If the visitor has it already, the light opens out
+  over the whole maze, then the dark closes in again on a new one with another
+  sticker hidden in it, for as long as they like.
 
   The arrow keys or WASD walk him, and Shift makes him run; a press held
   anywhere on the page walks him toward it, and runs him when it is held far
@@ -37,7 +40,6 @@
   holds him against the screen above the maze, and stand() puts him where the
   game says, walking, running or still.
 */
-import { navigate } from "astro:transitions/client";
 import { findSticker } from "../../lib/club";
 import { play } from "../../lib/sound";
 import { petLine, petLines } from "../../lib/pet-lines";
@@ -552,7 +554,9 @@ export function startMaze(): boolean {
   let breath = 1;
   let winded = false;
 
-  type Phase = "play" | "caught" | "found" | "leave";
+  /* "found" with a new sticker goes on to "open" (the paper about to open out over the maze)
+     and "free" (the page is paper, and he walks wherever he is sent). */
+  type Phase = "play" | "caught" | "found" | "open" | "free" | "leave";
   let phase: Phase = "play";
   let phaseAt = performance.now();
   /** Being put back in the clearing: knocked there by a bug (dizzy first), or walked there for a new maze. */
@@ -570,6 +574,8 @@ export function startMaze(): boolean {
   let catches = 0;
   /** The sticker is new, and he has picked it up. */
   let carrying = false;
+  /** The maze is over: the page is paper, with the way on to the Sticker Club. */
+  let over = false;
   let knock0 = { x: 0, y: 0 };
   let dirty = true;
   let raf = 0;
@@ -886,8 +892,29 @@ export function startMaze(): boolean {
     }
 
     if (phase === "found") {
-      if (carrying && now - phaseAt > 1600) handOff();
+      // A beat for the find itself, then the paper opens out from where he stands.
+      if (carrying && now - phaseAt > 400) unfold();
       else if (!carrying && now - phaseAt > 2000) again(now);
+      return;
+    }
+    if (phase === "open") return;
+    if (phase === "free") {
+      // No walls, no bugs, no dark: he goes where he is sent, as far as the edges of the screen.
+      const want = wanted();
+      sprinting = want.run;
+      const pace = speed * (sprinting ? SPRINT : 1);
+      const k = reduce ? 1 : Math.min(1, dt * 14);
+      vx += (want.x * pace - vx) * k;
+      vy += (want.y * pace - vy) * k;
+      if (Math.abs(vx) < 1 && !want.x) vx = 0;
+      if (Math.abs(vy) < 1 && !want.y) vy = 0;
+      const x0 = x;
+      const y0 = y;
+      ({ x, y } = kept(x + vx * dt, y + vy * dt));
+      const moved = Math.abs(x - x0) > 0.01 || Math.abs(y - y0) > 0.01;
+      if (moved && Math.abs(x - x0) > 0.2) facing = x > x0 ? 1 : -1;
+      if (moved || walking) p!.stand(x, y + petH / 2, moved ? facing : 0, sprinting);
+      walking = moved;
       return;
     }
     if (phase === "caught") {
@@ -1050,12 +1077,78 @@ export function startMaze(): boolean {
     // A sticker newly found rings its own bell, and he picks it up to take it to the card.
     // One he already has stays where it is.
     carrying = findSticker("maze");
-    if (carrying) p!.carry(STICKER_ART);
-    else play("chime");
+    if (carrying) {
+      p!.carry(STICKER_ART);
+      if (live) live.textContent = "Sticker found. The button on this page now goes to the Sticker Club.";
+      return;
+    }
+    play("chime");
     if (live) live.textContent = "Sticker found.";
     lightTo = Math.hypot(window.innerWidth, window.innerHeight) * 1.1;
     floodTo = 1;
     dirty = true;
+  }
+
+  /** A point kept on the screen: under the header with room for what he holds up, and a
+      margin in from the other edges. */
+  function kept(px: number, py: number) {
+    const area = stage();
+    return {
+      x: clamp(px, area.left + hw, Math.max(area.left + hw, area.right - hw)),
+      y: clamp(py, area.top + hh + petH, Math.max(area.top + hh + petH, area.bottom - hh)),
+    };
+  }
+
+  /** The page as it is once the sticker is found: paper, the maze gone, the words and the
+      button for the Sticker Club. The pet and the header follow the page (404.astro, Pet.astro).
+      He stays where he found it, and from here on walks free. */
+  function turn() {
+    over = true;
+    phase = "free";
+    document.querySelector('main[data-page="404"]')?.setAttribute("data-found", "");
+    root!.hidden = true;
+    const note = document.querySelector<HTMLElement>("[data-lost-note]");
+    if (note?.dataset.found) note.textContent = note.dataset.found;
+    const back = document.querySelector<HTMLAnchorElement>("[data-lost-back]");
+    if (back?.dataset.found) back.textContent = back.dataset.found;
+    if (back?.dataset.foundHref) back.href = back.dataset.foundHref;
+  }
+
+  /** A new sticker found: paper opens out in a circle from where he stands until it has the
+      whole screen, the header included, and the page under it is the one turn() leaves. The
+      browser draws the two pages; only the circle is ours. Where it cannot, or motion is to
+      be spared, the page just changes. */
+  function unfold() {
+    phase = "open";
+    const html = document.documentElement;
+    const cx = x;
+    const cy = y;
+    const r = Math.max(
+      Math.hypot(cx, cy),
+      Math.hypot(window.innerWidth - cx, cy),
+      Math.hypot(cx, window.innerHeight - cy),
+      Math.hypot(window.innerWidth - cx, window.innerHeight - cy),
+    );
+    if (reduce || typeof document.startViewTransition !== "function") return turn();
+    // Unhurried: it gathers round him first, then takes the screen.
+    const ms = clamp(r * 1.7, 1400, 2000);
+    html.setAttribute("data-lost-reveal", "");
+    const change = document.startViewTransition(turn);
+    change.ready
+      .then(() => {
+        html.animate(
+          { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${Math.ceil(r)}px at ${cx}px ${cy}px)`] },
+          {
+            duration: ms,
+            easing: token("--ease-in-out") || "ease-in-out",
+            fill: "both",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      // No picture to open (the tab is out of sight, say): the page changes all the same.
+      .catch(() => {});
+    change.finished.finally(() => html.removeAttribute("data-lost-reveal"));
   }
 
   /** He had that one already: the dark comes back over a new maze, and he is walked home to start on it. */
@@ -1113,6 +1206,7 @@ export function startMaze(): boolean {
   }
 
   function draw() {
+    if (over) return;
     const c = ctx!;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -1259,7 +1353,7 @@ export function startMaze(): boolean {
       if (!k) return;
       // The arrows walk him: they do not move the page. Tab and the rest are left alone.
       e.preventDefault();
-      if (phase === "play") keys[k] = true;
+      if (phase === "play" || phase === "free") keys[k] = true;
     },
     { signal },
   );
@@ -1291,7 +1385,7 @@ export function startMaze(): boolean {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (steer || e.button !== 0 || phase !== "play") return;
+      if (steer || e.button !== 0 || (phase !== "play" && phase !== "free")) return;
       const t = e.target as Element;
       const onPage = t === document.documentElement || t === document.body || !!t.closest?.(".page");
       if (!onPage || t.closest("a, button, label, " + FIELDS)) return;
@@ -1319,6 +1413,12 @@ export function startMaze(): boolean {
   /** The screen changed. The same maze is laid out again around the words and he keeps his
       place in it, unless it no longer suits the screen: then a new one is built. */
   const relay = () => {
+    if (over) {
+      // No maze to lay out again: he is only kept on the screen.
+      ({ x, y } = kept(x, y));
+      p.stand(x, y + petH / 2, 0);
+      return;
+    }
     const to = planned();
     const area = stage();
     const a = anchor();
@@ -1410,6 +1510,8 @@ export function startMaze(): boolean {
       sprouts,
       exits,
       steps: (c: number, r: number) => distances([[c, r]]),
+      /** Finds the sticker where he stands, to look at what follows. */
+      find: () => phase === "play" && found(performance.now()),
     });
   }
 
@@ -1444,18 +1546,21 @@ export function startMaze(): boolean {
     release("maze");
   }
 
-  /** He has the sticker: off to the Sticker Club with it. The maze stays up until the page changes. */
-  function handOff() {
-    if (ended || phase === "leave") return;
-    phase = "leave";
-    letGo();
-    try {
-      sessionStorage.setItem(CARRY_KEY, JSON.stringify({ id: "maze", at: Date.now() }));
-    } catch {
-      /* No storage: the page shows the sticker as it would any new one. */
-    }
-    void navigate("/sticker-club");
-  }
+  /* He has the sticker, and the page is on its way to the Sticker Club (by the button here, or
+     any other link to it): the page there is told he is bringing it in himself. */
+  document.addEventListener(
+    "astro:before-preparation",
+    (e) => {
+      const to = (e as Event & { to?: URL }).to;
+      if (!over || !carrying || to?.pathname.replace(/\/$/, "") !== "/sticker-club") return;
+      try {
+        sessionStorage.setItem(CARRY_KEY, JSON.stringify({ id: "maze", at: Date.now() }));
+      } catch {
+        /* No storage: the page shows the sticker as it would any new one. */
+      }
+    },
+    { signal },
+  );
 
   return true;
 }

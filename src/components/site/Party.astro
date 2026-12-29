@@ -158,10 +158,10 @@
     bottom: 100%;
   }
   /* The 404 page is ink, so there they are drawn the other way round, as the pet is. */
-  html:has(main[data-page="404"]) .party-crew :is(.pet-sprite__body, .pet-sprite__leg) {
+  html:has(main[data-page="404"]:not([data-found])) .party-crew :is(.pet-sprite__body, .pet-sprite__leg) {
     fill: var(--color-paper);
   }
-  html:has(main[data-page="404"]) .party-crew .pet-sprite__eye {
+  html:has(main[data-page="404"]:not([data-found])) .party-crew .pet-sprite__eye {
     fill: var(--color-ink);
   }
 
@@ -196,7 +196,7 @@
     --party-pill-quiet: var(--color-mute-on-ink);
     --party-pill-mark: var(--accent-soft);
   }
-  html:has(main[data-page="404"]) :is(.party-player, .party-crowd) {
+  html:has(main[data-page="404"]:not([data-found])) :is(.party-player, .party-crowd) {
     --party-pill: var(--color-paper);
     --party-pill-ink: var(--color-ink);
     --party-pill-quiet: var(--color-ink-soft);
@@ -294,7 +294,7 @@
     z-index: calc(var(--z-game) + 2);
   }
   /* On the one ink page, light adds instead of tinting. */
-  html:has(main[data-page="404"]) .party-rays {
+  html:has(main[data-page="404"]:not([data-found])) .party-rays {
     mix-blend-mode: screen;
   }
   .party-rays__beams {
