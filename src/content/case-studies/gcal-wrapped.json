@@ -611,10 +611,10 @@
     {
       "type": "nextCase",
       "id": "b91",
-      "title": "Splunk self-healing pipeline",
-      "href": "/work/splunk",
-      "blurb": "Designed feature diagnosing data ingestion alerts through AI-powered root cause analysis and remediation.",
-      "image": "/images/work/splunk/hero-banner.gif"
+      "title": "Lingofable — learning languages through stories",
+      "href": "/work/lingofable",
+      "blurb": "A language app focused on learning through stories — launched on the App Store and pitched to Pinterest's ex-CPO.",
+      "image": "/images/work/lingofable/hero-banner.png"
     }
   ]
 }

@@ -56,38 +56,6 @@ export type TileVideo = string | { mp4: string; webm?: string };
 
 export const PROJECTS: Project[] = [
   {
-    title: "GCal Wrapped",
-    kind: "side",
-    meta: "14M+ hours analyzed",
-    href: "/work/gcal-wrapped",
-    image: "/images/work/tiles/variants/gcal-wrapped-r2b.webp",
-    video: "/images/work/tiles/variants/gcal-wrapped-r2b",
-    ground: "lilac",
-    frame: "phone-low",
-    size: [540, 858],
-    sides: [
-      {
-        image: "/images/work/tiles/variants/gcal-wrapped-hours.webp",
-        size: [540, 858],
-      },
-      {
-        image: "/images/work/tiles/variants/gcal-wrapped-roast.webp",
-        size: [484, 926],
-      },
-    ],
-  },
-  {
-    title: "Splunk",
-    kind: "internship",
-    meta: "95% faster resolution",
-    href: "/work/splunk",
-    image: "/images/work/tiles/variants/splunk-r2.webp",
-    video: "/images/work/tiles/variants/splunk-r2",
-    ground: "rose",
-    frame: "window-side",
-    size: [970, 642],
-  },
-  {
     title: "Lingofable",
     kind: "side",
     meta: "1.3K+ stories read",
@@ -105,6 +73,38 @@ export const PROJECTS: Project[] = [
       {
         image: "/images/work/tiles/variants/lingofable-r3-tap-word-tapped.webp",
         size: [624, 1352],
+      },
+    ],
+  },
+  {
+    title: "Splunk",
+    kind: "internship",
+    meta: "95% faster resolution",
+    href: "/work/splunk",
+    image: "/images/work/tiles/variants/splunk-r2.webp",
+    video: "/images/work/tiles/variants/splunk-r2",
+    ground: "rose",
+    frame: "window-side",
+    size: [970, 642],
+  },
+  {
+    title: "GCal Wrapped",
+    kind: "side",
+    meta: "14M+ hours analyzed",
+    href: "/work/gcal-wrapped",
+    image: "/images/work/tiles/variants/gcal-wrapped-r2b.webp",
+    video: "/images/work/tiles/variants/gcal-wrapped-r2b",
+    ground: "lilac",
+    frame: "phone-low",
+    size: [540, 858],
+    sides: [
+      {
+        image: "/images/work/tiles/variants/gcal-wrapped-hours.webp",
+        size: [540, 858],
+      },
+      {
+        image: "/images/work/tiles/variants/gcal-wrapped-roast.webp",
+        size: [484, 926],
       },
     ],
   },

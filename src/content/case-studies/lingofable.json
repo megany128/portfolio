@@ -461,10 +461,10 @@
     {
       "type": "nextCase",
       "id": "b46",
-      "title": "GCal Wrapped — Google Calendar Analytics",
-      "href": "/work/gcal-wrapped",
-      "blurb": "Deep dive into Google Calendar analytics, specially built for college students.",
-      "image": "/images/work/gcal-wrapped/hero-banner.png"
+      "title": "Splunk self-healing pipeline",
+      "href": "/work/splunk",
+      "blurb": "Designed feature diagnosing data ingestion alerts through AI-powered root cause analysis and remediation.",
+      "image": "/images/work/splunk/hero-banner.gif"
     }
   ]
 }

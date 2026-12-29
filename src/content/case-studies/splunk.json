@@ -866,10 +866,10 @@
     {
       "type": "nextCase",
       "id": "b117",
-      "title": "Lingofable — learning languages through stories",
-      "href": "/work/lingofable",
-      "blurb": "A language app focused on learning through stories — launched on the App Store and pitched to Pinterest's ex-CPO.",
-      "image": "/images/work/lingofable/hero-banner.png"
+      "title": "GCal Wrapped — Google Calendar Analytics",
+      "href": "/work/gcal-wrapped",
+      "blurb": "Deep dive into Google Calendar analytics, specially built for college students.",
+      "image": "/images/work/gcal-wrapped/hero-banner.png"
     }
   ]
 }
