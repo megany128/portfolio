@@ -2,9 +2,9 @@
 /*
   TestPanel — Megan's own controls for trying the site in any accent colour and at any
   number of stickers found.
-  It opens on three quick clicks of the quote in the footer, and only in a browser that is
-  signed in to the admin pages (the server is asked whether the token still holds). On the
-  dev server on this machine no sign-in is needed.
+  It opens on three quick clicks of the quote in the footer, and only on the dev server on
+  this machine: the live site does not carry the panel at all (SiteLayout leaves it out), and
+  the clicks do nothing there.
   It changes nothing but this browser's own accent and sticker store.
 */
 import { STICKERS } from "../../lib/stickers";
@@ -159,7 +159,8 @@ import { ACCENTS } from "../../lib/site";
   import { STICKER_IDS, type StickerId } from "../../lib/stickers";
   import { ACCENTS, type Accent } from "../../lib/site";
 
-  const TOKEN_KEY = "admin_token";
+  /** Only on the dev server, reached on this machine. Never on the live site. */
+  const LOCAL = import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   /* Kept for the tab, so the panel is still there after the reload a change makes. */
   const OPEN_KEY = "site:test-panel";
   const panel = () => document.querySelector<HTMLElement>("[data-test-panel]");
@@ -190,27 +191,6 @@ import { ACCENTS } from "../../lib/site";
     if (on) fill();
   }
 
-  /** True only where this browser holds an admin token the server still accepts. */
-  async function signedIn(): Promise<boolean> {
-    let token = "";
-    try {
-      token = localStorage.getItem(TOKEN_KEY) ?? "";
-    } catch {
-      return false;
-    }
-    // The dev server on this machine asks for no token: the server still decides.
-    if (!token && !import.meta.env.DEV) return false;
-    try {
-      const res = await fetch("/api/admin/club-cards?counts=1", {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
-  }
-
   /** The store as it would be with exactly these stickers found, the new ones not yet seen. */
   function setFound(next: StickerId[]) {
     const club = getClub();
@@ -236,10 +216,11 @@ import { ACCENTS } from "../../lib/site";
   }
 
   document.addEventListener("click", (e) => {
+    if (!LOCAL) return;
     const el = e.target instanceof Element ? e.target : null;
     if (!el) return;
     if (el.closest("[data-test-unlock]")) {
-      if (e.detail === 3) void signedIn().then((ok) => ok && show(true));
+      if (e.detail === 3) show(true);
       return;
     }
     if (el.closest("[data-test-close]")) return show(false);
@@ -259,6 +240,7 @@ import { ACCENTS } from "../../lib/site";
   });
 
   document.addEventListener("change", (e) => {
+    if (!LOCAL) return;
     const box = e.target instanceof HTMLInputElement && e.target.matches("[data-test-sticker]") ? e.target : null;
     if (!box) return;
     const boxes = [...document.querySelectorAll<HTMLInputElement>("[data-test-sticker]")];
@@ -268,7 +250,7 @@ import { ACCENTS } from "../../lib/site";
   document.addEventListener("astro:page-load", () => {
     let open = false;
     try {
-      open = sessionStorage.getItem(OPEN_KEY) === "1" && (import.meta.env.DEV || !!localStorage.getItem(TOKEN_KEY));
+      open = LOCAL && sessionStorage.getItem(OPEN_KEY) === "1";
     } catch {
       /* No storage: it stays shut. */
     }

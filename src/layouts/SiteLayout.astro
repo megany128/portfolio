@@ -139,7 +139,8 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     <Pet />
     <Games />
     <Party />
-    <TestPanel />
+    {/* Megan's test controls: on the dev server only, never on the live site. */}
+    {import.meta.env.DEV && <TestPanel />}
     <Cursor />
   </body>
 </html>
