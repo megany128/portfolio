@@ -5,13 +5,8 @@ import type { Ground } from "./grounds";
 export const KINDS = { internship: "Internships/Contract", side: "Side projects" } as const;
 export type Kind = keyof typeof KINDS;
 
-export interface Project {
-  title: string;
-  kind: Kind;
-  /** Shown after the title on hover: " / metric". */
-  meta?: string;
-  href?: string;
-  external?: boolean;
+/** A project's picture: the UI, the ground it sits on and how it sits there. */
+export interface TileArt {
   image?: string;
   /** A short silent loop for the tile; `image` is its poster. */
   video?: TileVideo;
@@ -25,6 +20,24 @@ export interface Project {
   glow?: string[];
   /** For a card that grows with its clip: [seconds, share of its height showing]. */
   reveal?: [number, number][];
+  /** Two more screens for a banner: smaller phones standing lower, left and right of the
+   *  first. They are stills: only the first phone moves. */
+  sides?: [TileScreen, TileScreen];
+}
+
+/** One still screen and its pixel size. */
+export interface TileScreen {
+  image: string;
+  size: [number, number];
+}
+
+export interface Project extends TileArt {
+  title: string;
+  kind: Kind;
+  /** Shown after the title on hover: " / metric". */
+  meta?: string;
+  href?: string;
+  external?: boolean;
 }
 
 /**
@@ -32,10 +45,11 @@ export interface Project {
  * window-side: inset from the left with the same room above and below, running off the right.
  * phone: standing, outline drawn in CSS, running off the bottom.
  * phone-low: the same, its top a fifth of the way down.
+ * phone-whole: the whole phone, in the middle, with room all round.
  * card: centred.
  * mark: a logo, small, in the middle.
  */
-export type TileFrame = "window" | "window-side" | "phone" | "phone-low" | "card" | "mark";
+export type TileFrame = "window" | "window-side" | "phone" | "phone-low" | "phone-whole" | "card" | "mark";
 
 /** A base path ("/images/x" → x.webm + x.mp4) or the files themselves. */
 export type TileVideo = string | { mp4: string; webm?: string };
@@ -51,6 +65,16 @@ export const PROJECTS: Project[] = [
     ground: "lilac",
     frame: "phone-low",
     size: [540, 858],
+    sides: [
+      {
+        image: "/images/work/tiles/variants/gcal-wrapped-hours.webp",
+        size: [540, 858],
+      },
+      {
+        image: "/images/work/tiles/variants/gcal-wrapped-roast.webp",
+        size: [484, 926],
+      },
+    ],
   },
   {
     title: "Splunk",
@@ -73,6 +97,16 @@ export const PROJECTS: Project[] = [
     ground: "sage",
     frame: "phone",
     size: [624, 1352],
+    sides: [
+      {
+        image: "/images/work/tiles/variants/lingofable-r3-stories.webp",
+        size: [624, 1352],
+      },
+      {
+        image: "/images/work/tiles/variants/lingofable-r3-tap-word-tapped.webp",
+        size: [624, 1352],
+      },
+    ],
   },
   {
     title: "Skloňuj",
@@ -115,3 +149,16 @@ export const PROJECTS: Project[] = [
     size: [1480, 1280],
   },
 ];
+
+/**
+ * The picture of the project at `href` ("/work/splunk", or just "splunk"), for its
+ * banner and for the way on to it from another case study. `grounds` holds the
+ * backgrounds the case studies have chosen for themselves, by slug.
+ */
+export function artOf(href: string, grounds: Record<string, Ground | undefined> = {}): TileArt | undefined {
+  const slug = href.replace(/^\/work\//, "").replace(/\/$/, "");
+  const project = PROJECTS.find((p) => p.href === `/work/${slug}`);
+  if (!project?.frame) return undefined;
+  const { image, video, ground, frame, size, glow, reveal, sides } = project;
+  return { image, video, ground: grounds[slug] ?? ground, frame, size, glow, reveal, sides };
+}

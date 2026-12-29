@@ -1,21 +1,28 @@
 ---
 /* NextCase — the way on to the next case study at the foot of the page: its
-   picture beside its name, the whole block one link. One of the pet's hats
+   picture beside its name, the whole block one link. The picture is the project's
+   own (its UI on its painted ground, one screen only) when it has one. One of the pet's hats
    waits here for anyone who reads to the end. */
 import HatSpot from "../ui/HatSpot.astro";
 import Placeholder from "../ui/Placeholder.astro";
+import TileStage from "../ui/TileStage.astro";
+import { artOf } from "../../lib/work";
+import type { Ground } from "../../lib/grounds";
 interface Props {
   title: string;
   href: string;
   blurb?: string;
   image?: string;
+  /** The backgrounds the case studies have chosen, by slug. */
+  grounds?: Record<string, Ground | undefined>;
 }
-const { title, href, blurb, image } = Astro.props;
+const { title, href, blurb, image, grounds } = Astro.props;
+const art = artOf(href, grounds);
 ---
 
 <nav class="next" aria-label="Next case study">
   <a class="next__card" href={href} data-cursor="grow" data-pet-ledge>
-    <Placeholder class="next__media" src={image} alt="" />
+    {art ? <TileStage {...art} shape="banner" class="next__media" /> : <Placeholder class="next__media" src={image} alt="" />}
     <span class="next__text">
       <span class="t-body c-mute">Next up</span>
       <span class="next__title t-lead c-ink">{title}</span>

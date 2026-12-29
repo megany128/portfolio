@@ -107,6 +107,7 @@
           "id": "b8",
           "label": "Problem statement",
           "accent": true,
+          "ground": "rose",
           "html": "How might we allow users to efficiently identify potential root causes and remediation steps for triggered alerts?"
         },
         {
@@ -845,7 +846,7 @@
               "id": "b114",
               "src": "/images/work/splunk/intern-friends.JPG",
               "alt": "Megan and her intern friends",
-              "caption": "my intern friends and i on a hike!"
+              "caption": "My intern friends and I on a hike!"
             }
           ]
         }

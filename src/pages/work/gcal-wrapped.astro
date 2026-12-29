@@ -10,10 +10,16 @@ import Columns from "../../components/casestudy-v2/Columns.astro";
 import Statement from "../../components/casestudy-v2/Statement.astro";
 import MediaTabs from "../../components/casestudy-v2/MediaTabs.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
+import { artOf } from "../../lib/work";
+import { getTileGrounds } from "../../lib/case-server";
 import CalendarSpread from "../../components/casestudy-v2/visuals/CalendarSpread.astro";
+import IdeaMessage from "../../components/casestudy-v2/visuals/IdeaMessage.astro";
 import IdeaOverlap from "../../components/casestudy-v2/visuals/IdeaOverlap.astro";
 
 export const prerender = false;
+
+/* The banner is the project's tile, on the background the case study chose. */
+const grounds = await getTileGrounds();
 
 const IMG = "/images/work/gcal-wrapped";
 
@@ -100,6 +106,7 @@ const toc = [
 >
   <CaseStudy>
     <CaseHeader
+      banner={artOf("gcal-wrapped", grounds)}
       title="GCal Wrapped — Google Calendar Analytics"
       tags={["Side Project", "Product Strategy", "UX/UI", "Shipped"]}
       hero={{ src: `${IMG}/hero-banner.png`, alt: "Your GCal Wrapped" }}
@@ -131,11 +138,7 @@ const toc = [
         >), I figured, why not?
       </p>
 
-      <Figure
-        src={`${IMG}/simon-imessage.png`}
-        alt="iMessage from Simon: 'Project idea, like Spotify or Message Wrapped but for GCal'"
-        size="half"
-      />
+      <IdeaMessage ground={grounds["gcal-wrapped"]} />
 
       <CaseSection sub heading="A sneak peek!">
         <MediaTabs items={sneakPeek} name="Sneak peek screens" />
@@ -158,7 +161,7 @@ const toc = [
       <p>The answer is probably close to zero.</p>
       <p>So we knew we had to do something a little different.</p>
 
-      <Statement label="Problem statement" accent>
+      <Statement label="Problem statement" accent ground={grounds["gcal-wrapped"] ?? "lilac"}>
         How might we highlight students&rsquo; <strong>college memories</strong> in a
         <strong>fun, engaging way</strong> that they can <strong>laugh over with friends</strong>?
       </Statement>
@@ -450,13 +453,13 @@ const toc = [
           <Figure
             src={`${IMG}/sf-streets.webp`}
             alt="Bug fixing on the streets of San Francisco"
-            caption="bug fixing on the streets of sf"
+            caption="Bug fixing on the streets of SF"
             ratio="tile"
           />
           <Figure
             src={`${IMG}/alcatraz-ferry.JPG`}
             alt="Working on the ferry to Alcatraz"
-            caption="working on the ferry to alcatraz"
+            caption="Working on the ferry to Alcatraz"
             ratio="tile"
           />
         </Columns>
@@ -464,6 +467,7 @@ const toc = [
     </CaseSection>
 
     <NextCase
+      grounds={grounds}
       title="Splunk self-healing pipeline"
       href="/work/splunk"
       blurb="Designed feature diagnosing data ingestion alerts through AI-powered root cause analysis and remediation."

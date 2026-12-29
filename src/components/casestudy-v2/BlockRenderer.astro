@@ -22,10 +22,12 @@ import Figure from "./Figure.astro";
 import MediaTabs from "./MediaTabs.astro";
 import Metrics from "./Metrics.astro";
 import NextCase from "./NextCase.astro";
+import FeatureRows from "./FeatureRows.astro";
 import ProsCons from "./ProsCons.astro";
 import Statement from "./Statement.astro";
 import CalendarSpread from "./visuals/CalendarSpread.astro";
 import ContentGap from "./visuals/ContentGap.astro";
+import IdeaMessage from "./visuals/IdeaMessage.astro";
 import IdeaOverlap from "./visuals/IdeaOverlap.astro";
 import LongLatencyTable from "./visuals/LongLatencyTable.astro";
 import SchemaDrift from "./visuals/SchemaDrift.astro";
@@ -33,16 +35,25 @@ import SentimentMismatch from "./visuals/SentimentMismatch.astro";
 import TestProgress from "./visuals/TestProgress.astro";
 import GcalPare from "./custom/GcalPare.astro";
 
+import { artOf } from "../../lib/work";
+import type { Ground } from "../../lib/grounds";
+
 interface Props {
   blocks: Block[];
   nested?: boolean;
   marks?: boolean;
+  /** The case study these blocks belong to: its header wears the project's banner. */
+  slug?: string;
+  /** The backgrounds the case studies have chosen, by slug. */
+  grounds?: Record<string, Ground | undefined>;
 }
-const { blocks, nested = false, marks = false } = Astro.props;
+const { blocks, nested = false, marks = false, slug, grounds } = Astro.props;
+const banner = slug ? artOf(slug, grounds) : undefined;
 
 const VISUAL: Record<VisualName, typeof CalendarSpread> = {
   CalendarSpread,
   ContentGap,
+  IdeaMessage,
   IdeaOverlap,
   LongLatencyTable,
   SchemaDrift,
@@ -79,7 +90,14 @@ const HOLD = "\u200b";
         {marks && <Fragment set:html={`<!--block:${block.id}:${block.type}-->`} />}
 
         {block.type === "header" && (
-          <CaseHeader title={block.title} tags={block.tags} hero={block.hero} link={block.link} facts={block.facts}>
+          <CaseHeader
+            title={block.title}
+            tags={block.tags}
+            hero={block.hero}
+            banner={banner}
+            link={block.link}
+            facts={block.facts}
+          >
             <Fragment set:html={renderRich(block.intro)} />
           </CaseHeader>
         )}
@@ -170,7 +188,10 @@ const HOLD = "\u200b";
           </div>
         )}
 
-        {block.type === "mediaTabs" && (
+        {block.type === "mediaTabs" && block.layout === "rows" && (
+          <FeatureRows items={block.items} name={block.name} ground={block.ground} />
+        )}
+        {block.type === "mediaTabs" && block.layout !== "rows" && (
           <MediaTabs
             items={block.items}
             name={block.name}
@@ -181,7 +202,7 @@ const HOLD = "\u200b";
         )}
 
         {block.type === "statement" && (
-          <Statement label={block.label} accent={block.accent} quote={block.quote}>
+          <Statement label={block.label} accent={block.accent} quote={block.quote} ground={block.ground}>
             <Fragment set:html={renderRich(block.html)} />
           </Statement>
         )}
@@ -201,7 +222,7 @@ const HOLD = "\u200b";
         )}
 
         {block.type === "nextCase" && (
-          <NextCase title={block.title} href={block.href} blurb={block.blurb} image={block.image} />
+          <NextCase title={block.title} href={block.href} blurb={block.blurb} image={block.image} grounds={grounds} />
         )}
 
         {Custom && block.type === "custom" && <Custom ground={block.ground} />}

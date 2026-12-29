@@ -10,10 +10,15 @@ import Columns from "../../components/casestudy-v2/Columns.astro";
 import Statement from "../../components/casestudy-v2/Statement.astro";
 import ProsCons from "../../components/casestudy-v2/ProsCons.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
+import { artOf } from "../../lib/work";
+import { getTileGrounds } from "../../lib/case-server";
 import SchemaDrift from "../../components/casestudy-v2/visuals/SchemaDrift.astro";
 import LongLatencyTable from "../../components/casestudy-v2/visuals/LongLatencyTable.astro";
 
 export const prerender = false;
+
+/* The banner is the project's tile, on the background the case study chose. */
+const grounds = await getTileGrounds();
 
 const IMG = "/images/work/splunk";
 
@@ -173,6 +178,7 @@ const toc = [
 >
   <CaseStudy>
     <CaseHeader
+      banner={artOf("splunk", grounds)}
       title="Splunk self-healing pipeline"
       tags={["Internship", "Shipped"]}
       hero={{ src: `${IMG}/hero-banner.gif`, alt: "Splunk Self-Healing Pipeline" }}
@@ -212,7 +218,7 @@ const toc = [
         an issue is not easily identifiable or resolvable due to the complexity of data ingestion.
       </p>
 
-      <Statement label="Problem statement" accent>
+      <Statement label="Problem statement" accent ground={artOf("splunk", grounds)?.ground}>
         How might we allow users to efficiently identify potential root causes and remediation steps for
         triggered alerts?
       </Statement>
@@ -461,12 +467,13 @@ const toc = [
         <Figure
           src={`${IMG}/intern-friends.JPG`}
           alt="Megan and her intern friends"
-          caption="my intern friends and i on a hike!"
+          caption="My intern friends and I on a hike!"
         />
       </CaseSection>
     </CaseSection>
 
     <NextCase
+      grounds={grounds}
       title="Lingofable — learning languages through stories"
       href="/work/lingofable"
       blurb="A language app focused on learning through stories — launched on the App Store and pitched to Pinterest's ex-CPO."

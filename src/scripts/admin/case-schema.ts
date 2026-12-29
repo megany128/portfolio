@@ -61,6 +61,7 @@ const TONE_NAMES = Object.fromEntries(TONES.map((tone) => [tone, title(tone)])) 
 const VISUAL_LABELS: Record<(typeof VISUALS)[number], string> = {
   CalendarSpread: "Calendar spread",
   ContentGap: "Content gap",
+  IdeaMessage: "Idea message",
   IdeaOverlap: "Idea overlap",
   LongLatencyTable: "Long-latency table",
   SchemaDrift: "Schema drift",
@@ -85,7 +86,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
   header: [
     { kind: "text", key: "title", label: "Title" },
     { kind: "lines", key: "tags", label: "Tags, one per line" },
-    { kind: "media", key: "hero.src", label: "Banner image", optional: true },
+    { kind: "media", key: "hero.src", label: "Banner image, for a project with no tile", optional: true },
     {
       kind: "text",
       key: "hero.alt",
@@ -209,9 +210,13 @@ export const OPTIONS: Record<BlockType, Option[]> = {
       kind: "choice",
       key: "layout",
       label: "Layout",
-      options: named(TABS_LAYOUTS, { below: "Tabs under the media", side: "Tabs beside the media" }),
+      options: named(TABS_LAYOUTS, {
+        below: "Tabs under the media",
+        side: "Tabs beside the media",
+        rows: "One row each, in a phone",
+      }),
     },
-    { ...SIZE, when: (b) => b.layout !== "side" },
+    { ...SIZE, when: (b) => b.layout !== "side" && b.layout !== "rows" },
     BACKGROUND,
     {
       kind: "rows",
@@ -232,6 +237,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
     { kind: "text", key: "label", label: "Label" },
     { kind: "toggle", key: "accent", label: "Bold" },
     { kind: "toggle", key: "quote", label: "Set as a quotation" },
+    { kind: "ground", key: "ground", label: "Background", auto: "None" },
   ],
   prosCons: [
     { kind: "lines", key: "pros", label: "For, one per line" },
@@ -285,7 +291,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
 export const PAGE_OPTIONS: Option[] = [
   { kind: "text", key: "title", label: "Page title" },
   { kind: "text", key: "description", label: "Description, for search and link previews", multiline: true },
-  { kind: "ground", key: "tile.ground", label: "Tile background, on the Work page", auto: "Automatic" },
+  { kind: "ground", key: "tile.ground", label: "Background of the tile and the banner", auto: "Automatic" },
 ];
 
 /* ── Text edited in place ─────────────────────────────────────────────── */
@@ -324,8 +330,13 @@ export function inlineFields(block: Block): InlineField[] {
     }
     case "statement":
       return [
-        ...(block.label ? [{ selector: ":scope > p.t-label", key: "label", placeholder: "Label" }] : []),
-        { selector: ":scope > :is(p, blockquote):not(.t-label)", key: "html", rich: true, placeholder: "Statement" },
+        ...(block.label ? [{ selector: ":scope > .statement__label", key: "label", placeholder: "Label" }] : []),
+        {
+          selector: ":scope > :is(p, blockquote):not(.statement__label)",
+          key: "html",
+          rich: true,
+          placeholder: "Statement",
+        },
       ];
     case "header":
       return [

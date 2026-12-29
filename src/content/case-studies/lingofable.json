@@ -114,39 +114,6 @@
           "type": "text",
           "id": "b8",
           "html": "As a solution, we built Lingofable to generate engaging stories that are exactly tailored towards readers — using the specific vocabulary they know, and written to complement their interests / favorite genres. This way, we can deliver stories that are at the perfect difficulty for learners to progress without feeling too much friction."
-        },
-        {
-          "type": "columns",
-          "id": "b13",
-          "cols": 2,
-          "children": [
-            {
-              "type": "figure",
-              "id": "b9",
-              "src": "/images/work/lingofable/bento-1-fairy-tales.png",
-              "alt": "From fairy tales to Reddit threads — Pick what you want to read. We'll match it to your level.",
-              "smallSrc": "/images/work/lingofable/bento-1-fairy-tales-alt.png"
-            },
-            {
-              "type": "group",
-              "id": "b12",
-              "gap": "wide",
-              "children": [
-                {
-                  "type": "figure",
-                  "id": "b10",
-                  "src": "/images/work/lingofable/bento-2-track-progress.png",
-                  "alt": "Track your progress — See your CEFR level rise and your vocabulary grow as you read."
-                },
-                {
-                  "type": "figure",
-                  "id": "b11",
-                  "src": "/images/work/lingofable/bento-3-i+1-difficulty.png",
-                  "alt": "Always at the perfect i+1 difficulty — Stories adapt to your level, never too hard, never too easy."
-                }
-              ]
-            }
-          ]
         }
       ]
     },
@@ -166,30 +133,30 @@
           "type": "mediaTabs",
           "id": "b16",
           "name": "Features",
-          "layout": "side",
+          "layout": "rows",
           "items": [
             {
-              "label": "Stories for every interest",
-              "body": "Explore fantasy, thriller, romance, and more. Always at your level.",
-              "src": "/images/work/lingofable/feature-stories.mp4",
-              "alt": "Stories for every interest"
+              "label": "Always at your level",
+              "body": "Every story adapts to the words you know. Never too hard, never too easy.",
+              "src": "/images/work/lingofable/clip-stories.mp4",
+              "alt": "Always at your level"
             },
             {
               "label": "Tap any word, instantly understand",
               "body": "Translations appear as you read, so you get to stay in the flow without any interruptions.",
-              "src": "/images/work/lingofable/feature-tap.mp4",
+              "src": "/images/work/lingofable/clip-tap-word.mp4",
               "alt": "Tap any word, instantly understand"
             },
             {
-              "label": "Listen and read at the same time",
-              "body": "Follow along with audio narration for every fable. Read, listen, or both.",
-              "src": "/images/work/lingofable/feature-listen.mp4",
-              "alt": "Listen and read at the same time"
+              "label": "Pick the genres perfect for you",
+              "body": "From fantasy to Reddit threads, choose what you love and your library is built around it.",
+              "src": "/images/work/lingofable/clip-genres.mp4",
+              "alt": "Pick the genres perfect for you"
             },
             {
               "label": "Watch yourself improve",
               "body": "Track your progress: CEFR level, words learned, reading streaks, and more.",
-              "src": "/images/work/lingofable/feature-progress.mp4",
+              "src": "/images/work/lingofable/clip-progress.mp4",
               "alt": "Watch yourself improve"
             }
           ]
@@ -209,20 +176,23 @@
           "html": "During our beta testing, users told us that interacting with the reading page was confusing. Although this is a standard interaction pattern in other apps such as Du Chinese, many users had not encountered such apps before. Using Lottielab, I created two different tutorial animations that would play when the user opened a story for the first time."
         },
         {
-          "type": "mediaTabs",
+          "type": "columns",
           "id": "b19",
-          "name": "Tutorial animations",
-          "size": "third",
-          "items": [
+          "cols": 2,
+          "children": [
             {
-              "label": "Looking up a word",
-              "src": "/images/work/lingofable/interaction-word.gif",
-              "alt": "Animation showing how tapping a word reveals its definition"
+              "type": "figure",
+              "id": "b48",
+              "src": "/images/work/lingofable/tutorial-word.mp4",
+              "alt": "Animation showing how holding a word shows its definition card above the story",
+              "caption": "Looking up a word"
             },
             {
-              "label": "Translating a sentence",
-              "src": "/images/work/lingofable/interaction-sentence.gif",
-              "alt": "Animation showing how a sentence is translated on tap in the reader"
+              "type": "figure",
+              "id": "b49",
+              "src": "/images/work/lingofable/tutorial-sentence.mp4",
+              "alt": "Animation showing how tapping a line shows its translation in the card above the story",
+              "caption": "Translating a sentence"
             }
           ]
         }
@@ -248,23 +218,32 @@
             {
               "type": "figure",
               "id": "b22",
-              "src": "/images/work/lingofable/onboarding-words.png",
-              "alt": "Onboarding screen: tap the words you know"
+              "src": "/images/work/lingofable/onboarding-genres.png",
+              "alt": "Onboarding screen: choose the genres you like to read"
             },
             {
               "type": "figure",
               "id": "b23",
-              "src": "/images/work/lingofable/onboarding-fables.png",
-              "alt": "Onboarding screen: pick fables to bookmark"
+              "src": "/images/work/lingofable/onboarding-try-it.png",
+              "alt": "Onboarding screen: a first story to try, with a sentence translated"
             },
             {
               "type": "figure",
               "id": "b24",
-              "src": "/images/work/lingofable/onboarding-commit.png",
-              "alt": "Onboarding screen: commit to your goal"
+              "src": "/images/work/lingofable/onboarding-library-ready.png",
+              "alt": "Onboarding screen: your library is ready"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b47",
+      "anchor": "level-test",
+      "label": "Level test",
+      "heading": "Finding a reader’s level",
+      "children": [
         {
           "type": "text",
           "id": "b26",
@@ -283,22 +262,63 @@
             {
               "type": "figure",
               "id": "b28",
-              "src": "/images/work/lingofable/onboarding-test-1.png",
+              "src": "/images/work/lingofable/level-test-intro.png",
               "alt": "Comprehension test screen 1"
             },
             {
               "type": "figure",
               "id": "b29",
-              "src": "/images/work/lingofable/onboarding-test-2.png",
+              "src": "/images/work/lingofable/level-test-words.png",
               "alt": "Comprehension test screen 2"
             },
             {
               "type": "figure",
               "id": "b30",
-              "src": "/images/work/lingofable/onboarding-test-3.png",
-              "alt": "Comprehension test screen 3"
+              "src": "/images/work/lingofable/level-test-end-early.png",
+              "alt": "Level test: the prompt asking whether to finish early"
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b50",
+      "anchor": "admin",
+      "label": "Admin tooling",
+      "heading": "Lorem ipsum dolor sit amet",
+      "children": [
+        {
+          "type": "text",
+          "id": "b51",
+          "html": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+        },
+        {
+          "type": "figure",
+          "id": "b52",
+          "src": "/images/work/lingofable/admin-stories.mp4",
+          "poster": "/images/work/lingofable/admin-stories.webp",
+          "alt": "The Lingofable admin: the list of published stories with language, level, genre, word count and AI score, then one story opened, its cover and scores above the text beside its translation, sentence by sentence",
+          "caption": "From the story library to reviewing a story"
+        },
+        {
+          "type": "text",
+          "id": "b54",
+          "html": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+        },
+        {
+          "type": "figure",
+          "id": "b55",
+          "src": "/images/work/lingofable/admin-levels.webp",
+          "alt": "The admin's Levels page: how many published stories sit at each vocabulary level, and genres by level",
+          "caption": "Stories at every level"
+        },
+        {
+          "type": "figure",
+          "id": "b56",
+          "src": "/images/work/lingofable/admin-image-lab.webp",
+          "alt": "The admin's Image Lab: a story picked, its image hint, palette, lighting and model controls, the current cover beside an empty preview, and the parts of the prompt",
+          "caption": "Trying cover prompts in Image Lab"
         }
       ]
     },
@@ -380,7 +400,7 @@
           "id": "b44",
           "src": "/images/work/lingofable/reflection-photo.webp",
           "alt": "Megan presenting Lingofable on stage",
-          "caption": "pitching to the ex-CPO of Pinterest"
+          "caption": "Pitching to the ex-CPO of Pinterest"
         }
       ]
     },

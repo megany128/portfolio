@@ -93,11 +93,9 @@
           "html": "So when <a href=\"https://simonilincev.com\">Simon</a>, SWE and fellow GCal Addict (this affliction is more common in college than you may think), asked me to join him in creating a Google Calendar Wrapped (recap of your semester — think <a href=\"https://spotify.com/wrapped\">Spotify Wrapped</a>), I figured, why not?"
         },
         {
-          "type": "figure",
+          "type": "visual",
           "id": "b6",
-          "src": "/images/work/gcal-wrapped/simon-imessage.png",
-          "alt": "iMessage from Simon: 'Project idea, like Spotify or Message Wrapped but for GCal'",
-          "size": "half"
+          "name": "IdeaMessage"
         },
         {
           "type": "section",
@@ -165,6 +163,7 @@
           "id": "b14",
           "label": "Problem statement",
           "accent": true,
+          "ground": "lilac",
           "html": "How might we highlight students’ <strong>college memories</strong> in a <strong>fun, engaging way</strong> that they can <strong>laugh over with friends</strong>?"
         }
       ]
@@ -608,7 +607,7 @@
                   "id": "b86",
                   "src": "/images/work/gcal-wrapped/sf-streets.webp",
                   "alt": "Bug fixing on the streets of San Francisco",
-                  "caption": "bug fixing on the streets of sf",
+                  "caption": "Bug fixing on the streets of SF",
                   "ratio": "tile"
                 },
                 {
@@ -616,7 +615,7 @@
                   "id": "b87",
                   "src": "/images/work/gcal-wrapped/alcatraz-ferry.JPG",
                   "alt": "Working on the ferry to Alcatraz",
-                  "caption": "working on the ferry to alcatraz",
+                  "caption": "Working on the ferry to Alcatraz",
                   "ratio": "tile"
                 }
               ]

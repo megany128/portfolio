@@ -5,55 +5,26 @@
   With `video`, the tile plays a short silent loop while it is on screen and
   `image` is its poster; under reduced motion the poster is the tile.
 
-  With `frame`, the tile is composed instead of being one picture: the media
-  box wears a painted ground (`ground`, see src/lib/grounds.ts) and the image
-  or clip, which is then only the product's UI, sits on it as a rectangle the
-  CSS places, sizes, rounds and crops. `size` is that picture's pixel size.
-  `reveal` lets a card grow with its clip: pairs of [seconds, share of the
-  height that shows], followed from the clip's own clock.
+  With `frame`, the tile is composed instead of being one picture: a painted
+  ground with the product's UI placed on it (TileStage).
 */
 import Placeholder from "./Placeholder.astro";
-import type { TileFrame, TileVideo } from "../../lib/work";
-import type { Ground } from "../../lib/grounds";
+import TileStage from "./TileStage.astro";
+import type { TileArt } from "../../lib/work";
 
-interface Props {
+interface Props extends TileArt {
   title: string;
   meta?: string;
   href?: string;
-  image?: string;
-  video?: TileVideo;
   external?: boolean;
-  ground?: Ground;
-  frame?: TileFrame;
-  size?: [number, number];
-  reveal?: [number, number][];
-  glow?: string[];
 }
-const {
-  title,
-  meta,
-  href,
-  image,
-  video,
-  external = false,
-  ground,
-  frame,
-  size,
-  reveal,
-  glow,
-} = Astro.props;
+const { title, meta, href, image, video, external = false, ground, frame, size, reveal, glow } = Astro.props;
 const Tag = href ? "a" : "div";
 const sources = !video
   ? null
   : typeof video === "string"
     ? { webm: `${video}.webm`, mp4: `${video}.mp4` }
     : video;
-const uiStyle = [
-  size && `aspect-ratio:${size[0]}/${size[1]}`,
-  reveal?.length && `--tile-show:${reveal[0][1]}`,
-]
-  .filter(Boolean)
-  .join(";");
 ---
 
 <Tag
@@ -65,48 +36,16 @@ const uiStyle = [
 >
   {
     frame ? (
-      <div class="tile__media tile__stage" data-ground={ground} data-frame={frame}>
-        {glow?.length && (
-          <span
-            class="tile__glow"
-            style={`background:conic-gradient(${[...glow, glow[0]].join(",")})`}
-            aria-hidden="true"
-          />
-        )}
-        {glow?.length && <span class="tile__shade" aria-hidden="true" />}
-        <div
-          class="tile__ui"
-          style={uiStyle || undefined}
-          data-reveal={reveal?.length ? JSON.stringify(reveal) : undefined}
-        >
-          {image && (
-            <img
-              src={image}
-              alt=""
-              width={size?.[0]}
-              height={size?.[1]}
-              loading="lazy"
-              decoding="async"
-            />
-          )}
-          {sources && (
-            <video
-              muted
-              loop
-              playsinline
-              preload="none"
-              poster={image}
-              aria-hidden="true"
-              tabindex="-1"
-              disablepictureinpicture
-              data-tile-video
-            >
-              {sources.webm && <source src={sources.webm} type="video/webm" />}
-              <source src={sources.mp4} type="video/mp4" />
-            </video>
-          )}
-        </div>
-      </div>
+      <TileStage
+        class="tile__media"
+        image={image}
+        video={video}
+        ground={ground}
+        frame={frame}
+        size={size}
+        reveal={reveal}
+        glow={glow}
+      />
     ) : sources ? (
       <div class="tile__media tile__media--video">
         {image && <img src={image} alt="" loading="lazy" decoding="async" />}
@@ -164,128 +103,6 @@ const uiStyle = [
     pointer-events: none;
   }
 
-  /* A composed tile: the ground, then the UI as a rectangle on it. Lengths
-     are in cqw so the arrangement holds at any tile width. */
-  @property --tile-show {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 1;
-  }
-  .tile__stage {
-    position: relative;
-    /* clip, not hidden: nothing can scroll the picture out of place inside its tile */
-    overflow: clip;
-    container-type: inline-size;
-  }
-  .tile__stage:not([data-ground]) {
-    background: var(--color-fill);
-  }
-  .tile__ui {
-    position: absolute;
-    overflow: hidden;
-  }
-  .tile__ui img,
-  .tile__ui video {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
-  }
-  .tile__ui video {
-    pointer-events: none;
-  }
-  /* A window, inset from the top left and running off the right and bottom. */
-  [data-frame="window"] .tile__ui {
-    top: 11cqw;
-    left: 8cqw;
-    width: 130cqw;
-    border-top-left-radius: 1.4cqw;
-  }
-  /* A window held in the middle of the tile's height, with the same room to its left,
-     above and below, running off the right. */
-  [data-frame="window-side"] .tile__ui {
-    top: 50%;
-    left: 12cqw;
-    width: 104cqw;
-    translate: 0 -50%;
-    border-radius: 1.4cqw 0 0 1.4cqw;
-  }
-  /* A phone standing in the tile, running off the bottom: its outline is
-     drawn here, the screen is the picture. `phone-low` starts a fifth down. */
-  [data-frame="phone"] .tile__ui,
-  [data-frame="phone-low"] .tile__ui {
-    top: 12.5%;
-    left: 50%;
-    box-sizing: content-box;
-    width: 58.4cqw;
-    translate: -50% 0;
-    border: 0.8cqw solid var(--color-ink);
-    border-bottom: 0;
-    border-radius: 6.6cqw 6.6cqw 0 0;
-  }
-  [data-frame="phone-low"] .tile__ui {
-    top: 20%;
-  }
-  /* A card in the middle. With `reveal` only part of its height shows, and
-     the part that shows stays centred as it grows. */
-  [data-frame="card"] .tile__ui {
-    top: 50%;
-    left: 50%;
-    width: 80cqw;
-    translate: -50% -50%;
-    transform: translateY(calc((1 - var(--tile-show)) * 50%));
-    clip-path: inset(0 0 calc((1 - var(--tile-show)) * 100%) 0 round 4.3cqw);
-    transition: --tile-show 400ms var(--ease-out);
-  }
-  /* A soft light behind the picture, turning steadily: one turn in ten seconds, slow enough
-     to be calm and quick enough to be seen moving. */
-  .tile__glow {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 92cqw;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    translate: -50% -50%;
-    filter: blur(14cqw);
-    opacity: 0.3;
-    animation: tile-turn 10s linear infinite;
-  }
-  /* The ground's own colour again, gathered softly behind the picture, so the picture
-     keeps its contrast against the light. */
-  .tile__shade {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 64cqw;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    /* Falls away gradually, with no edge to see. */
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--ground-flat) 90%, transparent),
-      color-mix(in srgb, var(--ground-flat) 78%, transparent) 28%,
-      color-mix(in srgb, var(--ground-flat) 44%, transparent) 55%,
-      color-mix(in srgb, var(--ground-flat) 14%, transparent) 80%,
-      transparent
-    );
-  }
-  @keyframes tile-turn {
-    to {
-      rotate: 1turn;
-    }
-  }
-  /* A logo, small, in the middle. */
-  [data-frame="mark"] .tile__ui {
-    top: 50%;
-    left: 50%;
-    width: 25cqw;
-    translate: -50% -50%;
-    overflow: visible;
-  }
   .tile__title {
     color: var(--color-ink);
   }
@@ -309,91 +126,9 @@ const uiStyle = [
     a.tile:active :global(.tile__media) {
       transform: none;
     }
-    [data-frame="card"] .tile__ui {
-      transition: none;
-    }
-    .tile__glow {
-      animation: none;
-    }
   }
 </style>
 
 <script>
-  /* Tile loops play only while their tile is on screen, and never under
-     reduced motion. Set up again after each view transition. */
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let observer: IntersectionObserver | null = null;
-  let followers: (() => void)[] = [];
-
-  /* A card that grows with its clip: each frame, show the share of the
-     height its `data-reveal` steps give for the clip's current time. */
-  function follow(video: HTMLVideoElement) {
-    const box = video.closest<HTMLElement>("[data-reveal]");
-    if (!box) return;
-    let steps: [number, number][] = [];
-    try {
-      steps = JSON.parse(box.dataset.reveal ?? "[]");
-    } catch {
-      return;
-    }
-    if (!steps.length) return;
-    let frame = 0;
-    let shown = -1;
-    const tick = () => {
-      let share = steps[0][1];
-      for (const [at, value] of steps) if (video.currentTime >= at) share = value;
-      if (share !== shown) {
-        shown = share;
-        box.style.setProperty("--tile-show", String(share));
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    const run = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(tick);
-    };
-    const rest = () => cancelAnimationFrame(frame);
-    video.addEventListener("play", run);
-    video.addEventListener("pause", rest);
-    followers.push(() => {
-      rest();
-      video.removeEventListener("play", run);
-      video.removeEventListener("pause", rest);
-    });
-  }
-
-  function stop() {
-    observer?.disconnect();
-    observer = null;
-    followers.forEach((off) => off());
-    followers = [];
-    document.querySelectorAll<HTMLVideoElement>("video[data-tile-video]").forEach((v) => v.pause());
-  }
-
-  function start() {
-    stop();
-    const videos = document.querySelectorAll<HTMLVideoElement>("video[data-tile-video]");
-    if (!videos.length || reduce.matches) return;
-    observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const video = entry.target as HTMLVideoElement;
-          if (entry.isIntersecting) {
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-          }
-        }
-      },
-      { threshold: 0.25 },
-    );
-    videos.forEach((v) => {
-      follow(v);
-      observer!.observe(v);
-    });
-  }
-
-  document.addEventListener("astro:page-load", start);
-  document.addEventListener("astro:before-swap", stop);
-  reduce.addEventListener("change", start);
+  import "../../scripts/tile-video";
 </script>

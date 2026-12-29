@@ -105,6 +105,7 @@
   --tile-ratio: 304 / 288; /* work tile image */
   --card-w: 496px; /* visitor card on the sticker page */
   --card-ratio: 496 / 304;
+  --banner-ratio: 2 / 1; /* the picture at the head of a case study */
   --preview-w: 248px; /* hover preview */
   --preview-media-h: 120px;
   --cursor-size: 16px;

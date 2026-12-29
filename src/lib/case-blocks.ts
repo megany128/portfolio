@@ -19,11 +19,12 @@ export const TONES = ["pink", "teal", "green", "orange"] as const;
 export const FIGURE_SIZES = ["full", "two-thirds", "half", "third"] as const;
 export const FIGURE_RATIOS = ["tile", "card", "wide"] as const;
 export const FIGURE_FITS = ["cover", "contain"] as const;
-export const TABS_LAYOUTS = ["below", "side"] as const;
+export const TABS_LAYOUTS = ["below", "side", "rows"] as const;
 export const TEXT_STYLES = ["body", "heading", "label", "label-ink", "aside"] as const;
 export const VISUALS = [
   "CalendarSpread",
   "ContentGap",
+  "IdeaMessage",
   "IdeaOverlap",
   "LongLatencyTable",
   "SchemaDrift",
@@ -133,6 +134,8 @@ export interface StatementBlock extends Base {
   label?: string;
   accent?: boolean;
   quote?: boolean;
+  /** A painted ground to set the sentence in the middle of; unset is plain. */
+  ground?: Ground;
   html: Rich;
 }
 export interface ProsConsBlock extends Base {
@@ -639,6 +642,7 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
         label: optStr(raw.label, `${at} label`, 80),
         accent: bool(raw.accent, `${at} accent`) || undefined,
         quote: bool(raw.quote, `${at} quote`) || undefined,
+        ground: oneOf(raw.ground, GROUNDS, `${at} background`),
         html: rich(raw.html, `${at} text`, false),
       });
     case "prosCons":

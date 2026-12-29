@@ -1,7 +1,7 @@
 ---
 /*
-  ContentGap — three things a learner could pick up, drawn as three plain pages: a
-  wall of small text, a picture book, and between them a Lingofable story.
+  ContentGap — the two things a learner could pick up, drawn as two plain pages side
+  by side: a wall of small text and a picture book.
 */
 import VisualFigure from "../VisualFigure.astro";
 import type { Ground } from "../../../lib/grounds";
@@ -13,16 +13,16 @@ interface Props {
 const { ground } = Astro.props;
 
 /* Line widths, as a share of the page. */
-const dense = [100, 96, 100, 92, 100, 98, 88, 100, 94, 100, 97, 100, 90, 60];
-const story = [100, 92, 100, 84, 96, 56];
+const dense = [100, 96, 100, 92, 100, 98, 88, 100, 94, 100, 97, 100, 90, 100, 60];
 const simple = [80, 56];
 ---
 
 <VisualFigure
   tone="green"
   ground={ground}
+  compact
   label="What there is to read"
-  alt="Three pages side by side. A page of dense text, written for native speakers: interesting, but linguistically complex. A picture book, written for children: boring. Between them a Lingofable story: interesting, and at your level."
+  alt="Two pages side by side. A page of dense text, written for native speakers: interesting, but complex. A picture book, written for children: boring, but simple."
 >
   <ul class="shelf">
     <li class="book">
@@ -31,17 +31,7 @@ const simple = [80, 56];
       </div>
       <p class="book__text">
         <span class="v-kicker">Written for native speakers</span>
-        <span class="v-say">Interesting, but linguistically complex</span>
-      </p>
-    </li>
-    <li class="book">
-      <div class="page page--story" aria-hidden="true">
-        <b></b>
-        {story.map((w) => <i style={`width:${w}%`} />)}
-      </div>
-      <p class="book__text">
-        <span class="v-kicker">Lingofable</span>
-        <span class="v-say">Interesting, and <mark class="v-mark">at your level</mark></span>
+        <span class="v-say">Interesting, but complex</span>
       </p>
     </li>
     <li class="book">
@@ -51,7 +41,7 @@ const simple = [80, 56];
       </div>
       <p class="book__text">
         <span class="v-kicker">Written for children</span>
-        <span class="v-say">Boring</span>
+        <span class="v-say">Boring, but simple</span>
       </p>
     </li>
   </ul>
@@ -60,7 +50,7 @@ const simple = [80, 56];
 <style>
   .shelf {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-6);
     width: 100%;
   }
@@ -76,17 +66,18 @@ const simple = [80, 56];
     flex-direction: column;
     gap: var(--space-1);
   }
-  /* A page: white on the pale panel, with grey bars for its lines. */
+  /* A page: white, outlined so it stands off the pale panel, with grey bars for its lines. */
   .page {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--space-1) + var(--space-1) / 2);
+    gap: var(--space-1);
     flex: none;
-    width: calc(var(--space-16) + var(--space-10));
-    height: calc(var(--space-16) * 2 + var(--space-2));
+    width: calc(var(--space-16) + var(--space-4));
+    height: calc(var(--space-16) + var(--space-10));
     overflow: hidden;
-    padding: var(--space-3);
-    border-radius: var(--space-2);
+    padding: var(--space-2);
+    border: var(--border-hairline) solid var(--v-rule);
+    border-radius: var(--space-1);
     background: var(--color-paper);
   }
   .page i {
@@ -95,9 +86,8 @@ const simple = [80, 56];
     border-radius: var(--radius-pill);
     background: var(--v-rule);
   }
-  .page--story i,
   .page--simple i {
-    height: var(--space-1);
+    height: calc(var(--space-1) - 1px);
   }
   /* The picture on the page. */
   .page b {
@@ -105,18 +95,14 @@ const simple = [80, 56];
     border-radius: var(--v-radius-small);
     background: var(--v-chip);
   }
-  .page--story b {
-    height: var(--space-10);
-    background: var(--v-soft);
-  }
   .page--simple b {
-    height: calc(var(--space-16) + var(--space-4));
+    height: calc(var(--space-10) + var(--space-4));
   }
 
   @media (max-width: 560px) {
     .shelf {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-10);
+      gap: var(--space-6);
     }
   }
 </style>

@@ -1,0 +1,72 @@
+---
+/*
+  IdeaMessage — the text that started GCal Wrapped, drawn as a message: who
+  sent it and when, and the words in a bubble.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than GCal Wrapped's own. */
+  ground?: Ground;
+}
+const { ground = "lilac" } = Astro.props;
+---
+
+<VisualFigure
+  tone="pink"
+  ground={ground}
+  compact
+  alt="A text message from Simon Ilincev, sent on March 29, 2025: “Project idea, like Spotify or Message Wrapped but for Gcal”."
+>
+  <div class="msg">
+    <p class="msg__head">
+      <span class="v-kicker">Simon Ilincev</span>
+      <span class="v-kicker">Mar 29, 2025</span>
+    </p>
+    <div class="msg__row">
+      <span class="msg__who" aria-hidden="true">S</span>
+      <p class="msg__bubble v-say">Project idea, like Spotify or Message Wrapped but for Gcal</p>
+    </div>
+  </div>
+</VisualFigure>
+
+<style>
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: calc(var(--space-16) * 6);
+    text-align: left;
+  }
+  .msg__head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    /* In line with the bubble, past the sender's initial. */
+    padding-left: calc(var(--space-10) + var(--space-2));
+  }
+  .msg__row {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+  .msg__who {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: 50%;
+    background: var(--v-rule);
+    color: var(--color-ink);
+  }
+  /* A bubble: round, but square at the corner nearest its sender. */
+  .msg__bubble {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--space-4) var(--space-4) var(--space-4) var(--space-1);
+    background: var(--v-chip);
+    text-wrap: balance;
+  }
+</style>

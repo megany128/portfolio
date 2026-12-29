@@ -19,12 +19,14 @@ interface Props {
   tone?: "pink" | "teal" | "green" | "orange";
   ground?: Ground;
   size?: "full" | "two-thirds" | "half";
+  /** Only as tall as the drawing needs, with less room round it: for a small drawing. */
+  compact?: boolean;
 }
-const { alt, label, caption, tone = "teal", size = "full" } = Astro.props;
+const { alt, label, caption, tone = "teal", size = "full", compact = false } = Astro.props;
 const ground = Astro.props.ground ?? groundOfTone(tone);
 ---
 
-<figure class="figure visual" data-pet-ledge data-size={size} data-tone={tone}>
+<figure class="figure visual" data-pet-ledge data-size={size} data-tone={tone} data-compact={compact ? "" : undefined}>
   <div class="visual__panel" data-ground={ground}>
     {label && <p class="visual__label t-lead">{label}</p>}
     <div class="visual__drawing t-body" role="img" aria-label={alt}>
@@ -89,6 +91,13 @@ const ground = Astro.props.ground ?? groundOfTone(tone);
     gap: var(--space-4);
     aspect-ratio: 16 / 9;
     padding: var(--space-6);
+  }
+  .visual[data-compact] .visual__panel {
+    aspect-ratio: auto;
+    padding: var(--space-4);
+  }
+  .visual[data-compact] .visual__drawing {
+    padding: var(--space-10) var(--space-4);
   }
   /* On the ground itself, so in the ground's ink. */
   .visual__label {

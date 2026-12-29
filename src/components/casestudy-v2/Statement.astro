@@ -2,21 +2,32 @@
 /*
   Statement — a sentence set apart from the prose: a problem statement, a
   goal, an insight, or a quote. `accent` marks the one that matters most on
-  the page: a size larger, in bold, with room around it. Like everything in a
-  case study it stays in ink.
+  the page: a size larger, in bold, with room around it. `ground` sets it in
+  the middle of a pale card on a painted panel instead, in the section-heading
+  size, with only its marked phrases in bold. Like everything in a case study
+  it stays in ink.
 */
+import type { Ground } from "../../lib/grounds";
+
 interface Props {
   label?: string;
   accent?: boolean;
   quote?: boolean;
+  ground?: Ground;
 }
-const { label, accent = false, quote = false } = Astro.props;
+const { label, accent = false, quote = false, ground } = Astro.props;
 const Text = quote ? "blockquote" : "p";
+const size = quote ? "t-quote" : ground ? "t-display" : accent ? "t-title" : "t-lead";
 ---
 
-<div class="statement" data-accent={accent ? "" : undefined}>
-  {label && <p class="t-body c-mute">{label}</p>}
-  <Text class:list={[quote ? "t-quote" : accent ? "t-title" : "t-lead", "c-ink", accent && "t-strong"]}>
+<div
+  class="statement"
+  data-accent={accent && !ground ? "" : undefined}
+  data-ground={ground}
+  data-pet-ledge={ground ? "" : undefined}
+>
+  {label && <p class="statement__label t-body c-mute">{label}</p>}
+  <Text class:list={[size, "c-ink", accent && !ground && "t-strong"]}>
     <slot />
   </Text>
 </div>
@@ -34,5 +45,44 @@ const Text = quote ? "blockquote" : "p";
   .statement[data-accent] > :last-child {
     max-width: 36ch;
     text-wrap: balance;
+  }
+
+  /* On a ground the sentence sits on a pale card, as the diagrams do. The card is
+     drawn behind the words, so the label and the sentence stay the root's children. */
+  .statement[data-ground] {
+    position: relative;
+    isolation: isolate;
+    align-items: center;
+    gap: var(--space-3);
+    padding: calc(var(--space-6) + var(--space-10)) calc(var(--space-6) * 2);
+    text-align: center;
+  }
+  .statement[data-ground]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--space-6);
+    border-radius: var(--space-3);
+    background: color-mix(in srgb, var(--color-paper) 96%, var(--color-ink));
+  }
+  .statement[data-ground] > :last-child {
+    max-width: 26ch;
+    text-wrap: balance;
+  }
+  .statement[data-ground] > :last-child :global(strong) {
+    font-weight: var(--font-weight-bold);
+  }
+
+  @media (max-width: 560px) {
+    .statement[data-ground] {
+      padding: calc(var(--space-4) + var(--space-6)) calc(var(--space-4) * 2);
+    }
+    .statement[data-ground]::before {
+      inset: var(--space-4);
+    }
+    .statement[data-ground] > :last-child {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
+    }
   }
 </style>

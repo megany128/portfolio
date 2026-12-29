@@ -10,14 +10,14 @@
 */
 import CasePage from "../../components/casestudy-v2/CasePage.astro";
 import { isCaseSlug } from "../../lib/case-blocks";
-import { getPublishedCase } from "../../lib/case-server";
+import { getPublishedCase, getTileGrounds } from "../../lib/case-server";
 
 export const prerender = false;
 
 const { slug } = Astro.params;
 if (!isCaseSlug(slug)) return new Response(null, { status: 404 }); // Astro answers with the 404 page
 
-const doc = await getPublishedCase(slug);
+const [doc, grounds] = await Promise.all([getPublishedCase(slug), getTileGrounds()]);
 ---
 
-<CasePage doc={doc} />
+<CasePage doc={doc} grounds={grounds} />

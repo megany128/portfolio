@@ -1,10 +1,14 @@
 ---
 /*
-  CaseHeader — the top of a case study: hero image, then tags over the title
+  CaseHeader — the top of a case study: its banner (the project's UI on its painted
+  ground, as on the Work grid; `hero` is the picture for a project with none, and
+  the words read aloud for either), then tags over the title
   (the same label-over-heading pair every section uses), a short introduction
   (the slot), an optional link out, and the facts of the project in a row.
 */
 import Figure from "./Figure.astro";
+import TileStage from "../ui/TileStage.astro";
+import type { TileArt } from "../../lib/work";
 
 interface Fact {
   label: string;
@@ -14,14 +18,21 @@ interface Props {
   title: string;
   tags?: string[];
   hero?: { src: string; alt: string };
+  banner?: TileArt;
   link?: { href: string; label: string };
   facts?: Fact[];
 }
-const { title, tags = [], hero, link, facts = [] } = Astro.props;
+const { title, tags = [], hero, banner, link, facts = [] } = Astro.props;
 ---
 
 <header class="head" id="overview">
-  {hero && <Figure src={hero.src} alt={hero.alt} ratio="wide" eager panel={false} />}
+  {
+    banner?.frame ? (
+      <TileStage {...banner} shape="banner" class="head__banner" label={hero?.alt || title} eager data-pet-ledge />
+    ) : (
+      hero && <Figure src={hero.src} alt={hero.alt} ratio="wide" eager panel={false} />
+    )
+  }
 
   <div class="head__intro">
     <div class="head__title">
@@ -37,7 +48,7 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
     <p><slot /></p>
     {
       link && (
-        <a class="link head__link" href={link.href} target="_blank" rel="noopener noreferrer">
+        <a class="button head__link" href={link.href} target="_blank" rel="noopener noreferrer" data-cursor="grow">
           {link.label} <span aria-hidden="true">→</span>
         </a>
       )
@@ -65,6 +76,10 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+  }
+  .head :global(.head__banner) {
+    width: 100%;
+    aspect-ratio: var(--banner-ratio);
   }
   .head__intro {
     display: flex;

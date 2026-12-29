@@ -249,6 +249,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    /* Between the words and an arrow or icon beside them. */
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
     background: var(--color-ink);
     color: var(--color-paper);

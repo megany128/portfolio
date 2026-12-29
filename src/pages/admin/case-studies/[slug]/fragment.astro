@@ -6,7 +6,7 @@
 */
 import BlockRenderer from "../../../../components/casestudy-v2/BlockRenderer.astro";
 import { isCaseSlug, validateCaseDoc, type CaseDoc } from "../../../../lib/case-blocks";
-import { CASE_JSON_MAX, getCaseState, isAdminRequest } from "../../../../lib/case-server";
+import { CASE_JSON_MAX, getCaseState, getTileGrounds, isAdminRequest } from "../../../../lib/case-server";
 
 export const prerender = false;
 export const partial = true;
@@ -32,7 +32,10 @@ if (Astro.request.method === "POST") {
   doc = (await getCaseState(slug)).draft;
 }
 
+/* The draft's own choice of background, over what is published. */
+const grounds = { ...(await getTileGrounds()), [slug]: doc.tile?.ground };
+
 Astro.response.headers.set("Cache-Control", "no-store");
 ---
 
-<BlockRenderer blocks={doc.blocks} marks />
+<BlockRenderer blocks={doc.blocks} marks slug={slug} grounds={grounds} />
