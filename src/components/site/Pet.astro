@@ -28,11 +28,13 @@ import { HATS } from "../../lib/club";
       <PetSprite />
       <img class="pet__carry" data-pet-carry alt="" draggable="false" hidden />
       <span class="pet__wand">
-        <svg viewBox="0 0 8 22" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="-2" y="13" width="5" height="2"></rect>
-          <rect x="3" y="6" width="2" height="16"></rect>
-          <rect x="3" y="0" width="2" height="6"></rect>
-          <rect x="1" y="2" width="6" height="2"></rect>
+        <svg viewBox="0 0 12 23" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="-2" y="19" width="4" height="2"></rect>
+          <rect x="1" y="17" width="2" height="6"></rect>
+          <rect x="3" y="13" width="2" height="6"></rect>
+          <rect x="5" y="9" width="2" height="6"></rect>
+          <rect x="8" y="0" width="2" height="6"></rect>
+          <rect x="6" y="2" width="6" height="2"></rect>
         </svg>
         <i class="pet__spark"></i>
         <i class="pet__spark"></i>
@@ -350,9 +352,9 @@ import { HATS } from "../../lib/club";
   .pet__wand {
     position: absolute;
     left: calc(100% + var(--pet-w) * 2 / 30);
-    top: calc(var(--pet-w) * 4 / 30);
+    top: calc(var(--pet-w) * 1 / 30);
     display: none;
-    width: calc(var(--pet-w) * 8 / 30);
+    width: calc(var(--pet-w) * 12 / 30);
     pointer-events: none;
   }
   .pet[data-hat="wizard"] .pet__wand {
@@ -372,10 +374,11 @@ import { HATS } from "../../lib/club";
   .pet__wand rect {
     fill: currentColor;
   }
+  /* Sparks leave from the middle of the star. */
   .pet__spark {
     position: absolute;
-    left: calc(50% - var(--dot-size) / 2);
-    top: 0;
+    left: calc(75% - var(--dot-size) / 2);
+    top: calc(var(--pet-w) * 3 / 30 - var(--dot-size) / 2);
     width: var(--dot-size);
     height: var(--dot-size);
     background: currentColor;
