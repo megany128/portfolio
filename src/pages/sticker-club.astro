@@ -729,6 +729,18 @@ const PAST = await getPastCards(Astro);
       /* A finger resting on the card, not yet drawing. */
       let hold: { id: number; x: number; y: number; timer: number } | null = null;
       let saveTimer = 0;
+      /* Ink on the card that has not been saved yet. It is saved a moment after a stroke, and
+         at once when the page is left before then, so the last line drawn is never lost. */
+      let unsaved = false;
+      const saveDrawing = () => {
+        clearTimeout(saveTimer);
+        if (!unsaved) return;
+        unsaved = false;
+        updateClub({ drawing: canvas.toDataURL("image/png") });
+      };
+      signal.addEventListener("abort", saveDrawing);
+      /* Before the card is sent on the way out (club-sync listens for the same thing). */
+      window.addEventListener("pagehide", saveDrawing, { signal, capture: true });
       const at = (e: { clientX: number; clientY: number }) => {
         const r = canvas.getBoundingClientRect();
         return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
@@ -742,6 +754,9 @@ const PAST = await getPastCards(Astro);
         const p = at({ clientX, clientY });
         pen = { id, touch, ...p };
         inking = true;
+        unsaved = true;
+        /* A save waiting from the stroke before would catch this one half drawn. */
+        clearTimeout(saveTimer);
         clearBtn?.setAttribute("data-shown", "");
         ctx.beginPath();
         ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
@@ -755,7 +770,8 @@ const PAST = await getPastCards(Astro);
         inking = false;
         if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
         clearTimeout(saveTimer);
-        saveTimer = window.setTimeout(() => updateClub({ drawing: canvas.toDataURL("image/png") }), 400);
+        unsaved = true;
+        saveTimer = window.setTimeout(saveDrawing, 400);
         timers.push(saveTimer);
       };
       const dropHold = () => {
@@ -771,6 +787,7 @@ const PAST = await getPastCards(Astro);
           if (pen && canvas.hasPointerCapture(pen.id)) canvas.releasePointerCapture(pen.id);
           pen = null;
           inking = false;
+          unsaved = false;
           clearTimeout(saveTimer);
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           updateClub({ drawing: null });

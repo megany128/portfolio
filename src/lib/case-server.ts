@@ -155,20 +155,27 @@ async function addRevision(slug: CaseSlug, json: string, note: string, now: numb
   ]);
 }
 
-/** Publish the current draft and keep a copy of it as a revision. */
-export async function publishCase(slug: CaseSlug, note = "Published"): Promise<number> {
-  const { draft } = await getCaseState(slug);
-  const json = JSON.stringify(draft);
+/**
+ * Publish the current draft and keep a copy of it as a revision. Gives back what was
+ * published: the stored draft, which may be older than what the editor has on screen.
+ *
+ * One statement does it: what is published is the draft as it is stored at that moment, and
+ * the draft itself is left alone, so a save that lands just before or after is never undone.
+ * A case study never saved has no row yet: its draft is the one in git.
+ */
+export async function publishCase(slug: CaseSlug, note = "Published"): Promise<{ at: number; doc: CaseDoc }> {
+  const seed = seedCase(slug);
   const now = Date.now();
-  await env.DB.prepare(
-    `INSERT INTO case_studies (slug, draft_json, published_json, updated_at, published_at) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(slug) DO UPDATE SET
-       draft_json = excluded.draft_json, published_json = excluded.published_json, published_at = excluded.published_at`
+  const stored = await env.DB.prepare(
+    `INSERT INTO case_studies (slug, draft_json, published_json, updated_at, published_at) VALUES (?1, ?2, ?2, ?3, ?3)
+     ON CONFLICT(slug) DO UPDATE SET published_json = case_studies.draft_json, published_at = excluded.published_at
+     RETURNING published_json`
   )
-    .bind(slug, json, json, now, now)
-    .run();
+    .bind(slug, JSON.stringify(seed), now)
+    .first<{ published_json: string }>();
+  const json = stored?.published_json ?? JSON.stringify(seed);
   await addRevision(slug, json, note.slice(0, 120), now);
-  return now;
+  return { at: now, doc: parseDoc(json, slug) ?? seed };
 }
 
 export interface RevisionSummary {

@@ -829,6 +829,7 @@ const hints = scope === "hints";
     try {
       for (const g of dirty) {
         const lines = tidy(g.draft);
+        const sent = JSON.stringify(g.draft);
         const res = samePetLines(lines, g.defaults)
           ? await api(`/api/admin/pet-lines?id=${encodeURIComponent(g.id)}`, { method: "DELETE" })
           : await api("/api/admin/pet-lines", { method: "PUT", body: JSON.stringify({ id: g.id, lines }) });
@@ -838,9 +839,14 @@ const hints = scope === "hints";
         } | null;
         if (res.ok && data && Array.isArray(data.lines)) {
           g.saved = data.lines as string[];
-          g.draft = [...g.saved];
           g.error = "";
-          drawLines(g);
+          if (JSON.stringify(g.draft) === sent) {
+            g.draft = [...g.saved];
+            drawLines(g);
+          } else {
+            // Typed in while this was being saved: what is on screen stays, as a change still to save.
+            markGroup(g);
+          }
           done++;
         } else {
           failed++;

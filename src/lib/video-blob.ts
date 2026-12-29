@@ -11,6 +11,9 @@
   in a set of tabs (MediaTabs, `data-media`) only once its tab is the one
   showing (`data-active`). Every other browser plays the element's own src.
   On fetch failure the original src is left in place.
+
+  The clips in project tiles (scripts/tile-video) do the same for themselves:
+  they play only while on screen, and name their files in <source> children.
 */
 
 const swapped = new WeakSet<HTMLVideoElement>();
@@ -20,7 +23,7 @@ let watchers: { disconnect: () => void }[] = [];
 let cleanupRegistered = false;
 
 /** Safari, and the other browsers on iOS: WebKit that is not Chromium. */
-function isWebKit(): boolean {
+export function isWebKit(): boolean {
   const ua = navigator.userAgent;
   return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
 }

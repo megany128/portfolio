@@ -1484,15 +1484,16 @@ function openPublish() {
         error.textContent = "The draft has to be saved before it can be published.";
         return;
       }
-      const sent = settled(doc);
       const res = await api(`/api/admin/case-studies/${slug}`, { method: "POST", body: JSON.stringify({ action: "publish" }) });
       if (!res.ok) {
         error.textContent = "It could not be published. Try again.";
         return;
       }
-      const data = (await res.json()) as { publishedAt: number; revisions: Revision[] };
+      const data = (await res.json()) as { publishedAt: number; published: CaseDoc; revisions: Revision[] };
       revisions = data.revisions;
-      published = JSON.parse(sent) as CaseDoc;
+      /* What the server published, not what is on screen now: anything typed while this was
+         on its way is still a change waiting to be published. */
+      published = data.published;
       publishedAt = data.publishedAt;
       closePanel();
       syncLive();

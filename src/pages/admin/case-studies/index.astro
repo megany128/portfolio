@@ -250,27 +250,44 @@ export const prerender = false;
       }
     }
 
-    async function move(key: string, by: -1 | 1) {
-      const from = projects.findIndex((project) => project.key === key);
-      const to = from + by;
-      if (from < 0 || to < 0 || to >= projects.length) return;
-      const before = projects;
-      projects = [...projects];
-      [projects[from], projects[to]] = [projects[to]!, projects[from]!];
-      draw({ key, by });
+    /* The order the server last took. Moves made while a save is on its way wait, and go
+       together as the newest order: saves never overlap, so an older one cannot land last. */
+    let kept = projects;
+    let saving = false;
+    async function save() {
+      if (saving) return;
+      saving = true;
       note!.textContent = "Saving…";
-      const saved = await api("/api/admin/work-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order: projects.map((project) => project.key) }),
-      }).catch(() => null);
-      if (saved?.ok) {
+      let failed = false;
+      while (!failed && projects !== kept) {
+        const sending = projects;
+        const saved = await api("/api/admin/work-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order: sending.map((project) => project.key) }),
+        }).catch(() => null);
+        if (saved?.ok) kept = sending;
+        else failed = true;
+      }
+      saving = false;
+      if (!failed) {
         note!.textContent = "Saved.";
         return;
       }
-      projects = before;
+      // Back to the last order that was saved, whatever was moved since.
+      projects = kept;
       draw();
       note!.textContent = "The order could not be saved. It is back as it was.";
+    }
+
+    function move(key: string, by: -1 | 1) {
+      const from = projects.findIndex((project) => project.key === key);
+      const to = from + by;
+      if (from < 0 || to < 0 || to >= projects.length) return;
+      projects = [...projects];
+      [projects[from], projects[to]] = [projects[to]!, projects[from]!];
+      draw({ key, by });
+      void save();
     }
 
     draw();

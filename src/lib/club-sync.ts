@@ -21,6 +21,9 @@ const DRAWN_KEY = "club:sent-drawing";
 const QUIET_MS = 3000;
 /** After "too many saves", how long to leave it. */
 const BACKOFF_MS = 5 * 60_000;
+/** After a send that did not get through, how long until the next try: doubles up to the longest. */
+const RETRY_MS = 15_000;
+const RETRY_MAX_MS = 5 * 60_000;
 /** A request that outlives the page may carry at most this much. */
 const KEEPALIVE_MAX = 60_000;
 
@@ -30,6 +33,8 @@ let timer = 0;
 let waiting: Card | null = null;
 let sending = false;
 let holdUntil = 0;
+/** Sends in a row that did not get through. */
+let misses = 0;
 
 /** A card ready to send: everything but the drawing, the drawing, and fingerprints of both. */
 interface Card {
@@ -74,7 +79,12 @@ function write(key: string, value: string | null) {
 }
 
 async function send(leaving = false): Promise<void> {
-  if (sending || waiting === null || Date.now() < holdUntil) return;
+  if (sending || waiting === null) return;
+  if (Date.now() < holdUntil) {
+    // Asked to slow down: it goes when the wait is over.
+    schedule();
+    return;
+  }
   const card = waiting;
   if (card.sign === read(SENT_KEY)) {
     waiting = null;
@@ -86,6 +96,8 @@ async function send(leaving = false): Promise<void> {
   const kept = !!card.drawing && card.drawn === read(DRAWN_KEY);
   const body = JSON.stringify(kept ? { ...card.rest, drawingMark: card.drawn } : { ...card.rest, drawing: card.drawing });
   let again = false;
+  /* Settled: accepted, or refused for what it is. Anything else is tried again. */
+  let settled = false;
   sending = true;
   try {
     const res = await fetch(ENDPOINT, {
@@ -98,6 +110,7 @@ async function send(leaving = false): Promise<void> {
     if (res.ok) {
       write(SENT_KEY, card.sign);
       write(DRAWN_KEY, card.drawing ? card.drawn : null);
+      settled = true;
     } else if (res.status === 409 && kept) {
       // The server does not have that drawing after all: send it in full.
       write(DRAWN_KEY, null);
@@ -107,20 +120,32 @@ async function send(leaving = false): Promise<void> {
     } else if (res.status >= 400 && res.status < 500) {
       // Refused for what it is: not sent again as it stands.
       write(SENT_KEY, card.sign);
+      settled = true;
     }
   } catch {
-    /* Offline, or the page went away mid-request: the next change or visit sends it. */
+    /* Offline, or the page went away mid-request: it stays waiting and is tried again. */
   } finally {
     sending = false;
-    if (again && waiting === card) void send(leaving);
-    else if (waiting === card) waiting = null;
-    else if (waiting !== null) schedule();
+    if (settled) misses = 0;
+    if (waiting !== card) {
+      // Changed while this one was on its way: the newer card goes after the usual quiet.
+      if (waiting !== null) schedule();
+    } else if (settled) {
+      waiting = null;
+    } else if (again) {
+      void send(leaving);
+    } else {
+      // Not through (no connection, the server in trouble, or asked to slow down): the card
+      // stays waiting, and each try is further from the last.
+      schedule(Math.min(RETRY_MS * 2 ** misses++, RETRY_MAX_MS));
+    }
   }
 }
 
-function schedule() {
+/** Sends what is waiting after `wait`, or once the server will take a card again if that is later. */
+function schedule(wait = QUIET_MS) {
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => void send(), QUIET_MS);
+  timer = window.setTimeout(() => void send(), Math.max(wait, holdUntil - Date.now()));
 }
 
 /**
@@ -147,6 +172,12 @@ if (typeof window !== "undefined") {
     void send(true);
   };
   window.addEventListener("pagehide", flush);
+  /* Back on a connection: what could not be sent goes now, not at the end of a long wait. */
+  window.addEventListener("online", () => {
+    if (waiting === null || sending) return;
+    misses = 0;
+    schedule(0);
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush();
   });

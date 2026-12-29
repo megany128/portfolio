@@ -74,15 +74,41 @@ export function signOut(): void {
   location.reload();
 }
 
+/** What each part of the page does once signed in, until it has been started. */
+let waiting: (() => void | Promise<void>)[] = [];
+/** The sign-in form answers once, however many parts of the page wait on it. */
+let wired = false;
+let signedIn = false;
+
+async function startAll(): Promise<void> {
+  const due = waiting;
+  waiting = [];
+  let failure: unknown;
+  for (const start of due) {
+    try {
+      await start();
+    } catch (error) {
+      if (!(error instanceof Unauthorized)) failure ??= error;
+    }
+  }
+  if (failure) throw failure;
+}
+
 /**
  * Show the page once the token is good, asking for it first if need be.
- * `start` runs once, after sign-in.
+ * `start` runs once, after sign-in. A page with several parts can call this for each:
+ * they share the one sign-in.
  */
 export function whenSignedIn(start: () => void | Promise<void>): void {
   const form = loginForm();
   const view = app();
   if (!form || !view) return;
-  let started = false;
+  waiting.push(start);
+  if (wired) {
+    if (signedIn) void startAll();
+    return;
+  }
+  wired = true;
 
   const attempt = async () => {
     // The dev server on this machine asks for no token (see isAdminAuthorized): try without one.
@@ -102,14 +128,8 @@ export function whenSignedIn(start: () => void | Promise<void>): void {
     view.hidden = false;
     // On a narrow screen the links scroll sideways: the page being shown stays in sight.
     view.querySelector('.admin-nav__link[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    if (!started) {
-      started = true;
-      try {
-        await start();
-      } catch (error) {
-        if (!(error instanceof Unauthorized)) throw error;
-      }
-    }
+    signedIn = true;
+    await startAll();
   };
 
   form.addEventListener("submit", (event) => {

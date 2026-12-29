@@ -74,7 +74,7 @@ export async function PUT(ctx: APIContext) {
 
 /**
  * POST — publish the draft or restore a revision.
- * Body: { action: "publish" } → { ok, publishedAt, revisions }
+ * Body: { action: "publish" } → { ok, publishedAt, published, revisions }
  *       { action: "restore", id: number | "seed" } → { ok, doc, revisions }
  */
 export async function POST(ctx: APIContext) {
@@ -89,8 +89,8 @@ export async function POST(ctx: APIContext) {
 
   try {
     if (action === "publish") {
-      const publishedAt = await publishCase(slug);
-      return Response.json({ ok: true, publishedAt, revisions: await listRevisions(slug) }, { headers: NO_STORE });
+      const { at, doc } = await publishCase(slug);
+      return Response.json({ ok: true, publishedAt: at, published: doc, revisions: await listRevisions(slug) }, { headers: NO_STORE });
     }
     if (action === "restore") {
       if (id !== "seed" && !(typeof id === "number" && Number.isInteger(id) && id > 0)) {

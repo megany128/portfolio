@@ -196,6 +196,8 @@ export const prerender = false;
   const drawings = new Map<string, string>();
   /** The approved drawing of a card that was changed afterwards. */
   const approved = new Map<string, string>();
+  /** When the card each kept drawing belongs to was sent in: a card sent in again has a drawing nobody has looked at. */
+  const drawnAt = new Map<string, number>();
 
   const keep = new Set<string>();
   try {
@@ -214,7 +216,17 @@ export const prerender = false;
     hasMore = data.more;
     const fresh = data.cards.filter((c) => !cards.some((have) => have.key === c.key));
     cards = offset ? [...cards, ...fresh] : data.cards;
-    await fetchDrawings(fresh.length || offset ? fresh : cards);
+    /* A card sent in again since its drawing was fetched: what is kept here is no longer what
+       it shows, and must not be judged (or approved unseen) in its place. */
+    for (const card of offset ? fresh : cards) {
+      const had = drawnAt.get(card.key);
+      if (had !== undefined && had !== card.at) {
+        drawings.delete(card.key);
+        approved.delete(card.key);
+      }
+      drawnAt.set(card.key, card.at);
+    }
+    await fetchDrawings(offset ? fresh : cards);
     if (status === "pending") await clearPlain();
     draw();
   }
@@ -233,6 +245,14 @@ export const prerender = false;
 
   const W = 496;
   const H = 304;
+  /** Any pixel this opaque or more is ink: a faint picture is still a picture. */
+  const INK_ALPHA = 8;
+  /**
+   * The thickest a mark of the card's own pen can be on this grid, with room to spare (the pen
+   * is 3 across). Anything broader was not drawn on the card: a filled shape, or a whole
+   * picture sent in with no clear ground, which would otherwise read as one very thick line.
+   */
+  const PEN_MAX = 10;
 
   /** Where a drawing has ink, on a grid a quarter the size of a card. */
   async function inkOf(url: string): Promise<Uint8Array | null> {
@@ -251,7 +271,7 @@ export const prerender = false;
     ctx.drawImage(img, 0, 0, W, H);
     const alpha = ctx.getImageData(0, 0, W, H).data;
     const ink = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++) if (alpha[i * 4 + 3]! > 48) ink[i] = 1;
+    for (let i = 0; i < W * H; i++) if (alpha[i * 4 + 3]! > INK_ALPHA) ink[i] = 1;
     return ink;
   }
 
@@ -341,6 +361,7 @@ export const prerender = false;
       const along = Math.sqrt(12 * Math.max(0, mid + off));
       const across = Math.sqrt(12 * Math.max(0, mid - off));
       const thick = n / Math.max(1, along);
+      if (thick > PEN_MAX) return false;
       if (across > thick * 1.6 + along * 0.03) return false;
     }
     return true;
@@ -586,7 +607,11 @@ export const prerender = false;
     const to = el.closest<HTMLElement>("[data-q-show]")?.dataset.qShow as ClubStatus | undefined;
     if (to) return void show(to);
     if (el.closest("[data-q-more]")) {
-      return void load(cards.length + (op && status === "pending" ? op.cards.length : 0)).catch((error) => {
+      /* The server counts Sticker Club cards only (the earlier site's all come with the first
+         page), and still holds the ones acted on here but not yet sent. */
+      const club = cards.filter((c) => c.source === "club").length;
+      const unsent = op ? op.cards.filter((c) => c.card.source === "club").length : 0;
+      return void load(club + unsent).catch((error) => {
         if (!(error instanceof Unauthorized)) fail();
       });
     }
