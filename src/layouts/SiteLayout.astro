@@ -111,7 +111,6 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     <ClientRouter />
   </head>
   <body>
-    <a class="skip-link t-body" href="#main">Skip to content</a>
     <SiteHeader active={active} />
     <div class="page" data-rail={rail ? "" : undefined}>
       {rail && <Rail city={location?.city} timeZone={location?.timeZone} weather={weather} toc={toc} pages={pages} />}
@@ -146,20 +145,6 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
 </html>
 
 <style is:global>
-  .skip-link {
-    position: absolute;
-    left: var(--page-pad);
-    top: var(--space-2);
-    z-index: var(--z-cursor);
-    padding: var(--space-1) var(--space-2);
-    background: var(--color-ink);
-    color: var(--color-paper);
-    transform: translateY(-200%);
-  }
-  .skip-link:focus-visible {
-    transform: none;
-  }
-
   .page {
     flex: 1;
     display: flex;
