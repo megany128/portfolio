@@ -1,0 +1,51 @@
+---
+import DsLayout from "../../layouts/DsLayout.astro";
+
+const sample = "Discoveries are out there, waiting to be made.";
+const roles = [
+  ["t-title", "Title", "DM Sans Bold · 24/32"],
+  ["t-quote", "Quote", "DM Sans Italic · 18/24"],
+  ["t-lead", "Lead", "DM Sans Regular · 18/24"],
+  ["t-body", "Body", "DM Sans Regular · 14/20"],
+  ["t-body t-strong", "Strong", "DM Sans Bold · 14/20"],
+  ["t-aside", "Aside", "DM Sans Italic · 14/20"],
+];
+---
+
+<DsLayout slug="type">
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Families</h2>
+      <p class="t-body c-mute">DM Sans for everything: text, labels and dates.</p>
+    </div>
+    <ul class="ds-cards ds-cards--2">
+      <li class="ds-card" data-pet-ledge>
+        <span class="ds-card__preview"><span class="t-title c-ink">DM Sans</span></span>
+        <div class="ds-card__body">
+          <span class="t-body t-strong c-ink">font-sans</span>
+          <p class="t-body c-mute">Regular, bold and italic. Optical size 14 for text, 9 for italics and lead.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Roles</h2>
+      <p class="t-body c-mute">Six roles cover every piece of text on the site.</p>
+    </div>
+    <ul class="ds-rows">
+      {
+        roles.map(([cls, name, spec]) => (
+          <li class="ds-row">
+            <div class="ds-row__meta">
+              <span class="t-body t-strong c-ink">{name}</span>
+              <span class="t-body c-mute">{spec}</span>
+            </div>
+            <p class:list={[cls, "c-ink"]}>{sample}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</DsLayout>

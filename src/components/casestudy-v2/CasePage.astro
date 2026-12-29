@@ -1,0 +1,38 @@
+---
+/*
+  CasePage — a whole case-study page from its blocks: the site shell, the
+  contents list in the rail, and the column of blocks.
+*/
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import CaseStudy from "./CaseStudy.astro";
+import { artOf } from "../../lib/work";
+import BlockRenderer from "./BlockRenderer.astro";
+import { tocOf, type CaseDoc } from "../../lib/case-blocks";
+import type { Ground } from "../../lib/grounds";
+import { caseImage, caseLd } from "../../lib/seo";
+
+interface Props {
+  doc: CaseDoc;
+  noindex?: boolean;
+  /** The backgrounds the case studies have chosen, by slug. */
+  grounds?: Record<string, Ground | undefined>;
+}
+const { doc, noindex = false, grounds } = Astro.props;
+const share = caseImage(doc.slug);
+---
+
+<SiteLayout
+  title={doc.title}
+  description={doc.description}
+  image={share.src}
+  imageAlt={share.alt}
+  type="article"
+  jsonLd={noindex ? undefined : caseLd(doc)}
+  active="work"
+  toc={tocOf(doc)}
+  noindex={noindex}
+>
+  <CaseStudy ground={artOf(doc.slug, grounds)?.ground}>
+    <BlockRenderer blocks={doc.blocks} slug={doc.slug} grounds={grounds} />
+  </CaseStudy>
+</SiteLayout>

@@ -1,0 +1,19 @@
+---
+/*
+  A case study from its published blocks (the editor at /admin/case-studies).
+  A study that was never published, or a site with no database, shows the
+  version in src/content/case-studies.
+*/
+import CasePage from "../../components/casestudy-v2/CasePage.astro";
+import { isCaseSlug } from "../../lib/case-blocks";
+import { getPublishedCase, getTileGrounds } from "../../lib/case-server";
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+if (!isCaseSlug(slug)) return new Response(null, { status: 404 }); // Astro answers with the 404 page
+
+const [doc, grounds] = await Promise.all([getPublishedCase(slug), getTileGrounds()]);
+---
+
+<CasePage doc={doc} grounds={grounds} />

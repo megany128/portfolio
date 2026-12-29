@@ -1,0 +1,26 @@
+---
+/*
+  PartyCrew — the small pets who dance along the bottom of the window while
+  party mode is on. It goes in the page just before the footer: the strip they
+  stand on sticks to the bottom of the window and stops on top of the footer.
+  Party.astro styles and moves them.
+*/
+import PetSprite from "../ui/PetSprite.astro";
+import Hat from "../ui/Hat.astro";
+
+/* Each wears one of his hats. */
+const CREW = ["sprout", "party", "bucket", "party", "sprout"] as const;
+---
+
+<div class="party-crew" data-party-crew aria-hidden="true" transition:persist="party-crew">
+  {
+    CREW.map((hat) => (
+      <span class="party-crew__pet" data-crew>
+        <span class="party-crew__figure">
+          <Hat hat={hat} />
+          <PetSprite />
+        </span>
+      </span>
+    ))
+  }
+</div>

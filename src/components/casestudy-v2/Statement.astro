@@ -1,0 +1,111 @@
+---
+/*
+  Statement — a sentence set apart from the prose: a problem statement, a
+  goal, an insight, or a quote. `accent` marks the one that matters most on
+  the page: a size larger, in bold, with room around it. `note` makes it a side
+  note: body-size words in a flat block of the study's colour, with a bar down
+  its left edge. `ground` sets it in
+  the middle of a pale card on a painted panel instead, in the section-heading
+  size, with only its marked phrases in bold. Like everything in a case study
+  it stays in ink.
+*/
+import type { Ground } from "../../lib/grounds";
+
+interface Props {
+  label?: string;
+  accent?: boolean;
+  quote?: boolean;
+  note?: boolean;
+  ground?: Ground;
+}
+const { label, accent = false, quote = false, note = false, ground } = Astro.props;
+const Text = quote ? "blockquote" : "p";
+const aside = note && !ground;
+const size = quote ? "t-quote" : ground ? "t-display" : aside ? "t-body" : accent ? "t-title" : "t-lead";
+---
+
+<div
+  class="statement"
+  data-accent={accent && !ground ? "" : undefined}
+  data-ground={ground}
+  data-ground-auto={aside ? "" : undefined}
+  data-note={aside ? "" : undefined}
+  data-pet-ledge={ground ? "" : undefined}
+>
+  {label && <p class:list={["statement__label", aside ? "t-body c-ink" : "t-body c-mute"]}>{label}</p>}
+  <Text class:list={[size, "c-ink", accent && !ground && !aside && "t-strong"]}>
+    <slot />
+  </Text>
+</div>
+
+<style>
+  .statement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .statement[data-accent] {
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+  }
+  .statement[data-accent] > :last-child {
+    max-width: 36ch;
+    text-wrap: balance;
+  }
+
+  /* A side note: a flat block in a pale mix of the study's colour (the plain colour
+     under its painted ground), with a bar of that colour down the left. No painting. */
+  .statement[data-note] {
+    --note: var(--ground-flat, var(--color-fill-soft));
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-6);
+    border-left: var(--space-1) solid var(--note);
+    background: color-mix(in srgb, var(--note) 32%, var(--color-paper));
+  }
+  /* Its label is a small bold heading over the words, not another line of them. */
+  .statement[data-note] .statement__label {
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* On a ground the sentence sits on a pale card, as the diagrams do. The card is
+     drawn behind the words, so the label and the sentence stay the root's children. */
+  .statement[data-ground] {
+    position: relative;
+    isolation: isolate;
+    align-items: center;
+    gap: var(--space-3);
+    padding: calc(var(--space-6) + var(--space-10)) calc(var(--space-6) * 2);
+    text-align: center;
+  }
+  .statement[data-ground]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--space-6);
+    border-radius: var(--space-3);
+    background: color-mix(in srgb, var(--color-paper) 96%, var(--color-ink));
+  }
+  .statement[data-ground] > :last-child {
+    max-width: 26ch;
+    text-wrap: balance;
+  }
+  .statement[data-ground] > :last-child :global(strong) {
+    font-weight: var(--font-weight-bold);
+  }
+
+  @media (max-width: 560px) {
+    .statement[data-note] {
+      padding: var(--space-4);
+    }
+    .statement[data-ground] {
+      padding: calc(var(--space-4) + var(--space-6)) calc(var(--space-4) * 2);
+    }
+    .statement[data-ground]::before {
+      inset: var(--space-4);
+    }
+    .statement[data-ground] > :last-child {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
+    }
+  }
+</style>

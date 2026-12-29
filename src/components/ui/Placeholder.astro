@@ -1,0 +1,35 @@
+---
+/*
+  Placeholder — a flat grey block that stands in for an image until the real
+  one is supplied. Pass `src` and it becomes the image.
+*/
+interface Props {
+  src?: string;
+  alt?: string;
+  tone?: "fill" | "soft";
+  class?: string;
+}
+const { src, alt = "", tone = "fill", class: className } = Astro.props;
+---
+
+<div class:list={["placeholder", className]} data-tone={tone}>
+  {src && <img src={src} alt={alt} loading="lazy" decoding="async" />}
+</div>
+
+<style>
+  .placeholder {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-fill);
+  }
+  .placeholder[data-tone="soft"] {
+    background: var(--color-fill-soft);
+  }
+  .placeholder img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

@@ -1,0 +1,518 @@
+---
+/*
+  Games — the stage for the pet's hidden games.
+  Sprout invaders (shake the pet) plays on a full-viewport pixel canvas above the
+  page, and ends on the results panel.
+  Sprout pong (throw the pet at the side of the screen) has a court of its own
+  over the page, and its own small result.
+  The game code loads only when the pet starts a game.
+*/
+---
+
+<div class="game-invaders" data-invaders data-no-text-cursor tabindex="-1" hidden>
+  <canvas class="game-invaders__canvas" aria-hidden="true"></canvas>
+  <div class="game-invaders__hud t-body" data-invaders-hud>
+    <p class="game-invaders__stats">
+      <span>Score <span data-invaders-score>0</span></span>
+      <span>Wave <span data-invaders-wave>1</span></span>
+      <span>Lives <span data-invaders-lives>3</span></span>
+      <span class="game-invaders__powers" data-invaders-powers></span>
+    </p>
+    <button class="game-invaders__quit game-action link-quiet t-body" type="button" data-invaders-quit data-cursor="grow">
+      <span class="game-invaders__quit-key">Esc to quit</span>
+      <span class="game-invaders__quit-tap">Quit</span>
+    </button>
+  </div>
+</div>
+
+<div class="game-pong" data-pong data-no-text-cursor hidden>
+  <div class="game-pong__score" aria-hidden="true">
+    <p class="game-pong__side">
+      <span class="game-pong__points" data-pong-score="left">0</span>
+      <span class="t-body" data-pong-who="left"></span>
+    </p>
+    <p class="game-pong__side">
+      <span class="game-pong__points" data-pong-score="right">0</span>
+      <span class="t-body" data-pong-who="right"></span>
+    </p>
+  </div>
+  <div class="game-pong__paddle" data-pong-paddle="left"></div>
+  <div class="game-pong__paddle" data-pong-paddle="right"></div>
+  <div class="game-pong__hud t-body" data-pong-hud>
+    <p>Sprout pong <span class="game-pong__rule">· First to 3</span></p>
+    <button class="game-action link-quiet t-body" type="button" data-pong-quit data-cursor="grow">
+      <span class="game-pong__quit-key">Esc to quit</span>
+      <span class="game-pong__quit-tap">Quit</span>
+    </button>
+  </div>
+  <p class="sr-only" role="status" aria-live="polite" data-pong-live></p>
+
+  <div
+    class="game-pong__end"
+    data-pong-end
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="game-pong-end-title"
+    aria-describedby="game-pong-end-note"
+    hidden
+  >
+    <button class="game-results__close" type="button" data-pong-close data-cursor="grow" aria-label="Close"></button>
+    <header class="game-pong__end-head">
+      <p class="t-body c-mute">Sprout pong</p>
+      <p class="t-title" id="game-pong-end-title" data-pong-end-title></p>
+    </header>
+    <p class="t-aside c-mute" id="game-pong-end-note" data-pong-end-note hidden>
+      Go and check out your <a class="link-inline" href="/sticker-club" data-cursor="grow">new sticker</a>!
+    </p>
+    <button class="button t-body" type="button" data-pong-again data-cursor="grow">Play again</button>
+  </div>
+</div>
+
+<div class="game-results" data-results hidden>
+  <div
+    class="game-results__panel"
+    data-results-panel
+    role="dialog"
+    aria-modal="true"
+    aria-label="Results"
+    tabindex="-1"
+  >
+    <button class="game-results__close" type="button" data-results-close data-cursor="grow" aria-label="Close"></button>
+    <header class="game-results__head">
+      <p class="t-body c-mute" data-results-game></p>
+      <p class="t-title"><span class="sr-only">Score </span><span data-results-score></span></p>
+    </header>
+    <p class="t-body c-mute" data-results-sticker hidden>
+      Go and check out your <a class="link-inline" href="/sticker-club" data-cursor="grow">new sticker</a>!
+    </p>
+
+    <ol class="game-results__board t-body" data-results-board aria-label="Top scores" hidden></ol>
+    <p class="t-aside c-mute" data-results-note></p>
+
+    <form class="game-results__form" id="game-results-form" data-results-form method="dialog" novalidate>
+      <input
+        class="game-results__name t-body"
+        data-results-name
+        type="text"
+        name="score-label"
+        maxlength="24"
+        placeholder="Your name"
+        aria-label="Your name"
+        autocomplete="off"
+        data-1p-ignore
+        data-lpignore="true"
+        data-bwignore
+        data-form-type="other"
+        autocapitalize="words"
+        spellcheck="false"
+      />
+    </form>
+    <p class="game-results__status t-aside c-mute" data-results-status role="status" aria-live="polite"></p>
+    <p class="sr-only" data-results-said role="status" aria-live="polite"></p>
+
+    {/* Save leads while there is a score to save; once it is saved, or with nothing to save, Play again does. */}
+    <div class="game-results__actions">
+      <button class="button t-body" type="submit" form="game-results-form" data-results-save data-cursor="grow">
+        Save
+      </button>
+      <button class="game-action link t-body" type="button" data-results-again data-cursor="grow">Play again</button>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  /* ── Sprout invaders: a pixel canvas over the page, the page still showing ──── */
+  .game-invaders {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+  }
+  .game-invaders__canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    image-rendering: pixelated;
+  }
+  /* Sits over the site header, same measure, so the two never tangle. */
+  .game-invaders__hud {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--page-pad);
+    background: var(--color-paper);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    color: var(--color-ink);
+  }
+  .game-invaders__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  /* What he is carrying, named beside the score with the time it has left. */
+  .game-invaders__powers {
+    display: contents;
+  }
+  .game-invaders__power {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--accent);
+  }
+  .game-invaders__power[hidden] {
+    display: none;
+  }
+  .game-invaders__power-bar {
+    width: var(--space-10);
+    height: var(--space-1);
+    background: var(--color-line);
+  }
+  .game-invaders__power-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left center;
+  }
+  .game-invaders__quit-key {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 480px) {
+    .game-invaders__quit-key {
+      display: inline;
+    }
+    .game-invaders__quit-tap {
+      display: none;
+    }
+  }
+
+  /* ── Sprout pong: played on top of the page, which shows through ──────── */
+  .game-pong {
+    --pong-top: 0px; /* the bottom of the bar across the top; set when a game starts */
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    overflow: hidden;
+    /* The page stays in view behind the game, let down enough for the play to read. */
+    background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+    color: var(--color-ink);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Sits over the site header, same measure, like the invaders' bar. */
+  .game-pong__hud {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--page-pad);
+    background: var(--color-paper);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    white-space: nowrap;
+  }
+  .game-pong__quit-key {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 480px) {
+    .game-pong__quit-key {
+      display: inline;
+    }
+    .game-pong__quit-tap {
+      display: none;
+    }
+  }
+  /* The paddles float: no tracks, no net. Yours is in your colour. */
+  .game-pong__paddle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--space-2);
+    background: var(--color-ink);
+    outline: none; /* the keys move it, and it is its own indicator */
+  }
+  .game-pong__paddle[role="slider"] {
+    background: var(--accent);
+    will-change: transform;
+  }
+  /* During play the pointer moves the paddle, so the site's cursor dot steps back. */
+  .cursor[data-mode="play"]:not([data-over]) .cursor__dot {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+  /* The score: big, quiet, behind the play. */
+  .game-pong__score {
+    position: absolute;
+    inset: var(--pong-top) 0 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    pointer-events: none;
+    /* Ink, let down a little: clear on the paper and on a picture behind it. */
+    color: color-mix(in srgb, var(--color-ink) 56%, transparent);
+  }
+  .game-pong__side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .game-pong__points {
+    font-family: var(--font-sans);
+    font-size: calc(var(--text-title) * 6);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .game-pong__points[data-pop] {
+    animation: game-pong-pop var(--duration-base) var(--ease-bounce);
+  }
+  @keyframes game-pong-pop {
+    0% {
+      transform: scale(0.85);
+      color: var(--color-ink);
+    }
+  }
+  /* The result: a small panel in the middle of the court. */
+  .game-pong__end {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: calc(100% - var(--page-pad) * 2);
+    max-width: calc(var(--space-16) * 5);
+    padding: var(--space-6);
+    background: var(--color-paper);
+    border: var(--border-hairline) solid var(--color-line);
+    transform: translate(-50%, -50%);
+    animation: game-pong-end var(--duration-base) var(--ease-out);
+  }
+  .game-pong__end[hidden] {
+    display: none;
+  }
+  @keyframes game-pong-end {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.97);
+    }
+  }
+  .game-pong__end .button {
+    align-self: stretch;
+  }
+  .game-pong[data-over] .game-pong__paddle,
+  .game-pong[data-over] .game-pong__rail {
+    visibility: hidden;
+  }
+  @media (max-width: 560px) {
+    .game-pong__points {
+      font-size: calc(var(--text-title) * 3);
+    }
+    .game-pong__rule {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-pong__points[data-pop],
+    .game-pong__end {
+      animation: none;
+    }
+  }
+
+  /* ── Text buttons shared by the games ─────────────────────────────── */
+  .game-action {
+    position: relative;
+    white-space: nowrap;
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  /* A larger target than the word itself. */
+  .game-action::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--space-2) * -1);
+  }
+  .game-action:active {
+    transform: scale(0.97);
+  }
+  .game-action:disabled {
+    color: var(--color-mute);
+  }
+
+  /* ── Results: the score, a name, the top ten ──────────────────────── */
+  .game-results {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    display: flex;
+    padding: var(--page-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-veil);
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out);
+  }
+  .game-results[data-open] {
+    opacity: 1;
+  }
+  .game-results__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: calc(var(--space-16) * 6);
+    margin: auto;
+    padding: var(--space-6);
+    background: var(--color-paper);
+    border: var(--border-hairline) solid var(--color-line);
+    color: var(--color-ink);
+    outline: none;
+    transform: scale(0.97);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .game-results[data-open] .game-results__panel {
+    transform: none;
+  }
+  .game-results__form {
+    display: flex;
+  }
+  .game-results__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .game-results__name {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-1) 0;
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    border-radius: var(--radius-none);
+    background: transparent;
+    color: var(--color-ink);
+    transition: border-color var(--duration-fast) var(--ease-hover);
+  }
+  .game-results__name::placeholder {
+    color: var(--color-mute);
+    opacity: 1;
+  }
+  /* Focus: the hairline thickens into the accent, where a ring would box the field in. */
+  .game-results__name:focus-visible {
+    outline: none;
+    padding-bottom: calc(var(--space-1) - var(--border-hairline));
+    border-bottom: calc(var(--border-hairline) * 2) solid var(--accent);
+  }
+  .game-results__status:empty {
+    display: none;
+  }
+  .game-results__board {
+    display: flex;
+    flex-direction: column;
+  }
+  .game-results__row {
+    display: grid;
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    align-items: baseline;
+  }
+  .game-results__rank {
+    color: var(--color-mute);
+  }
+  .game-results__who {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game-results__rank,
+  .game-results__points {
+    font-variant-numeric: tabular-nums;
+  }
+  /* The visitor's own row, once saved. */
+  .game-results__row[data-own],
+  .game-results__row[data-own] .game-results__rank {
+    color: var(--accent);
+  }
+  /* Close: a cross of two hairlines in the panel's corner. */
+  .game-results__close {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--color-mute);
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .game-results__close::before,
+  .game-results__close::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--space-4);
+    height: var(--border-hairline);
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .game-results__close::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+  .game-results__close:active {
+    color: var(--color-ink);
+    transform: scale(0.9);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .game-results__close:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-action:active,
+    .game-results__close:active {
+      transform: none;
+    }
+    .game-results,
+    .game-results__panel {
+      transition: none;
+    }
+    .game-results__panel {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { quitActive } from "../../scripts/games/session";
+
+  // The pet starts the games; their code is fetched only then.
+  document.addEventListener("pet:shaken", () => {
+    void import("../../scripts/games/invaders").then((m) => m.startInvaders());
+  });
+
+  // Fetched ahead of time, so a throw at the wall starts the game in the same frame.
+  const warmPong = () => void import("../../scripts/games/pong");
+  if ("requestIdleCallback" in window) requestIdleCallback(warmPong, { timeout: 4000 });
+  else setTimeout(warmPong, 2000);
+  document.addEventListener("pet:walled", (e) => {
+    const hit = e.detail;
+    if (!hit) return;
+    void import("../../scripts/games/pong").then((m) => m.startPong(hit));
+  });
+
+  // Leaving the page ends whatever is running and hands the pet back.
+  document.addEventListener("astro:before-preparation", quitActive);
+  window.addEventListener("pagehide", quitActive);
+</script>

@@ -1,0 +1,76 @@
+---
+/*
+  Hat — one of the pet's hats. It is as wide as his head, so it sits on a
+  PetSprite when stacked directly above it; brims and leaves overflow the box.
+  Each colour is a variable (`--hat-yellow`, `--hat-leaf`, `--hat-stem`,
+  `--hat-pink`, `--hat-teal`, and `--hat-ink` / `--hat-detail` for the wizard
+  hat), so a parent can swap one that would disappear on its background.
+*/
+import { HAT_ART } from "../../lib/hats";
+import type { HatId } from "../../lib/club";
+
+interface Props {
+  hat: HatId;
+  class?: string;
+}
+const { hat, class: className } = Astro.props;
+const art = HAT_ART[hat];
+---
+
+<svg
+  class:list={["hat", className]}
+  data-hat-art={hat}
+  viewBox={art.box.join(" ")}
+  shape-rendering={art.crisp ? "crispEdges" : undefined}
+  aria-hidden="true"
+>
+  {
+    art.shapes.map((s) => {
+      const cls = `hat__${s.fill}`;
+      if (s.is === "rect") return <rect class={cls} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.r} />;
+      if (s.is === "circle") return <circle class={cls} cx={s.cx} cy={s.cy} r={s.r} />;
+      if (s.is === "poly") return <polygon class={cls} points={s.points} />;
+      return (
+        <ellipse
+          class={cls}
+          cx={s.cx}
+          cy={s.cy}
+          rx={s.rx}
+          ry={s.ry}
+          transform={s.turn ? `rotate(${s.turn} ${s.cx} ${s.cy})` : undefined}
+        />
+      );
+    })
+  }
+</svg>
+
+<style>
+  .hat {
+    display: block;
+    flex: none;
+    width: var(--pet-w);
+    height: auto;
+    overflow: visible;
+  }
+  .hat__yellow {
+    fill: var(--hat-yellow, var(--color-hat-yellow));
+  }
+  .hat__leaf {
+    fill: var(--hat-leaf, var(--color-hat-leaf));
+  }
+  .hat__stem {
+    fill: var(--hat-stem, var(--color-hat-stem));
+  }
+  .hat__pink {
+    fill: var(--hat-pink, var(--color-pink));
+  }
+  .hat__teal {
+    fill: var(--hat-teal, var(--color-teal));
+  }
+  .hat__ink {
+    fill: var(--hat-ink, var(--color-ink));
+  }
+  .hat__detail {
+    fill: var(--hat-detail, var(--color-paper));
+  }
+</style>

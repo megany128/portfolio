@@ -904,8 +904,8 @@
     ];
     // Page-specific case study extras (merged with generic pool)
     const CASE_STUDY_PAGE_PHRASES: Record<string, string[]> = {
-      "/work/lingofable": ["i want to learn a\nnew language now"],
-      "/work/sklonuj": ["i want to learn a\nnew language now"],
+      "/v1/work/lingofable": ["i want to learn a\nnew language now"],
+      "/v1/work/sklonuj": ["i want to learn a\nnew language now"],
     };
     const PLAYGROUND_PHRASES = [
       "whooaaa",
@@ -2073,13 +2073,13 @@
       function idlePool(): string[] {
         if (currentLedge) return perchPool();
         const path = window.location.pathname;
-        if (path.startsWith("/work/")) {
+        if (path.startsWith("/v1/work/")) {
           const extras = CASE_STUDY_PAGE_PHRASES[path] ?? [];
           return extras.length ? [...CASE_STUDY_PHRASES, ...extras] : CASE_STUDY_PHRASES;
         }
-        if (path.startsWith("/playground")) return PLAYGROUND_PHRASES;
-        if (path.startsWith("/about")) return ABOUT_PHRASES;
-        if (path.startsWith("/visitor-gallery")) return GALLERY_PHRASES;
+        if (path.startsWith("/v1/playground")) return PLAYGROUND_PHRASES;
+        if (path.startsWith("/v1/about")) return ABOUT_PHRASES;
+        if (path.startsWith("/v1/visitor-gallery")) return GALLERY_PHRASES;
         return IDLE_PHRASES;
       }
       let lastIdleQuipAt = 0;

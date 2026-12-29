@@ -1,0 +1,93 @@
+---
+/*
+  TestProgress — the thirty-question comprehension test as a row of thirty dots:
+  ten filled, to answer before leaving, and twenty open, to come back to.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+import Arrow from "./Arrow.astro";
+
+const dots = Array.from({ length: 30 }, (_, i) => i < 10);
+---
+
+<VisualFigure
+  tone="green"
+  ground={ground}
+  compact
+  label="A 30-question test"
+  alt="Thirty dots, one per question. The first ten are filled: the least a user answers before they can leave. The other twenty are open: they can come back to them later."
+>
+  <div class="test">
+    <div class="test__dots" aria-hidden="true">
+      {dots.map((done) => <i data-done={done ? "" : undefined} />)}
+    </div>
+    <div class="test__parts">
+      <p class="test__part">
+        <span class="v-kicker">Now</span>
+        <span class="v-say">At least ten to start</span>
+      </p>
+      <Arrow bend="over" />
+      <p class="test__part">
+        <span class="v-kicker">Later</span>
+        <span class="v-say">Twenty to come back to</span>
+      </p>
+    </div>
+  </div>
+</VisualFigure>
+
+<style>
+  .test {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-10);
+    width: 100%;
+  }
+  .test__dots {
+    display: grid;
+    grid-template-columns: repeat(30, var(--space-3));
+    gap: var(--space-2);
+  }
+  .test__dots i {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--v-rule);
+  }
+  .test__dots i[data-done] {
+    background: var(--v-base);
+    box-shadow: none;
+  }
+  .test__parts {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+  .test__part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  @media (max-width: 760px) {
+    .test__dots {
+      grid-template-columns: repeat(10, var(--space-3));
+    }
+  }
+  @media (max-width: 560px) {
+    .test__parts {
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    .test__parts :global(.v-arrow) {
+      transform: rotate(90deg);
+    }
+  }
+</style>

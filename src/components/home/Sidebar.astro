@@ -50,7 +50,7 @@ const { active = "work", anon = false, visitorCard = null } = Astro.props;
 
   <div class="flex flex-col gap-2">
     <a
-      href="/home"
+      href="/v1/home"
       aria-label="Home"
       data-logo-link
       class="sidebar-logo-link inline-block w-fit transition-transform hover:scale-[1.08] active:scale-[1.18] relative"
@@ -134,7 +134,7 @@ const { active = "work", anon = false, visitorCard = null } = Astro.props;
     visitorCard && (
       <div class="sidebar-visitor-card-wrap" data-color={visitorCard.color}>
         <a
-          href="/visitor-gallery"
+          href="/v1/visitor-gallery"
           data-sidebar-card
           data-cursor-bg={visitorCard.color}
           class="sidebar-card-pill"
@@ -145,7 +145,7 @@ const { active = "work", anon = false, visitorCard = null } = Astro.props;
         </a>
         <div class="sidebar-card-popover">
           <a
-            href="/visitor-gallery"
+            href="/v1/visitor-gallery"
             class="sidebar-card-popover__link"
             data-cursor-bg={visitorCard.color}
           >
@@ -630,7 +630,7 @@ const { active = "work", anon = false, visitorCard = null } = Astro.props;
         pill.addEventListener("click", (e) => {
           // Off-gallery click: leave nav alone, just flag the intent so the
           // gallery page scrolls to the user's card after it mounts.
-          if (location.pathname !== "/visitor-gallery") {
+          if (location.pathname !== "/v1/visitor-gallery") {
             try {
               sessionStorage.setItem("gallery:scroll-to-you", "1");
             } catch {}

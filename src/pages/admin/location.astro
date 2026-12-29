@@ -1,0 +1,330 @@
+---
+/*
+  Location — where Megan is. The site shows the city, the time there and
+  the weather there. Searching for a place fills in its name and time zone
+  and keeps its exact spot, so the weather is read there and not at another
+  place of the same name.
+*/
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+export const prerender = false;
+---
+
+<AdminLayout title="Location — Admin" current="location">
+  <main class="loc">
+    <header class="loc__head">
+      <h1 class="t-title c-ink">Location</h1>
+      <p class="c-mute" role="status" data-loc-current>Loading the saved location…</p>
+    </header>
+
+    <form class="loc__form" data-loc-form novalidate>
+      <div class="admin-field loc__find">
+        <label class="c-mute" for="loc-search">Where are you?</label>
+        <input
+          class="admin-input"
+          id="loc-search"
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="loc-matches"
+          maxlength="60"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search for a town, city or island"
+          data-loc-search
+        />
+        <ul class="loc__matches" id="loc-matches" role="listbox" aria-label="Places" hidden data-loc-matches></ul>
+        <span class="c-mute" role="status" data-loc-found></span>
+      </div>
+      <label class="admin-field">
+        <span class="c-mute">City, as the site shows it</span>
+        <input class="admin-input" type="text" maxlength="60" autocomplete="off" data-loc-city />
+      </label>
+      <input type="hidden" data-loc-zone />
+      <p class="c-mute loc__spot">
+        <span data-loc-clock></span>
+        <span data-loc-spot></span>
+      </p>
+      <div class="loc__save">
+        <button class="button" type="submit" data-loc-save>Save</button>
+        <span role="status" data-loc-status></span>
+      </div>
+    </form>
+  </main>
+</AdminLayout>
+
+<style is:global>
+  .loc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: calc(var(--space-30) * 4 + var(--page-pad) * 2);
+    padding: var(--space-10) var(--page-pad) var(--space-30);
+  }
+  .loc__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .loc__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .loc__find {
+    position: relative;
+  }
+  .loc__matches {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--space-6) + var(--space-10));
+    left: 0;
+    right: 0;
+    max-height: calc(var(--space-16) * 5);
+    overflow-y: auto;
+    border: var(--border-hairline) solid var(--color-ink);
+    background: var(--color-paper);
+    list-style: none;
+  }
+  .loc__matches [role="option"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-2);
+    color: var(--color-ink);
+  }
+  .loc__matches [role="option"] span:last-child {
+    color: var(--color-mute);
+  }
+  .loc__matches [role="option"][aria-selected="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .loc__matches [role="option"][aria-selected="true"] span:last-child {
+    color: var(--color-mute-on-ink);
+  }
+  .loc__spot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .loc__save {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--space-10);
+  }
+  .loc__save [data-error] {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+</style>
+
+<script>
+  import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
+
+  type Place = { lat: number; lon: number; label: string };
+  type Match = Place & { name: string; timeZone: string };
+  type Saved = { city: string; timeZone: string; place?: Place | null };
+
+  const form = document.querySelector<HTMLFormElement>("[data-loc-form]")!;
+  const search = document.querySelector<HTMLInputElement>("[data-loc-search]")!;
+  const list = document.querySelector<HTMLUListElement>("[data-loc-matches]")!;
+  const found = document.querySelector<HTMLElement>("[data-loc-found]")!;
+  const city = document.querySelector<HTMLInputElement>("[data-loc-city]")!;
+  const zone = document.querySelector<HTMLInputElement>("[data-loc-zone]")!;
+  const spot = document.querySelector<HTMLElement>("[data-loc-spot]")!;
+  const clock = document.querySelector<HTMLElement>("[data-loc-clock]")!;
+  const current = document.querySelector<HTMLElement>("[data-loc-current]")!;
+  const status = document.querySelector<HTMLElement>("[data-loc-status]")!;
+  const save = document.querySelector<HTMLButtonElement>("[data-loc-save]")!;
+
+  const isZone = (name: string) => {
+    try {
+      new Intl.DateTimeFormat(undefined, { timeZone: name });
+      return name.length > 0;
+    } catch {
+      return false;
+    }
+  };
+
+  const timeIn = (tz: string) =>
+    new Intl.DateTimeFormat(undefined, { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date());
+
+  /* The spot the weather is read at. Without one the site looks the city name up. */
+  let place: Place | null = null;
+  function setPlace(next: Place | null) {
+    place = next;
+    const at = (n: number, pos: string, neg: string) => `${Math.abs(n).toFixed(2)}° ${n < 0 ? neg : pos}`;
+    spot.textContent = next
+      ? `Weather is read at ${next.label || "the picked spot"} (${at(next.lat, "N", "S")}, ${at(next.lon, "E", "W")}).`
+      : "Weather is read at the first place with this city name in this time zone.";
+    // The time zone comes with the place: it is shown, not chosen.
+    clock.textContent = isZone(zone.value) ? `Time zone: ${zone.value} · ${timeIn(zone.value)} there now.` : "";
+  }
+  city.addEventListener("input", () => clearErrors());
+
+  /* Search: matches appear under the box; arrows and Enter, or a click, pick one. */
+  let matches: Match[] = [];
+  let active = -1;
+  let asked: AbortController | null = null;
+  let wait = 0;
+
+  function show(next: Match[]) {
+    matches = next;
+    active = next.length ? 0 : -1;
+    list.replaceChildren(
+      ...next.map((m, i) => {
+        const li = document.createElement("li");
+        li.id = `loc-match-${i}`;
+        li.setAttribute("role", "option");
+        li.dataset.cursor = "grow";
+        const name = document.createElement("span");
+        name.textContent = m.label;
+        const tz = document.createElement("span");
+        tz.textContent = m.timeZone;
+        li.append(name, tz);
+        return li;
+      })
+    );
+    list.hidden = !next.length;
+    search.setAttribute("aria-expanded", String(next.length > 0));
+    mark();
+  }
+  function mark() {
+    [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+    const on = list.children[active];
+    if (on) search.setAttribute("aria-activedescendant", on.id);
+    else search.removeAttribute("aria-activedescendant");
+    on?.scrollIntoView({ block: "nearest" });
+  }
+  function pick(m: Match) {
+    city.value = m.name;
+    zone.value = m.timeZone;
+    setPlace({ lat: m.lat, lon: m.lon, label: m.label });
+    search.value = "";
+    found.textContent = "";
+    show([]);
+    clearErrors();
+    city.focus();
+  }
+
+  async function look(q: string) {
+    asked?.abort();
+    asked = new AbortController();
+    const mine = asked;
+    try {
+      const res = await api(`/api/admin/location?search=${encodeURIComponent(q)}`, { signal: mine.signal });
+      if (!res.ok) throw new Error();
+      const next = (await res.json()) as Match[];
+      if (mine.signal.aborted) return;
+      show(next);
+      found.textContent = next.length ? "" : "No place by that name. Try another spelling, or the nearest town.";
+    } catch {
+      if (mine.signal.aborted) return;
+      show([]);
+      found.textContent = "The place search could not be reached. The fields below still work.";
+    }
+  }
+  search.addEventListener("input", () => {
+    window.clearTimeout(wait);
+    const q = search.value.trim();
+    if (q.length < 2) {
+      asked?.abort();
+      found.textContent = "";
+      return show([]);
+    }
+    wait = window.setTimeout(() => look(q), 250);
+  });
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") return show([]);
+    if (!matches.length) {
+      // Enter in the search box looks, it does not save.
+      if (event.key === "Enter") event.preventDefault();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      active = (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+      mark();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const m = matches[active];
+      if (m) pick(m);
+    }
+  });
+  // Pointer down, not click: the box must not lose focus and close the list first.
+  list.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    const li = (event.target as Element).closest('[role="option"]');
+    const m = li ? matches[[...list.children].indexOf(li)] : undefined;
+    if (m) pick(m);
+  });
+  search.addEventListener("blur", () => show([]));
+
+  function clearErrors() {
+    city.removeAttribute("aria-invalid");
+    say("");
+  }
+  let fade = 0;
+  function say(text: string, error = false) {
+    window.clearTimeout(fade);
+    status.textContent = text;
+    status.toggleAttribute("data-error", error);
+  }
+
+  function showSaved(loc: Saved) {
+    const time = isZone(loc.timeZone) ? timeIn(loc.timeZone) : "";
+    current.textContent = `On the site now: ${loc.city} · ${loc.timeZone}${time ? ` · ${time} there` : ""}`;
+    city.value = loc.city;
+    zone.value = loc.timeZone;
+    setPlace(loc.place ?? null);
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearErrors();
+    const name = city.value.trim();
+    const tz = zone.value.trim();
+    if (!name) {
+      city.setAttribute("aria-invalid", "true");
+      city.focus();
+      return say("Enter a city.", true);
+    }
+    if (!isZone(tz)) {
+      search.focus();
+      return say("Search for the place first, so its time zone is known.", true);
+    }
+    save.disabled = true;
+    say("Saving…");
+    try {
+      const res = await api("/api/admin/location", {
+        method: "POST",
+        body: JSON.stringify({ city: name, timeZone: tz, place }),
+      });
+      if (!res.ok) return say((await res.text().catch(() => "")) || "The location could not be saved.", true);
+      showSaved((await res.json()) as Saved);
+      say("Saved.");
+      fade = window.setTimeout(() => say(""), 2500);
+    } catch {
+      say("The location could not be saved. Check the connection and try again.", true);
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  whenSignedIn(async () => {
+    try {
+      const res = await api("/api/admin/location");
+      if (!res.ok) throw new Error();
+      showSaved((await res.json()) as Saved);
+    } catch (error) {
+      if (error instanceof Unauthorized) throw error;
+      current.textContent = "The saved location could not be loaded. Saving a new one still works.";
+      setPlace(null);
+    }
+  });
+</script>

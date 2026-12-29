@@ -1,0 +1,127 @@
+---
+/*
+  CaseHeader — the top of a case study: its banner (the project's UI on its painted
+  ground, as on the Work grid; `hero` is the picture for a project with none, and
+  the words read aloud for either), then tags over the title
+  (the same label-over-heading pair every section uses), a short introduction
+  (the slot), an optional link out, and the facts of the project as a ruled
+  list: label on the left, what it is on the right.
+*/
+import Figure from "./Figure.astro";
+import TileStage from "../ui/TileStage.astro";
+import type { TileArt } from "../../lib/work";
+
+interface Fact {
+  label: string;
+  lines: string[];
+}
+interface Props {
+  title: string;
+  tags?: string[];
+  hero?: { src: string; alt: string };
+  banner?: TileArt;
+  link?: { href: string; label: string };
+  facts?: Fact[];
+}
+const { title, tags = [], hero, banner, link, facts = [] } = Astro.props;
+
+/* A fact's lines run on as one: commas between them, a bracketed aside just follows. */
+const inline = (lines: string[]) =>
+  lines.reduce((text, line) => (text ? text + (line.startsWith("(") ? " " : ", ") + line : line), "");
+---
+
+<header class="head" id="overview">
+  {
+    banner?.frame ? (
+      <TileStage {...banner} shape="banner" class="head__banner" label={hero?.alt || title} eager data-pet-ledge />
+    ) : (
+      hero && <Figure src={hero.src} alt={hero.alt} ratio="wide" eager panel={false} />
+    )
+  }
+
+  <div class="head__intro">
+    <div class="head__title">
+      {
+        tags.length > 0 && (
+          <ul class="head__tags t-body c-mute" aria-label="Project type">
+            {tags.map((tag) => <li>{tag}</li>)}
+          </ul>
+        )
+      }
+      <h1 class="t-title c-ink">{title}</h1>
+    </div>
+    <p><slot /></p>
+    {
+      link && (
+        <a class="button head__link" href={link.href} target="_blank" rel="noopener noreferrer" data-cursor="grow">
+          {link.label} <span aria-hidden="true">→</span>
+        </a>
+      )
+    }
+  </div>
+
+  {
+    facts.length > 0 && (
+      <dl class="head__facts">
+        {facts.map((fact) => (
+          <div class="head__fact">
+            <dt class="t-body c-mute">{fact.label}</dt>
+            <dd class="c-ink">{inline(fact.lines)}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+</header>
+
+<style>
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .head :global(.head__banner) {
+    width: 100%;
+    aspect-ratio: var(--banner-ratio);
+  }
+  .head__intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .head__title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  /* The quiet label over the heading, as every section has; a dot between the tags. */
+  .head__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+  .head__tags li + li::before {
+    content: "·";
+    margin-right: var(--space-2);
+  }
+  /* The facts are a ruled list on the page's three columns: the label takes the
+     first, what it is the other two, so it starts where the second column below does. */
+  .head__facts {
+    padding-top: var(--space-4);
+  }
+  .head__fact {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    padding-block: var(--space-3);
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .head__fact:last-child {
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .head__fact dd {
+    grid-column: span 2;
+    min-width: 0;
+  }
+</style>

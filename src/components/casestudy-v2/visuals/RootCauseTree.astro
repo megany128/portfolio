@@ -1,0 +1,105 @@
+---
+/*
+  RootCauseTree — one triggered alert branching into several root causes, and each
+  root cause into several solutions.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+const causes = [1, 2, 3];
+const solutions = ["A", "B", "C"];
+/* Column centres in a 0–100 box, three even columns. */
+const X = [16.67, 50, 83.33];
+---
+
+<VisualFigure
+  tone="orange"
+  ground={ground}
+  alt="A tree. One triggered alert at the top branches into three root causes, and under each root cause hang three solutions."
+>
+  <div class="tree">
+    <span class="v-pill">Triggered alert</span>
+    <svg class="tree__branches" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {X.map((x) => <path d={`M50 0 C 50 60, ${x} 40, ${x} 100`} />)}
+    </svg>
+    <div class="tree__causes">
+      {
+        causes.map((n) => (
+          <div class="tree__cause">
+            <span class="v-pill tree__root">Root cause {n}</span>
+            {solutions.map((letter) => (
+              <span class="v-pill tree__leaf">{`Solution ${n}${letter}`}</span>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</VisualFigure>
+
+<style>
+  .tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: calc(var(--space-16) * 8);
+  }
+  .tree__branches {
+    width: 100%;
+    height: var(--space-10);
+  }
+  .tree__branches path {
+    fill: none;
+    stroke: var(--v-rule);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Three even columns with no gap, so each one's middle is where its branch lands. */
+  .tree__causes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .tree__cause {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding-inline: var(--space-1);
+  }
+  .tree .tree__root {
+    background: var(--v-soft);
+  }
+  /* Each solution hangs from the one above it by a short line. */
+  .tree__leaf {
+    position: relative;
+    margin-top: var(--space-4);
+  }
+  .tree__leaf::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 1.5px;
+    height: var(--space-4);
+    background: var(--v-rule);
+    translate: -50% 0;
+  }
+
+  @media (max-width: 560px) {
+    .tree :global(.v-pill) {
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--space-2);
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+      white-space: normal;
+    }
+  }
+</style>

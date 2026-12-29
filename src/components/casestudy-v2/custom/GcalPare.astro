@@ -1,0 +1,101 @@
+---
+/*
+  GcalPare — GCal Wrapped's brain dump and its pared-down version in one
+  place, swapped by a button. A custom part: it stays in code and a case
+  study places it as a block.
+*/
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  ground?: Ground;
+}
+const { ground = "mist" } = Astro.props;
+const IMG = "/images/work/gcal-wrapped";
+---
+
+<div class="pare" data-pare>
+  <div class="pare__stage" data-ground={ground}>
+    <img
+      src={`${IMG}/ideation-list.png`}
+      alt="Initial brainstorm list of GCal insight ideas"
+      width="672"
+      height="1158"
+      loading="lazy"
+      decoding="async"
+      data-pare-img="initial"
+      data-active
+    />
+    <img
+      src={`${IMG}/ideation-list-pared.png`}
+      alt="Pared-down list of feasible, funny insights"
+      width="974"
+      height="982"
+      loading="lazy"
+      decoding="async"
+      data-pare-img="pared"
+    />
+  </div>
+  <button class="link-quiet t-body" type="button" data-pare-toggle>
+    Pare it down →
+  </button>
+  <p class="t-aside">
+    We cut down our initial brain dump to a smaller subset of ideas that were both feasible and had the
+    potential to be funny.
+  </p>
+</div>
+
+<style>
+  /* The brain dump and its pared-down version share one place. */
+  .pare {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: calc((100% - var(--grid-gap-x)) / 2);
+  }
+  /* Both lists are drawn on white: they sit on the same painted panel Figure uses. */
+  .pare__stage {
+    display: grid;
+    width: 100%;
+    padding: clamp(var(--space-3), 4%, var(--space-6));
+  }
+  .pare__stage img {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--space-2);
+    background: var(--color-paper);
+    visibility: hidden;
+  }
+  .pare__stage img[data-active] {
+    visibility: visible;
+  }
+  @media (max-width: 560px) {
+    .pare {
+      max-width: none;
+    }
+  }
+</style>
+
+<script>
+  function wirePare() {
+    const wrap = document.querySelector<HTMLElement>("[data-pare]:not([data-wired])");
+    if (!wrap) return;
+    wrap.dataset.wired = "1";
+
+    const imgs = Array.from(wrap.querySelectorAll<HTMLImageElement>("[data-pare-img]"));
+    const btn = wrap.querySelector<HTMLButtonElement>("[data-pare-toggle]");
+    if (imgs.length < 2 || !btn) return;
+
+    let pared = false;
+    btn.addEventListener("click", () => {
+      pared = !pared;
+      imgs.forEach((img) => {
+        img.toggleAttribute("data-active", img.dataset.pareImg === (pared ? "pared" : "initial"));
+      });
+      btn.textContent = pared ? "← Show original" : "Pare it down →";
+    });
+  }
+  document.addEventListener("astro:page-load", wirePare);
+</script>

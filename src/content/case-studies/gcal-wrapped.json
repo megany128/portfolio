@@ -1,0 +1,620 @@
+{
+  "slug": "gcal-wrapped",
+  "title": "GCal Wrapped: Google Calendar analytics — Megan Yap",
+  "description": "A Google Calendar Wrapped for college students. Generated 23K+ wraps across 350+ colleges and 100+ countries.",
+  "blocks": [
+    {
+      "type": "header",
+      "id": "b1",
+      "title": "GCal Wrapped — Google Calendar Analytics",
+      "tags": [
+        "Side Project",
+        "Shipped"
+      ],
+      "hero": {
+        "src": "/images/work/gcal-wrapped/hero-banner.png",
+        "alt": "Your GCal Wrapped"
+      },
+      "link": {
+        "href": "https://gcalwrapped.com",
+        "label": "Try it out"
+      },
+      "facts": [
+        {
+          "label": "Team",
+          "lines": [
+            "Simon Ilincev"
+          ]
+        },
+        {
+          "label": "Timeline",
+          "lines": [
+            "April 2025 – May 2025"
+          ]
+        },
+        {
+          "label": "Skills",
+          "lines": [
+            "Product Strategy",
+            "Product Design"
+          ]
+        }
+      ],
+      "intro": "Deep dive into Google Calendar analytics, specially built for college students. Generated 23K+ wraps across 350+ colleges and 100+ countries — 2K users in the first two weeks after launch."
+    },
+    {
+      "type": "metrics",
+      "id": "b2",
+      "metrics": [
+        {
+          "value": "14M+",
+          "label": "hours analyzed"
+        },
+        {
+          "value": "23K+",
+          "label": "wraps"
+        },
+        {
+          "value": "100+",
+          "label": "countries"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b9",
+      "anchor": "context",
+      "label": "Context",
+      "heading": "A side project born out of GCal addiction.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b3",
+          "html": "If I had to choose one product to define my college experience, it’d be Google Calendar."
+        },
+        {
+          "type": "text",
+          "id": "b4",
+          "html": "Almost every single hour of my waking life is planned out as a corresponding GCal event, and I have the rather unfortunate habit of going back and adjusting event timings once they’re over to maintain maximal accuracy."
+        },
+        {
+          "type": "text",
+          "id": "b5",
+          "html": "So when Simon, SWE and fellow GCal Addict (this affliction is more common in college than you may think), asked me to join him in creating a Google Calendar Wrapped (recap of your semester — think Spotify Wrapped), I figured, why not?"
+        },
+        {
+          "type": "visual",
+          "id": "b6",
+          "name": "IdeaMessage"
+        },
+        {
+          "type": "section",
+          "id": "b8",
+          "heading": "A sneak peek!",
+          "children": [
+            {
+              "type": "mediaTabs",
+              "id": "b7",
+              "name": "Sneak peek screens",
+              "items": [
+                {
+                  "label": "Roast chat",
+                  "src": "/images/work/gcal-wrapped/preview-roast-chat.mp4",
+                  "alt": "Roast chat screen — GCal Wrapped roasting Megan over iMessage",
+                  "poster": "/images/work/gcal-wrapped/preview-roast-chat-poster.jpg"
+                },
+                {
+                  "label": "Craziest event",
+                  "src": "/images/work/gcal-wrapped/preview-unusual-event.mp4",
+                  "alt": "Craziest event screen — interrogation lamp over 'return the traffic cone (day 47)'",
+                  "poster": "/images/work/gcal-wrapped/preview-unusual-event-poster.jpg"
+                },
+                {
+                  "label": "Dooglers",
+                  "src": "/images/work/gcal-wrapped/preview-dooglers.mp4",
+                  "alt": "Calendar printed screen — a stack of calendar events counted up to 550 dooglers stacked",
+                  "poster": "/images/work/gcal-wrapped/preview-dooglers-poster.jpg"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b15",
+      "anchor": "spicing",
+      "label": "Spicing things up",
+      "heading": "Calendar analytics for college students…",
+      "children": [
+        {
+          "type": "text",
+          "id": "b10",
+          "html": "… sounds rather dull, right?"
+        },
+        {
+          "type": "text",
+          "id": "b11",
+          "html": "When Simon and I started brainstorming, all we knew was that we were going to create a data-powered Wrapped for students’ calendars. But realistically, how many college students actually care about the number of hours planned on their GCal, or how many coffee chats they’ve had on a particular Thursday afternoon on the Engineering Quad?"
+        },
+        {
+          "type": "text",
+          "id": "b12",
+          "html": "The answer is probably close to zero."
+        },
+        {
+          "type": "text",
+          "id": "b13",
+          "html": "So we knew we had to do something a little different."
+        },
+        {
+          "type": "statement",
+          "id": "b14",
+          "label": "Problem statement",
+          "accent": true,
+          "ground": "lilac",
+          "html": "How might we highlight students’ <strong>college memories</strong> in a <strong>fun, engaging way</strong> that they can <strong>laugh over with friends</strong>?"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b28",
+      "anchor": "data",
+      "label": "Collecting data",
+      "heading": "Assumptions vs reality.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b16",
+          "html": "This is my Google Calendar. A bit insane, right? (Btw please don’t judge the number of classes I skipped that week. Recruiting season was tough 😅)"
+        },
+        {
+          "type": "figure",
+          "id": "b17",
+          "src": "/images/work/gcal-wrapped/gcal-screenshot.webp",
+          "alt": "Megan's Google Calendar — week of March 10 packed with events"
+        },
+        {
+          "type": "text",
+          "id": "b18",
+          "html": "For some reason, Simon and I thought that most people might have GCals a little similar to this (even if not so extreme). Because of this, we figured it’d be easy enough to find some interesting insights from the average GCal."
+        },
+        {
+          "type": "text",
+          "id": "b19",
+          "html": "But in reality, there was a huge disparity in how people used Google Calendar. After talking to and obtaining calendar screenshots from 10+ students, we realized that some people scheduled their every waking minute (showers and lunches too!), while others had nothing on their calendars apart from their weekly class schedule."
+        },
+        {
+          "type": "visual",
+          "id": "b20",
+          "name": "CalendarSpread"
+        },
+        {
+          "type": "section",
+          "id": "b23",
+          "label": "Uh oh — was GCal Wrapped doomed?",
+          "children": [
+            {
+              "type": "text",
+              "id": "b21",
+              "html": "If some people didn’t even add non-class activities to their GCals, how on earth would we be able to extract any kind of vaguely interesting insight?!?"
+            },
+            {
+              "type": "text",
+              "id": "b22",
+              "html": "GCal Wrapped needed to be something that could be generalized across calendars, but it seemed like there were barely any common points apart from classes (and that would not be fun or engaging at all)."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b27",
+          "heading": "That’s when it struck me — if someone barely used their GCal, would they really be using a website called GCal Wrapped?",
+          "children": [
+            {
+              "type": "text",
+              "id": "b25",
+              "html": "I mean, it was pretty self-evident that our product was for GCal users, so it could pretty much be assumed that anyone who tried to generate a Wrapped would have sufficient data for us to pull from, and if they didn’t, they should have expected that from the start anyway."
+            },
+            {
+              "type": "text",
+              "id": "b26",
+              "html": "Our users were a self-selecting crowd, and so we didn’t have to worry about catering to those who didn’t fit into this category."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b33",
+      "anchor": "ideation",
+      "label": "GCal wrapping",
+      "heading": "What do college students actually find relatable?",
+      "children": [
+        {
+          "type": "text",
+          "id": "b29",
+          "html": "I knew that in order for this to truly succeed, it had to be relatable, funny, and something that students would naturally want to share with their friends — forget about stats like productivity and # of hours in meetings."
+        },
+        {
+          "type": "text",
+          "id": "b30",
+          "html": "But at the same time, there was obviously a limit on what could be figured out solely from someone’s calendar. Although some ideas were pretty cool, they weren’t technically feasible."
+        },
+        {
+          "type": "visual",
+          "id": "b31",
+          "name": "IdeaPare"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b52",
+      "anchor": "design",
+      "label": "Lowfi ideation",
+      "heading": "Exploring with the help of v0.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b34",
+          "html": "I’d always wanted to try v0, and this was the perfect time to explore!"
+        },
+        {
+          "type": "text",
+          "id": "b35",
+          "html": "I threw my thoughts into the editor, and it spat out… well… a pretty ugly prototype to be honest, but 8 or so rounds of prompting later, it had come up with some decently good ideas I hadn’t thought of."
+        },
+        {
+          "type": "figure",
+          "id": "b36",
+          "src": "/images/work/gcal-wrapped/v0-prototype.png",
+          "alt": "v0 prototype — busiest week card with hell-week highlights"
+        },
+        {
+          "type": "text",
+          "id": "b37",
+          "html": "With that, I got straight to work with the lowfis. The backend was being built by Simon at the same time, so I had to be speedy with my designs. Our goal was to launch in two weeks, since right after that was finals season 😅"
+        },
+        {
+          "type": "figure",
+          "id": "b38",
+          "src": "/images/work/gcal-wrapped/sketches.png",
+          "alt": "Hand-drawn sketches of GCal Wrapped screens"
+        },
+        {
+          "type": "section",
+          "id": "b51",
+          "label": "Tick tock tick tock…",
+          "heading": "Time to get started!",
+          "children": [
+            {
+              "type": "text",
+              "id": "b39",
+              "html": "The clock was ticking, and I had to leave enough time for Simon to finish implementing my designs. Because of that, I decided to focus on designing interfaces and animations that were simple enough to speedily execute."
+            },
+            {
+              "type": "text",
+              "id": "b40",
+              "html": "The goal wasn’t visual perfection, but rather a compromise between a fun user experience and technical feasibility."
+            },
+            {
+              "type": "text",
+              "id": "b41",
+              "html": "That’s why, when I had the idea for a sheet of paper with scrolling events to visually communicate the length of one’s GCal, I discarded that idea and returned to what was actually realistic — a much simpler, but still cool looking, stack of calendar events."
+            },
+            {
+              "type": "columns",
+              "id": "b50",
+              "cols": 2,
+              "children": [
+                {
+                  "type": "group",
+                  "id": "b45",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b42",
+                      "src": "/images/work/gcal-wrapped/iter-sheet.webp",
+                      "alt": "A long sheet of paper listing calendar events, scrolling past a ruler"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b43",
+                      "html": "Too complex!",
+                      "style": "label-ink"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b44",
+                      "html": "Sheet of paper with scrolling events",
+                      "style": "aside"
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b49",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b46",
+                      "src": "/images/work/gcal-wrapped/iter-dooglers.mp4",
+                      "alt": "A stack of calendar event cards beside a stack of dooglers",
+                      "poster": "/images/work/gcal-wrapped/iter-dooglers.webp"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b47",
+                      "html": "Doable!",
+                      "style": "label-ink"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b48",
+                      "html": "Stack of calendar events",
+                      "style": "aside"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "statement",
+              "id": "b92",
+              "label": "Looking back",
+              "note": true,
+              "html": "Now, AI has improved so much that I believe nearly anything is possible in design &amp; software."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b59",
+      "anchor": "marketing",
+      "label": "A myriad of designs",
+      "heading": "Designing every surface of the launch.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b53",
+          "html": "Next on the list was a landing page. In the same way that I designed the Wrapped experience, I prioritized interactivity and crafting an experience that would make people want to stay and explore."
+        },
+        {
+          "type": "figure",
+          "id": "b54",
+          "src": "/images/work/gcal-wrapped/landing-page.png",
+          "alt": "Landing page — craziest GCal events submission CTA"
+        },
+        {
+          "type": "text",
+          "id": "b55",
+          "html": "In addition to that, I figured, why not create some limited-edition stickers as a throwback to my sticker design days? Everyone loves laptop stickers, after all!"
+        },
+        {
+          "type": "custom",
+          "id": "b56",
+          "name": "gcal-stickers"
+        },
+        {
+          "type": "text",
+          "id": "b57",
+          "html": "And last but not least, some poster designs — I decided to do some impromptu A/B testing and create different QR codes for each poster. Take a guess which one was the most effective 👀 (it was the toilet one)."
+        },
+        {
+          "type": "figure",
+          "id": "b58",
+          "src": "/images/work/gcal-wrapped/posters.png",
+          "alt": "Three GCal Wrapped poster variants — toilet, primary, and bathroom-stall"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b71",
+      "anchor": "launch",
+      "label": "The SF spirit",
+      "heading": "Launching in the middle of Figma Config!",
+      "children": [
+        {
+          "type": "text",
+          "id": "b60",
+          "html": "In true SF spirit, Simon and I decided to launch GCal Wrapped during Figma Config (and inadvertently missed almost a quarter of the conference as we rushed to make the finishing touches). We had originally planned to finish up when we returned back to campus, but there was just something about the environment there."
+        },
+        {
+          "type": "text",
+          "id": "b61",
+          "html": "It was a pretty quiet launch — just a couple of posts to the Slack channels we were part of."
+        },
+        {
+          "type": "figure",
+          "id": "b62",
+          "src": "/images/work/gcal-wrapped/launch-post.png",
+          "alt": "Slack launch post announcing GCal Wrapped",
+          "caption": "The launch post on Slack"
+        },
+        {
+          "type": "text",
+          "id": "b63",
+          "html": "But after Config, as Simon and I dug into some yummy waffles at a nearby café, we watched the number of live users climb. It was exhilarating and rewarding, and we knew we had to keep the momentum."
+        },
+        {
+          "type": "section",
+          "id": "b67",
+          "label": "Hitting a plateau…",
+          "heading": "Leveraging virality.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b64",
+              "html": "Each time a new user generated a Wrapped, they opened up a whole new group of friends they could potentially share to."
+            },
+            {
+              "type": "text",
+              "id": "b65",
+              "html": "To boost our reach, we also introduced a referral program to the beginning of the flow, promising our exclusive stickers to anyone who referred a certain number of friends to our website. But there was a catch: they had to refer the website to non-Cornellians."
+            },
+            {
+              "type": "visual",
+              "id": "b93",
+              "name": "ViralSpread"
+            },
+            {
+              "type": "text",
+              "id": "b66",
+              "html": "This worked pretty well, but we soon realized we had implemented this too late. Although our analytics showed that the referral program had kicked off some new growth at previously stagnant universities, it still wasn’t enough. If this had been in place before the bulk of our users had used our product, we would likely have benefited a lot more from this strategy."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b70",
+          "label": "The final result",
+          "heading": "A fun, engaging recap of the semester.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b68",
+              "html": "Students are able to dive into their Google Calendar insights in a fun, Wrapped-style medium, highlighting their most memorable moments throughout the semester and urging them to share with friends."
+            },
+            {
+              "type": "link",
+              "id": "b69",
+              "href": "https://gcalwrapped.com",
+              "label": "Try it yourself"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b90",
+      "anchor": "reflection",
+      "label": "Reflection",
+      "heading": "23,000 wraps, 350+ colleges, 100+ countries, and 2 happy builders.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b72",
+          "html": "When Simon and I first started this project, we hoped that it would do well, but we had no idea just how fulfilling and rewarding it would be to see so many people across not only Cornell, but also the country, use GCal Wrapped."
+        },
+        {
+          "type": "text",
+          "id": "b73",
+          "html": "This has undoubtedly been the most fun I’ve ever had working on something, and I learned an incredible amount from this process."
+        },
+        {
+          "type": "columns",
+          "id": "b83",
+          "cols": 3,
+          "children": [
+            {
+              "type": "group",
+              "id": "b76",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b74",
+                  "html": "Building and shipping fast is fun, but intensive",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "text",
+                  "id": "b75",
+                  "html": "To be completely honest, the 2.5 weeks were super taxing. Working so fast was definitely exhilarating, but it was really difficult having to balance other commitments with GCal Wrapped at the same time. Next time, I think I’d budget a little more time!"
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "id": "b79",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b77",
+                  "html": "Side projects are the most fulfilling to work on",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "text",
+                  "id": "b78",
+                  "html": "I’ve designed and worked on many tech products, but building something you’re personally interested and invested in is a completely different feeling. This was so fulfilling, and I relished the success even more."
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "id": "b82",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b80",
+                  "html": "The best projects are born out of collaboration",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "text",
+                  "id": "b81",
+                  "html": "I’ve designed and shipped side projects before, but never with anyone else. Despite the tight timeline and late nights, working with Simon was the most fun I’ve ever had creating something. It’s super awesome being able to bounce ideas off of someone else, and our strengths complemented each other perfectly."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b89",
+          "label": "What’s next?",
+          "heading": "Next semester!",
+          "children": [
+            {
+              "type": "text",
+              "id": "b84",
+              "html": "Now that Simon and I have both graduated, we've been thinking about how we can maintain GCal Wrapped. We're trying our best to make it fully automated and self-funded such that we don't need to manually update and launch it each year. We're also trying to build an internal version at Google 👀"
+            },
+            {
+              "type": "columns",
+              "id": "b88",
+              "cols": 2,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b86",
+                  "src": "/images/work/gcal-wrapped/sf-streets.webp",
+                  "alt": "Bug fixing on the streets of San Francisco",
+                  "caption": "Bug fixing on the streets of SF",
+                  "ratio": "tile"
+                },
+                {
+                  "type": "figure",
+                  "id": "b87",
+                  "src": "/images/work/gcal-wrapped/alcatraz-ferry.JPG",
+                  "alt": "Working on the ferry to Alcatraz",
+                  "caption": "Working on the ferry to Alcatraz",
+                  "ratio": "tile"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "nextCase",
+      "id": "b91",
+      "title": "Splunk self-healing pipeline",
+      "href": "/work/splunk",
+      "blurb": "Designed feature diagnosing data ingestion alerts through AI-powered root cause analysis and remediation.",
+      "image": "/images/work/splunk/hero-banner.gif"
+    }
+  ]
+}

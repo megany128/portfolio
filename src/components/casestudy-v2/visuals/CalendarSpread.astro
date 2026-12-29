@@ -1,0 +1,162 @@
+---
+/*
+  CalendarSpread — two students' weeks as two small calendars of plain blocks: one
+  with every hour planned, one with only classes. The classes, in the figure's
+  colour, sit in the same places in both.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+type Span = [day: number, start: number, end: number, kind?: "a" | "b" | "c", name?: string];
+
+const days = ["M", "T", "W", "T", "F"];
+const classes: Span[] = [
+  [1, 2, 4],
+  [1, 7, 9],
+  [2, 3, 6],
+  [3, 2, 4],
+  [3, 7, 9],
+  [4, 3, 6],
+  [5, 2, 4],
+];
+const everythingElse: Span[] = [
+  [1, 1, 2, "a", "Shower"],
+  [1, 4, 5, "b", "Lunch"],
+  [1, 5, 7, "c"],
+  [1, 9, 11, "a"],
+  [1, 11, 13, "c"],
+  [2, 1, 3, "c"],
+  [2, 6, 7, "b", "Lunch"],
+  [2, 7, 10, "a"],
+  [2, 10, 11, "c"],
+  [2, 11, 13, "b"],
+  [3, 1, 2, "a", "Shower"],
+  [3, 4, 6, "c"],
+  [3, 6, 7, "b", "Lunch"],
+  [3, 9, 10, "a"],
+  [3, 10, 13, "c"],
+  [4, 1, 2, "a", "Shower"],
+  [4, 2, 3, "c"],
+  [4, 6, 8, "b", "Lunch"],
+  [4, 8, 9, "c"],
+  [4, 9, 12, "a"],
+  [5, 1, 2, "a", "Shower"],
+  [5, 4, 5, "b", "Lunch"],
+  [5, 5, 8, "c"],
+  [5, 8, 10, "a"],
+  [5, 11, 13, "b"],
+];
+
+const calendars = [
+  { kicker: "One student", title: "Every waking minute", other: everythingElse },
+  { kicker: "Another", title: "Only scheduled classes", other: [] as Span[] },
+];
+const place = ([day, start, end]: Span) => `grid-column:${day};grid-row:${start}/${end}`;
+---
+
+<VisualFigure
+  tone="teal"
+  ground={ground}
+  label="Calendars can look very different between students"
+  alt="Two week calendars side by side. One is filled from morning to night, showers and lunches included; the other holds only classes. The classes are in the same places in both."
+  caption="Classes were about the only thing every calendar had in common."
+>
+  <div class="spread">
+    {
+      calendars.map((cal) => (
+        <div class="week">
+          <div class="cal" aria-hidden="true">
+            <div class="cal__days v-kicker">
+              {days.map((d) => (
+                <span>{d}</span>
+              ))}
+            </div>
+            <div class="cal__grid">
+              {cal.other.map((span) => (
+                <i class="cal__event" style={place(span)} />
+              ))}
+              {classes.map((span) => (
+                <i class="cal__event" data-class style={place(span)} />
+              ))}
+            </div>
+          </div>
+          <p class="week__text">
+            <span class="v-kicker">{cal.kicker}</span>
+            <span class="v-say">{cal.title}</span>
+          </p>
+        </div>
+      ))
+    }
+    <p class="spread__key v-kicker"><i></i>Class</p>
+  </div>
+</VisualFigure>
+
+<style>
+  .spread {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-10);
+    width: 100%;
+  }
+  .week {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .week__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .cal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: calc(var(--space-16) * 4);
+  }
+  .cal__days,
+  .cal__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: var(--space-1);
+  }
+  .cal__grid {
+    grid-template-rows: repeat(12, var(--space-3));
+    row-gap: calc(var(--space-1) / 2);
+  }
+  .cal__event {
+    border-radius: var(--v-radius-small);
+    background: var(--v-chip);
+  }
+  .cal__event[data-class] {
+    background: var(--v-base);
+  }
+  .spread__key {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .spread__key i {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--v-radius-small);
+    background: var(--v-base);
+  }
+
+  @media (max-width: 560px) {
+    .spread {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

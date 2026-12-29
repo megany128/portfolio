@@ -1,0 +1,109 @@
+---
+/* NextCase — the way on to the next case study at the foot of the page: its
+   picture beside its name, the whole block one link. The picture is the project's
+   own (its UI on its painted ground, one screen only) when it has one. One of the pet's hats
+   waits here for anyone who reads to the end. */
+import HatSpot from "../ui/HatSpot.astro";
+import Placeholder from "../ui/Placeholder.astro";
+import TileStage from "../ui/TileStage.astro";
+import { artOf } from "../../lib/work";
+import type { Ground } from "../../lib/grounds";
+interface Props {
+  title: string;
+  href: string;
+  blurb?: string;
+  image?: string;
+  /** The backgrounds the case studies have chosen, by slug. */
+  grounds?: Record<string, Ground | undefined>;
+}
+const { title, href, blurb, image, grounds } = Astro.props;
+const art = artOf(href, grounds);
+---
+
+<nav class="next" aria-label="Next case study">
+  <a class="next__card" href={href} data-cursor="grow" data-pet-ledge>
+    {art ? <TileStage {...art} shape="banner" class="next__media" /> : <Placeholder class="next__media" src={image} alt="" />}
+    <span class="next__text">
+      <span class="t-body c-mute">Next up</span>
+      <span class="next__title t-lead c-ink">{title}</span>
+      {blurb && <span class="next__blurb">{blurb}</span>}
+      <span class="next__go c-ink">
+        Read the case study <span class="next__arrow" aria-hidden="true">→</span>
+      </span>
+    </span>
+  </a>
+  <HatSpot hat="party" class="next__hat" />
+</nav>
+
+<style>
+  .next {
+    position: relative;
+    padding-top: var(--space-10);
+    /* With the page's own foot, as much room below the card as above it. */
+    padding-bottom: var(--space-3);
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  /* Picture and words on the page's two-column grid. */
+  .next__card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    align-items: stretch;
+  }
+  .next :global(.next__media) {
+    width: 100%;
+    aspect-ratio: var(--card-ratio);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .next__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .next__title {
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  /* The way in sits at the foot of the words, level with the picture's base. */
+  .next__go {
+    margin-top: auto;
+    padding-top: var(--space-4);
+  }
+  .next__arrow {
+    display: inline-block;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .next__card:active :global(.next__media) {
+    transform: scale(0.99);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .next__card:hover .next__title {
+      color: var(--color-ink-soft);
+    }
+    .next__card:hover .next__arrow {
+      transform: translateX(var(--space-1));
+    }
+  }
+  .next :global(.next__hat) {
+    position: absolute;
+    right: 0;
+    bottom: var(--space-3);
+  }
+
+  @media (max-width: 560px) {
+    .next__card {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-4);
+    }
+    .next__go {
+      margin-top: 0;
+      padding-top: var(--space-2);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .next__card:active :global(.next__media),
+    .next__card:hover .next__arrow {
+      transform: none;
+    }
+  }
+</style>

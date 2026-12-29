@@ -1,5 +1,5 @@
 ---
-import "../styles/global.css";
+import "../styles/legacy/global.css";
 import { ClientRouter } from "astro:transitions";
 import SitePet from "../components/site/SitePet.astro";
 
@@ -10,7 +10,7 @@ interface Props {
   bodyClass?: string;
   darkHtml?: boolean;
   showPet?: boolean;
-  /** Override the canonical URL — pass a path (e.g. "/home") when the
+  /** Override the canonical URL — pass a path (e.g. "/v1/home") when the
    *  current page should consolidate SEO signals onto a different URL. */
   canonical?: string;
   /** Keep the page out of search results (personal/utility pages). */
@@ -29,6 +29,8 @@ const {
 } = Astro.props;
 
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
+/* The previous portfolio lives on under /v1 and stays out of search results. */
+const isArchived = Astro.url.pathname === "/v1" || Astro.url.pathname.startsWith("/v1/");
 const ogImageUrl = new URL(image, Astro.site).href;
 ---
 
@@ -39,7 +41,7 @@ const ogImageUrl = new URL(image, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {(noindex || isArchived) && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
 
     <!-- OpenGraph -->
@@ -56,7 +58,7 @@ const ogImageUrl = new URL(image, Astro.site).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
 
-    <link rel="icon" type="image/png" href="/portfolio-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -170,7 +172,7 @@ const ogImageUrl = new URL(image, Astro.site).href;
         if (w.__gallerySkeletonWired) return;
         w.__gallerySkeletonWired = true;
 
-        const GALLERY_PATH = "/visitor-gallery";
+        const GALLERY_PATH = "/v1/visitor-gallery";
         const CARD_COUNT = 9;
         // Below this, the page has usually already arrived (gallery TTFB is
         // ~0.3s) — showing a skeleton would just flash. Only genuinely slow
@@ -287,7 +289,7 @@ const ogImageUrl = new URL(image, Astro.site).href;
 
         // /home ↔ /logs cross-fade: arm `data-vt-fade` before the transition
         // starts so the CSS above softens the sidebar/footer disappearing.
-        const FADE_PAIR = new Set(["/home", "/logs"]);
+        const FADE_PAIR = new Set(["/v1/home", "/v1/logs"]);
         document.addEventListener("astro:before-preparation", ((
           event: Event & { to?: URL; from?: URL },
         ) => {

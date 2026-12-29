@@ -1,0 +1,162 @@
+---
+/*
+  404 — the page for an address that leads nowhere is a maze. It is ink from
+  edge to edge with the walls in paper lines, the pet stands in a clearing in
+  the middle beside the few words the page has, and somewhere out in the
+  corridors is a sticker. Nothing has to be pressed to begin: he can be walked
+  off at once. The maze itself is src/scripts/games/maze.ts.
+
+  A sticker found for the first time ends it: paper opens out from where he
+  stands, over the whole screen, and what is left is the page in ink on paper
+  with the way on to the Sticker Club, and the pet free to walk all over it. The words for that are here, on the
+  elements they replace.
+
+  The header stays where it is and works as usual; the way back is in the
+  clearing. There is no footer here: the maze has the rest of the screen.
+*/
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+export const prerender = false;
+---
+
+<SiteLayout title="Page not found — Megan Yap" rail={false} page="404" noindex>
+  <section class="lost" data-lost data-no-text-cursor>
+    <h1 class="lost__code t-display">404</h1>
+    <p class="t-body" data-lost-note data-found="You found a sticker!">
+      There’s nothing at this address
+    </p>
+    <a
+      class="lost__back button t-body"
+      href="/"
+      data-cursor="grow"
+      data-lost-back
+      data-found="Go to the Sticker Club"
+      data-found-href="/sticker-club">Back to Work</a
+    >
+  </section>
+
+  <div class="maze" slot="after" data-maze>
+    <canvas class="maze__canvas" aria-hidden="true"></canvas>
+    <p class="sr-only" role="status" aria-live="polite" data-maze-live></p>
+  </div>
+</SiteLayout>
+
+<style is:global>
+  /* This one page is ink. The header and the page take the palette the other way round
+     (what is paper elsewhere is ink here), so everything in them follows without knowing.
+     Until the sticker is found: then it is paper again, like any other page. */
+  html:has(main[data-page="404"]:not([data-found])) {
+    --lost-ink: var(--color-ink);
+    --lost-paper: var(--color-paper);
+    --lost-mute: var(--color-mute-on-ink);
+    --lost-line: color-mix(in srgb, var(--color-paper) 16%, transparent);
+    background: var(--color-ink);
+  }
+  html:has(main[data-page="404"]:not([data-found])) :is(.site-header, .page) {
+    --color-paper: var(--lost-ink);
+    --color-ink: var(--lost-paper);
+    --color-ink-soft: var(--lost-mute);
+    --color-mute: var(--lost-mute);
+    --color-line: var(--lost-line);
+    color: var(--color-ink);
+  }
+  /* The maze has everything under the header. */
+  html:has(main[data-page="404"]) :is([data-footer-root], .pet-ground) {
+    display: none;
+  }
+  /* A press anywhere on the page walks him toward it: nothing scrolls or selects under it. */
+  html:has(main[data-page="404"]) .page {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* The words sit in the middle of the screen, a little high: the pet stands under them, and
+     the maze is built around the two together. */
+  main[data-page="404"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: calc(var(--space-16) * 2);
+  }
+  /* The site's dot stays on over the maze, so the way to the button in the middle can be seen. */
+
+  /* The sticker found: the paper page opens out in a circle from where he stands (the circle
+     itself is run by maze.ts). Nothing fades, and the header is part of the one picture. */
+  html[data-lost-reveal] * {
+    view-transition-name: none !important;
+  }
+  html[data-lost-reveal]::view-transition-old(root),
+  html[data-lost-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+</style>
+
+<style>
+  .lost {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 20rem;
+    text-align: center;
+  }
+  .lost__code {
+    font-weight: var(--font-weight-bold);
+  }
+  /* The button takes the page's turned-round palette: paper on this ink page. */
+  .lost__back {
+    margin-top: var(--space-4);
+  }
+  /* A phone keeps a corridor's width either side of the words. */
+  @media (max-width: 600px) {
+    .lost {
+      max-width: 11.5rem;
+    }
+  }
+
+  /* ── The maze: drawn over the page, around the words, under the header ── */
+  .maze {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-base);
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out);
+  }
+  .maze[data-on] {
+    opacity: 1;
+  }
+  .maze__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .maze {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  /* The maze starts by itself, on a cold load and on arriving here from another page. It
+     needs the pet, who may not have woken yet: it asks again for a moment before giving up. */
+  const begin = (tries = 0) => {
+    const main = document.querySelector<HTMLElement>('main[data-page="404"]');
+    if (!main || !document.querySelector("[data-maze]")) return;
+    const giveUp = () => main.isConnected && main.setAttribute("data-maze-off", "");
+    import("../scripts/games/maze")
+      .then((m) => {
+        if (m.startMaze()) return;
+        if (tries < 40) window.setTimeout(() => begin(tries + 1), 50);
+        else giveUp();
+      })
+      .catch(giveUp);
+  };
+  document.addEventListener("astro:page-load", () => begin());
+</script>

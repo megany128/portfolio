@@ -1,0 +1,2140 @@
+---
+/*
+  Sticker Club — the visitor's card and the stickers they have found.
+  Everything about the visitor lives in their browser (src/lib/club.ts), so
+  the page renders the same for everyone and the script fills it in.
+*/
+import SiteLayout from "../layouts/SiteLayout.astro";
+import StickerCard from "../components/club/StickerCard.astro";
+import Sticker from "../components/club/Sticker.astro";
+import { STICKER_IDS, type StickerId } from "../lib/stickers";
+import { getPastCards } from "../lib/club-server";
+
+export const prerender = false;
+
+/* Earlier visitors: approved cards, topped up with stand-ins while there are few. */
+const PAST = await getPastCards(Astro);
+---
+
+<SiteLayout
+  title="Sticker Club — Megan Yap"
+  description="Find the hidden stickers around Megan Yap’s portfolio and collect them on your visitor card."
+  active="club"
+  rail={false}
+>
+  <section class="club" data-club>
+    <header class="club__copy" data-club-copy>
+      <h1 class="t-title c-ink" data-club-title></h1>
+      <p class="club__sub t-aside c-mute">
+        <span data-club-sub></span>
+        <button class="link-inline" type="button" data-club-hint hidden>Give me a hint</button>
+      </p>
+    </header>
+
+    {/* Before a visitor has a card: earlier visitors' cards adrift (the script hangs them), and the one that could be theirs. */}
+    <div class="club__field" data-club-field aria-hidden="true">
+      <div class="club__drift club__drift--yours" data-drift data-cursor="grow">
+        <StickerCard name="This could be yours" date="" />
+      </div>
+    </div>
+
+    <div class="club__stage" data-club-stage tabindex="0" role="group" aria-label="Visitor cards">
+      <ul class="club__ring" aria-label="Cards from earlier visitors">
+        {
+          PAST.map((p) => (
+            <li class="club__past" data-past>
+              <StickerCard
+                name={p.name}
+                date={p.date}
+                color={p.color}
+                found={p.found}
+                placements={p.placements}
+                drawing={p.drawing}
+                ink={p.ink}
+              />
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="club__main" data-club-main>
+        <StickerCard name="" date="" editable>
+          <canvas class="club__ink" data-club-canvas data-cursor-mode="pen" width="992" height="608"></canvas>
+          <div class="club__stickers" data-club-stickers>
+            {STICKER_IDS.map((id) => <Sticker id={id} free />)}
+          </div>
+        </StickerCard>
+        <button class="club__under club__clear link-inline t-aside" type="button" data-club-clear>
+          Clear drawing
+        </button>
+      </div>
+      <div
+        class="club__dial"
+        data-club-dial
+        data-cursor="grow"
+        role="slider"
+        tabindex="0"
+        aria-label="Slide through the cards"
+        aria-orientation="horizontal"
+        hidden
+      >
+        <span class="club__dial-ticks" data-dial-ticks></span>
+        <span class="club__dial-own" data-dial-own></span>
+        <span class="club__dial-needle"></span>
+      </div>
+      <button class="club__under club__back button t-body" type="button" data-club-back>Back to your card</button>
+    </div>
+  </section>
+  <canvas slot="after" class="confetti" data-confetti aria-hidden="true"></canvas>
+</SiteLayout>
+
+<style>
+  .club {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-16);
+    /* The cards run out to both edges of the window, and dissolve before they get there
+       (and before the bottom of the section) instead of being cut off. */
+    --club-edge: clamp(var(--page-pad), 5vw, var(--space-16));
+    margin-inline: calc(var(--page-pad) * -1);
+    padding: calc(var(--space-10) + var(--space-2)) var(--page-pad) calc(var(--space-30) + var(--space-16));
+    overflow: clip;
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--club-edge), #000 calc(100% - var(--club-edge)), transparent),
+      linear-gradient(to bottom, #000 calc(100% - var(--space-16)), transparent);
+    mask-composite: intersect;
+  }
+
+  .club__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    text-align: center;
+    opacity: 0;
+    transform: translateY(var(--space-2));
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      transform var(--duration-slow) var(--ease-out);
+  }
+  .club[data-ready] .club__copy {
+    opacity: 1;
+    transform: none;
+  }
+  .club__sub {
+    min-height: var(--text-body--line-height);
+    transition:
+      filter var(--duration-fast) var(--ease-hover),
+      opacity var(--duration-fast) var(--ease-hover);
+  }
+  .club__sub[data-swapping] {
+    filter: blur(var(--space-1));
+    opacity: 0;
+  }
+  .club__sub button {
+    font: inherit;
+  }
+
+  .club__stage {
+    /* Cards away from the middle go soft and hazy: by this much at most. */
+    --club-far-blur: var(--space-1);
+    --club-far-dim: 0.24;
+
+    position: relative;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    outline: none;
+    touch-action: pan-y;
+    isolation: isolate;
+  }
+  .club__ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .club__past {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(var(--card-w), 100%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: transform;
+  }
+
+  /* The visitor's own card is one of the cards in the row, and gives the row its height.
+     It comes up from below and settles in the middle; the script moves it from there. */
+  .club__main {
+    position: relative;
+    width: min(var(--card-w), 100%);
+    opacity: 0;
+    will-change: transform;
+  }
+  /* Away from the middle it is a card like the others: a click brings it back. */
+  .club__main:not([data-centred]) {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .club__main:not([data-centred]) .club__ink,
+  .club__main:not([data-centred]) :global(.card__name),
+  .club__main:not([data-centred]) :global(.sticker) {
+    pointer-events: none;
+  }
+  /* With no card yet, earlier visitors' cards have the whole section: the window, less the top
+     of the footer, where the pet is to be found. */
+  .club[data-mode="empty"] {
+    min-height: max(var(--card-w), 100svh - var(--header-h) - var(--space-16) - var(--space-10));
+  }
+  .club[data-mode="empty"] .club__stage {
+    display: none;
+  }
+  /* The words sit in the middle of them. They do not get in the way of a drag; the hint
+     under them still takes a click. The script fades them, so they are not eased twice. */
+  .club[data-mode="empty"] .club__copy {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 5;
+    width: min(100% - var(--page-pad) * 2, var(--footer-quote-w));
+    translate: -50% -50%;
+    text-wrap: balance;
+    pointer-events: none;
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+  .club[data-mode="empty"] .club__copy button {
+    pointer-events: auto;
+  }
+
+  /* The cards adrift (src/lib/club-field.ts moves them). */
+  .club__field {
+    --card-w: 280px;
+
+    display: none;
+    position: absolute;
+    inset: 0;
+    perspective: 1200px;
+    isolation: isolate;
+    /* A finger across drags the cards; a finger up or down still scrolls the page. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .club[data-mode="empty"] .club__field {
+    display: block;
+  }
+  /* A card brought up to the middle is in front of the words. */
+  .club__field[data-lifted] {
+    z-index: 6;
+  }
+  .club__field :global(.club__drift) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  /* None of these cards is the visitor's: nothing on them is to be picked up. */
+  .club__field :global(.card) {
+    pointer-events: none;
+  }
+  /* The card that is not there yet: an outline, its slots, and whose it could be. It is paper,
+     so the cards behind do not show through it. */
+  .club__drift--yours :global(.card) {
+    --card-bg: var(--color-paper);
+    --card-texture: none;
+    color: var(--color-mute);
+    outline: calc(var(--border-hairline) * 2) dashed var(--color-mute-on-ink);
+    outline-offset: calc(var(--border-hairline) * -2);
+  }
+  .club__drift--yours :global(.card__ring circle) {
+    stroke: var(--color-mute-on-ink);
+  }
+  @media (max-width: 720px) {
+    .club__field {
+      --card-w: 180px;
+    }
+  }
+
+  .club__ink {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  /* On a touch screen a swipe that starts on the card still scrolls the page, or turns the
+     row: a finger draws only after resting on the card for a moment (see the script). */
+  @media (pointer: coarse) {
+    .club__ink {
+      touch-action: pan-y;
+    }
+  }
+  .club__stickers {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .club__stickers :global(.sticker) {
+    pointer-events: auto;
+  }
+  /* Only the name takes the pointer: the rest of the card is for drawing. */
+  .club__main :global(.card__id) {
+    pointer-events: none;
+  }
+  .club__main :global(.card__name) {
+    pointer-events: auto;
+  }
+  .club__main :global(.card__name) {
+    outline: none;
+    caret-color: var(--color-paper);
+  }
+  /* Reached by keyboard, the name shows the ring; once it is being typed in, the caret does. */
+  .club__main :global(.card__name:focus-visible:not([contenteditable])) {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 2px;
+  }
+  .club__main :global(.card__name[contenteditable]) {
+    text-overflow: clip;
+  }
+
+  /* One control under the cards: clear the drawing while the visitor's card is in the middle,
+     go back to it once another one is. Out of the flow, so nothing moves. */
+  .club__under {
+    position: absolute;
+    left: 50%;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .club__clear {
+    top: calc(100% + var(--space-16) + var(--space-4));
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-mute);
+    translate: -50% 0;
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      opacity var(--duration-fast) var(--ease-hover),
+      visibility 0s var(--duration-fast);
+  }
+  /* A dial under the row: drag it either way and the cards go by, round and round, without
+     scrolling. A run of ticks, one a card, slides under a needle of the accent; the taller
+     ink tick is the visitor's own card. */
+  .club__dial {
+    --dial-step: var(--space-6);
+    --dial-line: calc(var(--border-hairline) * 2);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + var(--space-6));
+    z-index: 300;
+    width: calc(var(--dial-step) * 10);
+    height: var(--space-6);
+    translate: -50% 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out);
+    mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+  }
+  .club__dial[data-shown] {
+    opacity: 1;
+  }
+  .club__dial:focus-visible {
+    outline-offset: calc(var(--space-1) * -1);
+  }
+  /* One step wider than the dial each side, so sliding by less than a step never shows an end. */
+  .club__dial-ticks {
+    position: absolute;
+    top: calc(50% - var(--space-1));
+    left: calc(var(--dial-step) * -1 - var(--dial-line) / 2);
+    width: calc(100% + var(--dial-step) * 2);
+    height: var(--space-2);
+    background: repeating-linear-gradient(
+      to right,
+      var(--color-mute) 0 var(--dial-line),
+      transparent var(--dial-line) var(--dial-step)
+    );
+    will-change: transform;
+  }
+  .club__dial-own,
+  .club__dial-needle {
+    position: absolute;
+    left: calc(50% - var(--dial-line) / 2);
+    width: var(--dial-line);
+  }
+  .club__dial-own {
+    top: calc(50% - var(--space-2));
+    height: var(--space-4);
+    background: var(--color-ink);
+    will-change: transform;
+  }
+  .club__dial-needle {
+    top: 0;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  /* The way back is a button, and comes up into place. */
+  .club__back {
+    top: calc(100% + var(--space-16) + var(--space-2));
+    z-index: 300;
+    translate: -50% var(--space-1);
+    transition:
+      background-color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out),
+      opacity var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out),
+      visibility 0s var(--duration-fast);
+  }
+  .club__main[data-centred] .club__clear[data-shown],
+  .club__back[data-shown] {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .club__back[data-shown] {
+    translate: -50% 0;
+  }
+  .club__clear:active {
+    color: var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .club__clear:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .club__copy {
+      transform: none;
+      transition: opacity var(--duration-base) var(--ease-hover);
+    }
+    .club__back {
+      translate: -50% 0;
+    }
+    .club__sub[data-swapping] {
+      filter: none;
+    }
+  }
+</style>
+
+<script>
+  import { getClub, updateClub, unseen, markSeen } from "../lib/club";
+  import { syncCard } from "../lib/club-sync";
+  import { STICKERS, STICKER_IDS, type StickerId } from "../lib/stickers";
+  import type { Placement } from "../lib/club";
+  import { generateVisitorName } from "../lib/visitor-name";
+  import type {} from "../lib/pet-api";
+  import { play } from "../lib/sound";
+  import { petLine } from "../lib/pet-lines";
+  import { startField } from "../lib/club-field";
+
+  /* Slot centres on the card, as fractions of its width and height. */
+  /** How much of the foot of the section fades out, in px (the mask on .club). */
+  const FADE = 64;
+  const SLOT_X = [0.1492, 0.3831, 0.6169, 0.8508];
+  const SLOT_Y = 0.7417;
+  const TILT = 5.03;
+  /* A new sticker wants this much of the card's width between it and the next one. */
+  const LANDING_ROOM = 0.14;
+  const NAME_MAX = 24;
+  /* Set by the 404 maze when the pet leaves it with a new sticker in his hands (src/scripts/games/maze.ts). */
+  const CARRY_KEY = "club:carry";
+  /* Peeling: how fast the fold crosses a sticker as it is pulled, as a share of its size per
+     pixel-for-pixel of travel; how far across before it comes off; what stays curled in the hand. */
+  const PEEL_RATE = 0.9;
+  const PEEL_OFF = 0.8;
+  const PEEL_CURL = 0.14;
+  /* It holds on at first: about this many pixels of pull go into overcoming the glue. */
+  const PEEL_GRIP = 14;
+  /* The fold never crosses faster than this (share of the sticker per second), so a quick pull still peels. */
+  const PEEL_SPEED = 4.5;
+  /* A sticker pasted for the first time is smoothed down towards its lower left corner. */
+  const PASTE_FOLD: [number, number] = [Math.SQRT1_2, -Math.SQRT1_2];
+  /* The fan: how far the cards beside the middle one are turned away and tipped, in degrees,
+     and how much of the arc's drop they follow. */
+  const FAN_TURN = 30;
+  const FAN_TIP = 5.3;
+  const FAN_DROP = 2 / 3;
+  const FAN_COS = Math.cos((FAN_TURN * Math.PI) / 180);
+  /* How many cards hang in the space a visitor with no card yet looks into. */
+  const FIELD_CARDS = 48;
+
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  let teardown: (() => void) | null = null;
+
+  function init() {
+    teardown?.();
+    teardown = null;
+    const root = document.querySelector<HTMLElement>("[data-club]");
+    if (!root) return;
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const EASE_OUT = token("--ease-out") || "ease-out";
+    const EASE_BOUNCE = token("--ease-bounce") || "ease-out";
+    const ac = new AbortController();
+    const { signal } = ac;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    let raf = 0;
+    let alive = true;
+
+    const title = root.querySelector<HTMLElement>("[data-club-title]")!;
+    const subWrap = root.querySelector<HTMLElement>(".club__sub")!;
+    const sub = root.querySelector<HTMLElement>("[data-club-sub]")!;
+    const hintBtn = root.querySelector<HTMLButtonElement>("[data-club-hint]")!;
+    const stage = root.querySelector<HTMLElement>("[data-club-stage]")!;
+    const main = root.querySelector<HTMLElement>("[data-club-main]")!;
+    const card = main.querySelector<HTMLElement>("[data-sticker-card]")!;
+    const face = card.querySelector<HTMLElement>(".card__face")!;
+    const nameEl = card.querySelector<HTMLElement>("[data-card-name]")!;
+    const dateEl = card.querySelector<HTMLElement>("[data-card-date]")!;
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-club-canvas]")!;
+    const clearBtn = root.querySelector<HTMLButtonElement>("[data-club-clear]");
+    const backBtn = root.querySelector<HTMLButtonElement>("[data-club-back]");
+    const past = [...root.querySelectorAll<HTMLElement>("[data-past]")];
+    const confettiCanvas = document.querySelector<HTMLCanvasElement>("[data-confetti]");
+
+    /* ── What the visitor has ─────────────────────────────────────────── */
+    const state = getClub();
+    // A card made before cards were kept on the server is sent now; one already sent is skipped.
+    syncCard(state);
+    const total = STICKER_IDS.length;
+    const fresh = unseen(state);
+    const mode =
+      state.found.length === 0 ? "empty" : state.found.length === total ? "all" : fresh.length ? "new" : "count";
+    root.dataset.mode = mode;
+
+    /* A sticker the pet is bringing in himself, from where it was found. Until he has put it
+       on the card it is not there, and the page does not speak of it. */
+    let carried: StickerId | null = null;
+    try {
+      const note = JSON.parse(sessionStorage.getItem(CARRY_KEY) || "null") as { id?: StickerId; at?: number } | null;
+      sessionStorage.removeItem(CARRY_KEY);
+      if (note?.id && fresh.includes(note.id) && Date.now() - (note.at ?? 0) < 30_000) carried = note.id;
+    } catch {
+      /* No storage: the sticker is shown as any new one is. */
+    }
+    if (reduce) carried = null;
+    /* The pet may wake after this page does (a cold load): he is asked for when he is needed. */
+    const petNow = () => (typeof window.pet?.carry === "function" ? window.pet : undefined);
+    /* Where he walks: the foot of the screen, or the top of the footer once it is in view. */
+    const groundY = () =>
+      Math.min(window.innerHeight, document.querySelector("[data-footer-root]")?.getBoundingClientRect().top ?? Infinity);
+    /* He came holding something this page will not take from him: he is let go where he can be seen. */
+    const early = petNow();
+    if (!carried && early?.mode() === "carry") {
+      early.carry(null);
+      early.stand(Math.min(160, window.innerWidth * 0.3), groundY(), 0);
+      early.setMode("roam");
+    }
+    /* He usually arrives already holding it, waiting off the side of the screen. After a cold
+       load he is somewhere on the page instead, and is sent round to come in the same way. */
+    const park = (tries = 0) => {
+      if (!alive || !carried) return;
+      const p = petNow();
+      if (!p) return void (tries < 60 && requestAnimationFrame(() => park(tries + 1)));
+      if (p.mode() !== "roam") return;
+      p.setMode("carry");
+      p.stand(-(p.rect().width || 32) * 2, groundY(), 0);
+    };
+    park();
+
+    hintBtn.hidden = mode !== "count" && mode !== "empty";
+    /* With no card yet there is no row: earlier visitors' cards hang in a space to look around in,
+       as many as it takes to fill it, going round the ones there are. */
+    const field = root.querySelector<HTMLElement>("[data-club-field]");
+    let stopField: (() => void) | null = null;
+    if (mode === "empty" && field) {
+      const yours = field.querySelector<HTMLElement>("[data-drift]");
+      const cards = past.map((el) => el.firstElementChild).filter((el): el is Element => !!el);
+      for (let i = field.childElementCount; cards.length && i < FIELD_CARDS; i++) {
+        const drift = document.createElement("div");
+        drift.className = "club__drift";
+        drift.setAttribute("data-drift", "");
+        drift.setAttribute("data-cursor", "grow");
+        drift.setAttribute("data-cursor-on", "accent");
+        drift.append(cards[i % cards.length]!.cloneNode(true));
+        /* The empty one keeps a place a few cards in, not the very back. */
+        field.insertBefore(drift, i < 4 ? yours : null);
+      }
+      stopField = startField(field, root.querySelector<HTMLElement>("[data-club-copy]")!);
+    } else if (field) {
+      /* A first sticker found with the page open: the copies hung there are done with. */
+      field.querySelectorAll("[data-drift][data-cursor-on]").forEach((el) => el.remove());
+    }
+    /* What the page says for so many stickers found, so many of them new. */
+    const headline = (found: number, news: number): [string, string] =>
+      found === 0
+        ? ["Find a hidden sticker to unlock your visitor card", ""]
+        : found === total
+          ? ["Congrats, you’ve found them all!", "Time to celebrate ;)"]
+          : news
+            ? [
+                news > 1 ? `Congrats, you’ve found ${news} hidden stickers!` : "Congrats, you’ve found a hidden sticker!",
+                "Poke around my portfolio to find more :)",
+              ]
+            : [`You’ve found ${found}/${total} stickers`, ""];
+    /* With one still on its way the words are those of a moment ago, if there was a card then. */
+    const waiting = carried && state.found.length > 1;
+    [title.textContent, sub.textContent] = waiting
+      ? headline(state.found.length - 1, fresh.length - 1)
+      : headline(state.found.length, fresh.length);
+
+    hintBtn.addEventListener(
+      "click",
+      () => {
+        const next = STICKER_IDS.find((id) => !getClub().found.includes(id));
+        if (!next) return;
+        subWrap.setAttribute("data-swapping", "");
+        later(() => {
+          hintBtn.hidden = true;
+          sub.textContent = `Hint: ${petLine(`sticker-hint-${next}`)}`;
+          subWrap.removeAttribute("data-swapping");
+        }, 160);
+      },
+      { signal },
+    );
+
+    /* ── The visitor's card ───────────────────────────────────────────── */
+    card.dataset.card = document.documentElement.dataset.accent || "ink";
+    let name = state.name;
+    if (!name) {
+      name = generateVisitorName();
+      if (mode !== "empty") updateClub({ name });
+    }
+    nameEl.textContent = name;
+    nameEl.setAttribute("role", "textbox");
+    nameEl.setAttribute("aria-label", "Name on your card");
+    nameEl.tabIndex = 0;
+    const today = new Date();
+    const two = (n: number) => String(n).padStart(2, "0");
+    dateEl.textContent =
+      state.issued ?? `${two(today.getMonth() + 1)}/${two(today.getDate())}/${two(today.getFullYear() % 100)}`;
+
+    /* Editing starts with a caret: where the name was clicked, or at its end. */
+    const startEdit = (at?: { x: number; y: number }) => {
+      if (nameEl.isContentEditable) return;
+      nameEl.contentEditable = "plaintext-only";
+      if (!nameEl.isContentEditable) nameEl.contentEditable = "true";
+      nameEl.focus();
+      const range = document.createRange();
+      range.selectNodeContents(nameEl);
+      range.collapse(false);
+      if (at) {
+        const doc = document as unknown as {
+          caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+          caretRangeFromPoint?: (x: number, y: number) => Range | null;
+        };
+        const pos = doc.caretPositionFromPoint?.(at.x, at.y);
+        const hit = pos
+          ? { node: pos.offsetNode, offset: pos.offset }
+          : ((r) => r && { node: r.startContainer, offset: r.startOffset })(doc.caretRangeFromPoint?.(at.x, at.y));
+        if (hit && nameEl.contains(hit.node)) {
+          range.setStart(hit.node, hit.offset);
+          range.collapse(true);
+        }
+      }
+      const sel = getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    };
+    const commit = () => {
+      if (!nameEl.isContentEditable) return;
+      nameEl.removeAttribute("contenteditable");
+      const text = (nameEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
+      name = text || generateVisitorName();
+      nameEl.textContent = name;
+      nameEl.scrollLeft = 0;
+      updateClub({ name });
+    };
+    nameEl.addEventListener("click", (e) => startEdit({ x: e.clientX, y: e.clientY }), { signal });
+    nameEl.addEventListener("blur", commit, { signal });
+    nameEl.addEventListener(
+      "keydown",
+      (e) => {
+        if (!nameEl.isContentEditable) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            startEdit();
+          }
+          return;
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          nameEl.blur();
+        } else if (e.key === "Escape") {
+          nameEl.textContent = name;
+          nameEl.blur();
+        }
+      },
+      { signal },
+    );
+    nameEl.addEventListener(
+      "beforeinput",
+      (e) => {
+        const ev = e as InputEvent;
+        if (!ev.inputType.startsWith("insert")) return;
+        const selected = String(getSelection() ?? "").length;
+        const adding = (ev.data ?? ev.dataTransfer?.getData("text/plain") ?? "").length;
+        if ((nameEl.textContent || "").length - selected + adding > NAME_MAX || ev.inputType === "insertParagraph")
+          e.preventDefault();
+      },
+      { signal },
+    );
+
+    /* ── Drawing on the card, in a lighter line than its own marks ────── */
+    let inking = false;
+    /* On a touch screen a finger has to rest on the card this long, this still, before it
+       draws; until then a swipe scrolls the page or turns the row, as anywhere else. */
+    const HOLD_MS = 250;
+    const HOLD_SLOP = 8;
+    const coarse = window.matchMedia("(pointer: coarse)");
+    const restsToDraw = (e: PointerEvent) => e.pointerType === "touch" && coarse.matches;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = ctx.fillStyle = token("--color-paper") || "white";
+      /* Bumped by a clear, so a saved drawing still loading does not come back. */
+      let sheet = 0;
+      if (state.drawing) {
+        const img = new Image();
+        const mine = sheet;
+        img.onload = () => alive && mine === sheet && ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = state.drawing;
+      }
+      clearBtn?.toggleAttribute("data-shown", !!state.drawing);
+      let pen: { id: number; x: number; y: number; touch: boolean } | null = null;
+      /* A finger resting on the card, not yet drawing. */
+      let hold: { id: number; x: number; y: number; timer: number } | null = null;
+      let saveTimer = 0;
+      /* Ink on the card that has not been saved yet. It is saved a moment after a stroke, and
+         at once when the page is left before then, so the last line drawn is never lost. */
+      let unsaved = false;
+      const saveDrawing = () => {
+        clearTimeout(saveTimer);
+        if (!unsaved) return;
+        unsaved = false;
+        updateClub({ drawing: canvas.toDataURL("image/png") });
+      };
+      signal.addEventListener("abort", saveDrawing);
+      /* Before the card is sent on the way out (club-sync listens for the same thing). */
+      window.addEventListener("pagehide", saveDrawing, { signal, capture: true });
+      const at = (e: { clientX: number; clientY: number }) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+      };
+      const begin = (id: number, clientX: number, clientY: number, touch: boolean) => {
+        try {
+          canvas.setPointerCapture(id);
+        } catch {
+          /* The pointer is already gone: the stroke is a dot. */
+        }
+        const p = at({ clientX, clientY });
+        pen = { id, touch, ...p };
+        inking = true;
+        unsaved = true;
+        /* A save waiting from the stroke before would catch this one half drawn. */
+        clearTimeout(saveTimer);
+        clearBtn?.setAttribute("data-shown", "");
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      /* Ends the stroke, however it ended: a line is only ever drawn with the button or finger down. */
+      const end = () => {
+        if (!pen) return;
+        const { id } = pen;
+        pen = null;
+        inking = false;
+        if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+        clearTimeout(saveTimer);
+        unsaved = true;
+        saveTimer = window.setTimeout(saveDrawing, 400);
+        timers.push(saveTimer);
+      };
+      const dropHold = () => {
+        if (!hold) return;
+        clearTimeout(hold.timer);
+        hold = null;
+      };
+      clearBtn?.addEventListener(
+        "click",
+        () => {
+          sheet++;
+          dropHold();
+          if (pen && canvas.hasPointerCapture(pen.id)) canvas.releasePointerCapture(pen.id);
+          pen = null;
+          inking = false;
+          unsaved = false;
+          clearTimeout(saveTimer);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          updateClub({ drawing: null });
+          clearBtn.removeAttribute("data-shown");
+        },
+        { signal },
+      );
+      canvas.addEventListener(
+        "pointerdown",
+        (e) => {
+          /* Control-click opens the menu and its release never arrives: it is not a stroke. */
+          if (e.button !== 0 || e.ctrlKey) return;
+          if (pen) {
+            if (e.pointerId !== pen.id && e.pointerType !== "mouse") return;
+            /* A stroke whose release was never heard ends here. */
+            end();
+          }
+          if (restsToDraw(e)) {
+            dropHold();
+            const { pointerId: id, clientX: x, clientY: y } = e;
+            const timer = window.setTimeout(() => {
+              if (hold?.id !== id) return;
+              hold = null;
+              if (drag || pull?.moved) return;
+              /* The finger stayed put: it draws, and the row stays where it is. */
+              pull = null;
+              begin(id, x, y, true);
+            }, HOLD_MS);
+            timers.push(timer);
+            hold = { id, x, y, timer };
+            return;
+          }
+          e.preventDefault();
+          begin(e.pointerId, e.clientX, e.clientY, false);
+        },
+        { signal },
+      );
+      canvas.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!pen || e.pointerId !== pen.id) return;
+          /* The mouse says its button is up: the release was missed, and the stroke is over. */
+          if (e.pointerType === "mouse" && (e.buttons & 1) === 0) {
+            end();
+            return;
+          }
+          const events = e.getCoalescedEvents?.() ?? [e];
+          ctx.beginPath();
+          ctx.moveTo(pen.x, pen.y);
+          for (const ev of events.length ? events : [e]) {
+            const p = at(ev);
+            ctx.lineTo(p.x, p.y);
+            pen.x = p.x;
+            pen.y = p.y;
+          }
+          ctx.stroke();
+        },
+        { signal },
+      );
+      const lift = (e: PointerEvent) => {
+        if (pen && e.pointerId === pen.id) end();
+      };
+      canvas.addEventListener("pointerup", lift, { signal });
+      canvas.addEventListener("pointercancel", lift, { signal });
+      canvas.addEventListener("lostpointercapture", lift, { signal });
+      /* A finger that moves, lifts or is taken by a scroll before the wait is up never draws. */
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_SLOP)
+            dropHold();
+        },
+        { signal },
+      );
+      const letGo = (e: PointerEvent) => {
+        if (hold && e.pointerId === hold.id) dropHold();
+        /* A release anywhere ends the stroke, even one the canvas itself never hears. */
+        lift(e);
+      };
+      window.addEventListener("pointerup", letGo, { signal });
+      window.addEventListener("pointercancel", letGo, { signal });
+      const leave = () => {
+        dropHold();
+        end();
+      };
+      window.addEventListener("blur", leave, { signal });
+      document.addEventListener("visibilitychange", () => document.hidden && leave(), { signal });
+      canvas.addEventListener(
+        "contextmenu",
+        (e) => {
+          /* A resting finger is about to draw, not asking for a menu. */
+          if (hold || pen?.touch) e.preventDefault();
+          else leave();
+        },
+        { signal },
+      );
+      /* Once a finger is drawing, moving it up or down draws, and does not scroll the page. */
+      canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          if (pen?.touch && e.cancelable) e.preventDefault();
+        },
+        { passive: false, signal },
+      );
+    }
+
+    /* ── Stickers: pasted on, and peeled off to stick somewhere else ──── */
+    /* Called once when a sticker comes off the card. */
+    const onPeel = () => play("peel");
+    /* Called when a sticker is pressed down onto the card. */
+    const onStick = () => play("stick");
+
+    const stickerEls = new Map<StickerId, HTMLElement>();
+    const layers = new Map<HTMLElement, { front: HTMLElement; back: HTMLElement }>();
+    root.querySelectorAll<HTMLElement>("[data-club-stickers] [data-sticker]").forEach((el) => {
+      stickerEls.set(el.dataset.sticker as StickerId, el);
+      el.hidden = true;
+      el.getAnimations().forEach((a) => a.cancel());
+      const front = el.querySelector<HTMLElement>(".sticker__front");
+      const back = el.querySelector<HTMLElement>(".sticker__back");
+      if (!front || !back) return;
+      layers.set(el, { front, back });
+      front.style.clipPath = "";
+      back.hidden = true;
+    });
+
+    /* A fold is a straight line across the sticker. On one side it is still stuck down; the
+       other side has come up and lies folded back over the line, underside showing. */
+    type Pt = [number, number];
+    const cut = (pts: Pt[], ux: number, uy: number, s: number, sign: 1 | -1): Pt[] => {
+      const out: Pt[] = [];
+      const side = (q: Pt) => (q[0] * ux + q[1] * uy - s) * sign;
+      pts.forEach((a, i) => {
+        const b = pts[(i + 1) % pts.length];
+        const da = side(a);
+        const db = side(b);
+        if (da >= 0) out.push(a);
+        if ((da > 0 && db < 0) || (da < 0 && db > 0)) {
+          const t = da / (da - db);
+          out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+      });
+      return out;
+    };
+    const shape = (pts: Pt[]) =>
+      pts.length < 3
+        ? "inset(50%)"
+        : `polygon(${pts.map((q) => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(", ")})`;
+    /* f is how much has come up, 0…1, starting from the edge that faces away from (ux, uy). */
+    const setFold = (el: HTMLElement, ux: number, uy: number, f: number) => {
+      const layer = layers.get(el);
+      if (!layer) return;
+      if (f < 0.004 || (!ux && !uy)) {
+        layer.front.style.clipPath = "";
+        layer.back.hidden = true;
+        return;
+      }
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const box: Pt[] = [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ];
+      const along = box.map((q) => q[0] * ux + q[1] * uy);
+      const lo = Math.min(...along);
+      const s = lo + (Math.max(...along) - lo) * Math.min(f, 1);
+      layer.front.style.clipPath = shape(cut(box, ux, uy, s, 1));
+      layer.back.style.clipPath = shape(cut(box, ux, uy, s, -1));
+      /* The part that has come up, mirrored in the fold line. */
+      layer.back.style.transform =
+        `matrix(${(1 - 2 * ux * ux).toFixed(4)}, ${(-2 * ux * uy).toFixed(4)}, ${(-2 * ux * uy).toFixed(4)}, ` +
+        `${(1 - 2 * uy * uy).toFixed(4)}, ${(2 * s * ux).toFixed(2)}, ${(2 * s * uy).toFixed(2)})`;
+      layer.back.hidden = false;
+    };
+    const folding = new Map<HTMLElement, number>();
+    const stopFold = (el: HTMLElement) => {
+      cancelAnimationFrame(folding.get(el) ?? 0);
+      folding.delete(el);
+    };
+    /* Runs a fold from one amount to another. Down to nothing, it is the sticker being smoothed flat. */
+    const foldTo = (el: HTMLElement, ux: number, uy: number, a: number, b: number, ms: number, delay = 0) => {
+      stopFold(el);
+      const t0 = performance.now() + delay;
+      const step = (now: number) => {
+        if (!alive) return;
+        const t = clamp((now - t0) / ms, 0, 1);
+        setFold(el, ux, uy, a + (b - a) * (1 - (1 - t) ** 3));
+        if (t < 1) folding.set(el, requestAnimationFrame(step));
+        else folding.delete(el);
+      };
+      step(performance.now());
+    };
+    const home = (id: StickerId): Placement => ({ x: SLOT_X[STICKER_IDS.indexOf(id)] ?? 0.5, y: SLOT_Y, r: TILT });
+    const placed = (id: StickerId): Placement => getClub().placements[id] ?? home(id);
+    /*
+      Where a new sticker goes on. Its own slot, unless a sticker that was moved
+      is sitting there: then a slot with nothing on it (one left empty by a
+      moved sticker first), or failing that the emptiest part of the card. That spot is kept, like one it was
+      dragged to.
+    */
+    const landing = (id: StickerId): Placement => {
+      const state = getClub();
+      const own = state.placements[id];
+      if (own) return own;
+      const slot = home(id);
+      const r = card.getBoundingClientRect();
+      const tall = r.width ? r.height / r.width : 608 / 992;
+      const others = state.found.filter((other) => other !== id).map((other) => state.placements[other] ?? home(other));
+      /* How far the nearest other sticker is, in card widths. */
+      const room = (p: { x: number; y: number }) =>
+        Math.min(1, ...others.map((o) => Math.hypot(p.x - o.x, (p.y - o.y) * tall)));
+      if (room(slot) >= LANDING_ROOM) return slot;
+      /* A slot whose own sticker has been moved away comes before one still waiting for its sticker. */
+      const waiting = (other: StickerId) => (state.found.includes(other) ? 0 : 1);
+      const slots = STICKER_IDS.filter((other) => other !== id && room(home(other)) >= LANDING_ROOM).sort(
+        (a, b) => waiting(a) - waiting(b) || Math.abs(home(a).x - slot.x) - Math.abs(home(b).x - slot.x),
+      );
+      let spot: Placement | undefined = slots[0] ? home(slots[0]) : undefined;
+      if (!spot) {
+        let best = -1;
+        for (let y = 0.26; y <= 0.75; y += 0.08) {
+          for (let x = 0.14; x <= 0.86; x += 0.06) {
+            const clear = room({ x, y });
+            if (clear > best) {
+              best = clear;
+              spot = { x, y, r: TILT };
+            }
+          }
+        }
+      }
+      if (!spot) return slot;
+      updateClub({ placements: { ...state.placements, [id]: spot } });
+      return spot;
+    };
+    const flat = (p: Placement) => `translate(-50%, -50%) rotate(${p.r}deg)`;
+    /* The ring of a slot shows whenever its sticker is not sitting on it. */
+    const ring = (id: StickerId, covered: boolean) =>
+      card.querySelector(`[data-slot="${id}"]`)?.toggleAttribute("data-filled", covered);
+    STICKER_IDS.forEach((id) => ring(id, false));
+    const rest = (el: HTMLElement, p: Placement) => {
+      el.style.left = `${p.x * 100}%`;
+      el.style.top = `${p.y * 100}%`;
+      el.style.transform = flat(p);
+      const id = el.dataset.sticker as StickerId;
+      ring(id, !el.hidden && !getClub().placements[id]);
+    };
+
+    const paste = (el: HTMLElement, p: Placement, delay: number) => {
+      el.hidden = false;
+      rest(el, p);
+      ring(el.dataset.sticker as StickerId, false);
+      later(() => rest(el, p), delay + (reduce ? 0 : 350));
+      if (reduce) {
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: "backwards" });
+        return;
+      }
+      /* Comes down at an angle, touches along one edge, and is smoothed flat from there. */
+      foldTo(el, PASTE_FOLD[0], PASTE_FOLD[1], 0.34, 0, 230, delay + 290);
+      later(onStick, delay + 460);
+      el.animate(
+        [
+          { opacity: 0, transform: `translate(-50%, -50%) translateY(-70%) rotate(${p.r - 16}deg) scale(1.4)`, easing: EASE_OUT },
+          { opacity: 1, offset: 0.25 },
+          { transform: `translate(-50%, -50%) rotate(${p.r + 3}deg) scale(1.04)`, offset: 0.55, easing: "ease-out" },
+          { transform: `${flat(p)} scale(0.93)`, offset: 0.72, easing: EASE_BOUNCE },
+          { opacity: 1, transform: `${flat(p)} scale(1)` },
+        ],
+        { duration: 640, delay, fill: "backwards" },
+      );
+    };
+
+    type Drag = {
+      id: StickerId;
+      el: HTMLElement;
+      pid: number;
+      from: Placement;
+      rect: DOMRect;
+      /* Still on the card with an edge coming up, or off it and in the hand. */
+      phase: "peel" | "held";
+      /* The pointer: where it went down and where it is. */
+      x0: number;
+      y0: number;
+      px: number;
+      py: number;
+      /* The fold: which way it travels across the sticker, in the sticker's own axes, and how far it has got. */
+      ux: number;
+      uy: number;
+      f: number;
+      cos: number;
+      sin: number;
+      w: number;
+      h: number;
+      /* When it came off, and where it is drawn while it catches up with the hand. */
+      offAt: number;
+      sx: number;
+      sy: number;
+      /* Pointer offset from the sticker's centre, and where on it the grab is (−1…1). */
+      ox: number;
+      oy: number;
+      gx: number;
+      gy: number;
+      x: number;
+      y: number;
+      vx: number;
+      lastX: number;
+      lastT: number;
+      lift: number;
+      swing: number;
+      swingV: number;
+    };
+    let drag: Drag | null = null;
+    let dragRaf = 0;
+    let top = 1;
+
+    /* Peeled far enough: it comes off, and is held by wherever the hand has got to. */
+    const detach = (d: Drag, now: number) => {
+      d.phase = "held";
+      d.offAt = now;
+      const cx = d.rect.left + d.from.x * d.rect.width;
+      const cy = d.rect.top + d.from.y * d.rect.height;
+      d.ox = clamp(d.px - cx, -d.w * 0.4, d.w * 0.4);
+      d.oy = clamp(d.py - cy, -d.h * 0.4, d.h * 0.4);
+      d.gx = d.ox / (d.w / 2);
+      d.gy = d.oy / (d.h / 2);
+      d.x = (d.px - d.ox - d.rect.left) / d.rect.width;
+      d.y = (d.py - d.oy - d.rect.top) / d.rect.height;
+      d.el.setAttribute("data-lifted", "");
+      onPeel();
+    };
+
+    const drawDrag = (now: number) => {
+      if (!drag) return;
+      const d = drag;
+      const dt = Math.min(0.032, (now - d.lastT) / 1000 || 0.016);
+      d.lastT = now;
+      dragRaf = requestAnimationFrame(drawDrag);
+
+      if (d.phase === "peel") {
+        /* How far the hand has pulled, turned into the sticker's own axes. */
+        const dx = d.px - d.x0;
+        const dy = d.py - d.y0;
+        const lx = dx * d.cos + dy * d.sin;
+        const ly = dy * d.cos - dx * d.sin;
+        const dist = Math.hypot(lx, ly);
+        if (reduce) {
+          if (dist > 4) detach(d, now);
+          return;
+        }
+        if (dist > 2) {
+          /* The fold runs across the pull, and turns with it without twitching. */
+          const k = d.ux || d.uy ? Math.min(1, dt * 24) : 1;
+          const ux = d.ux + (lx / dist - d.ux) * k;
+          const uy = d.uy + (ly / dist - d.uy) * k;
+          const len = Math.hypot(ux, uy) || 1;
+          d.ux = ux / len;
+          d.uy = uy / len;
+        }
+        const across = Math.abs(d.ux) * d.w + Math.abs(d.uy) * d.h || 1;
+        /* The glue gives slowly, then all at once: the first of the pull barely lifts the edge. */
+        const pulled = dist - PEEL_GRIP * (1 - Math.exp(-dist / PEEL_GRIP));
+        const want = dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
+        d.f = Math.min(want, d.f + PEEL_SPEED * dt);
+        setFold(d.el, d.ux, d.uy, d.f);
+        if (d.f >= PEEL_OFF) detach(d, now);
+        return;
+      }
+
+      /* Carried past the card's edge the pointer is over the page: its dot goes back to the accent. */
+      const past = d.px < d.rect.left || d.px > d.rect.right || d.py < d.rect.top || d.py > d.rect.bottom;
+      if (past !== d.el.hasAttribute("data-cursor-on")) {
+        if (past) d.el.setAttribute("data-cursor-on", "page");
+        else d.el.removeAttribute("data-cursor-on");
+      }
+
+      d.lift += (1 - d.lift) * Math.min(1, dt * 18);
+      /* Off the card, most of the fold falls flat; a little stays curled. */
+      if (!reduce && Math.abs(d.f - PEEL_CURL) > 0.002) {
+        d.f += (PEEL_CURL - d.f) * Math.min(1, dt * 16);
+        setFold(d.el, d.ux, d.uy, d.f);
+      }
+      /* It jumps into the hand, then moves exactly with it. */
+      const caught = reduce ? 1 : clamp((now - d.offAt) / 140, 0, 1);
+      const ease = 1 - (1 - caught) ** 3;
+      d.sx = d.from.x + (d.x - d.from.x) * ease;
+      d.sy = d.from.y + (d.y - d.from.y) * ease;
+      /* Held by one point, it trails behind the hand and swings back. */
+      const target = clamp(d.vx * 0.045, -22, 22);
+      d.swingV += ((target - d.swing) * 220 - d.swingV * 16) * dt;
+      d.swing += d.swingV * dt;
+      d.vx *= Math.max(0, 1 - dt * 8);
+      const tx = (d.sx - d.from.x) * d.rect.width;
+      const ty = (d.sy - d.from.y) * d.rect.height;
+      d.el.style.transform =
+        `translate(-50%, -50%) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) perspective(480px) ` +
+        `rotateX(${(d.gy * 16 * d.lift).toFixed(2)}deg) rotateY(${(-d.gx * 16 * d.lift).toFixed(2)}deg) ` +
+        `rotate(${(d.from.r + d.swing).toFixed(2)}deg) scale(${(1 + 0.14 * d.lift).toFixed(3)})`;
+    };
+
+    const drop = (e: PointerEvent, back = false) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const d = drag;
+      drag = null;
+      cancelAnimationFrame(dragRaf);
+      d.el.removeAttribute("data-lifted");
+      d.el.removeAttribute("data-cursor-on");
+      if (d.phase === "peel") {
+        /* Let go before it came off: the edge rolls back down where it was. */
+        rest(d.el, d.from);
+        if (d.f > 0) foldTo(d.el, d.ux, d.uy, d.f, 0, 180 + 220 * d.f);
+        return;
+      }
+      const from = d.el.style.transform;
+      /* Pressed down, the curl is smoothed out last. */
+      if (!reduce) foldTo(d.el, d.ux, d.uy, d.f, 0, 240, 80);
+      /* It only sticks to the card: let go anywhere else, it goes back to where it was. */
+      const inside = !back && d.x > 0.06 && d.x < 0.94 && d.y > 0.12 && d.y < 0.88;
+      if (inside) {
+        /* Close to its own slot it goes back in; anywhere else it never lands quite straight. */
+        const slot = home(d.id);
+        const near = Math.hypot((d.x - slot.x) * d.rect.width, (d.y - slot.y) * d.rect.height) < d.rect.width * 0.05;
+        const p: Placement = near
+          ? slot
+          : { x: d.x, y: d.y, r: clamp(d.from.r + d.swing * 0.5 + (Math.random() - 0.5) * 6, -24, 24) };
+        const placements = { ...getClub().placements };
+        if (near) delete placements[d.id];
+        else placements[d.id] = p;
+        updateClub({ placements });
+        rest(d.el, p);
+        if (reduce) return onStick();
+        later(onStick, 140);
+        /* `from` is relative to the old spot: shift it so the press starts where the sticker is. */
+        const start = from.replace(
+          /translate3d\([^)]*\)/,
+          `translate3d(${((d.sx - p.x) * d.rect.width).toFixed(1)}px, ${((d.sy - p.y) * d.rect.height).toFixed(1)}px, 0)`,
+        );
+        d.el.animate(
+          [
+            { transform: start, easing: EASE_OUT },
+            { transform: `${flat(p)} scale(0.93)`, offset: 0.4, easing: EASE_BOUNCE },
+            { transform: `${flat(p)} scale(1)` },
+          ],
+          { duration: 360 },
+        );
+      } else {
+        rest(d.el, d.from);
+        if (reduce) return onStick();
+        later(onStick, 280);
+        d.el.animate([{ transform: from }, { transform: flat(d.from) }], { duration: 320, easing: EASE_OUT });
+      }
+    };
+
+    stickerEls.forEach((el, id) => {
+      el.setAttribute("data-cursor", "grow");
+      el.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (drag || e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          el.getAnimations().forEach((a) => a.finish());
+          stopFold(el);
+          setFold(el, 0, 0, 0);
+          const rect = face.getBoundingClientRect();
+          const from = placed(id);
+          const turn = (from.r * Math.PI) / 180;
+          drag = {
+            id,
+            el,
+            pid: e.pointerId,
+            from,
+            rect,
+            phase: "peel",
+            x0: e.clientX,
+            y0: e.clientY,
+            px: e.clientX,
+            py: e.clientY,
+            ux: 0,
+            uy: 0,
+            f: 0,
+            cos: Math.cos(turn),
+            sin: Math.sin(turn),
+            w: el.offsetWidth,
+            h: el.offsetHeight,
+            offAt: 0,
+            sx: from.x,
+            sy: from.y,
+            ox: 0,
+            oy: 0,
+            gx: 0,
+            gy: 0,
+            x: from.x,
+            y: from.y,
+            vx: 0,
+            lastX: e.clientX,
+            lastT: performance.now(),
+            lift: 0,
+            swing: 0,
+            swingV: 0,
+          };
+          /* The one being held goes on top of the others. */
+          el.style.zIndex = String(++top);
+          /* Captured, the pointer is this sticker's wherever it goes; the drag does not depend
+             on it, though (see carry, below). */
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch {
+            /* The pointer is already gone. */
+          }
+          /* The card under a slot's sticker is its ring: it shows as the sticker comes up. */
+          ring(id, false);
+          dragRaf = requestAnimationFrame(drawDrag);
+        },
+        { signal },
+      );
+    });
+    /* The rest of a drag is heard on the window, not on the sticker: a pointer that has left the
+       sticker, the card or the capture is still the one carrying it. */
+    const carry = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const d = drag;
+      d.px = e.clientX;
+      d.py = e.clientY;
+      /* A hand that has left the card has pulled far enough, however little of the sticker the
+         pull has crossed: it is off at once, and in the hand. */
+      if (
+        d.phase === "peel" &&
+        (d.px < d.rect.left || d.px > d.rect.right || d.py < d.rect.top || d.py > d.rect.bottom)
+      )
+        detach(d, performance.now());
+      if (d.phase === "held") {
+        /* It can be carried anywhere around the card, but not down into the footer: its lower
+           edge stops short of it, still in the hand, however much further the hand goes. */
+        const floor = Math.min(
+          document.querySelector(".site-footer")?.getBoundingClientRect().top ?? Infinity,
+          root.getBoundingClientRect().bottom - FADE,
+        );
+        d.x = (e.clientX - d.ox - d.rect.left) / d.rect.width;
+        d.y = (Math.min(e.clientY - d.oy, floor - d.h * 0.5) - d.rect.top) / d.rect.height;
+        d.vx = d.vx * 0.6 + (e.clientX - d.lastX) * 24;
+      }
+      d.lastX = e.clientX;
+    };
+    window.addEventListener("pointermove", carry, { signal });
+    window.addEventListener("pointerup", (e) => drop(e), { signal });
+    window.addEventListener("pointercancel", (e) => drop(e, true), { signal });
+    /* The window gone to the back mid-drag: the release will never be heard. */
+    window.addEventListener(
+      "blur",
+      () => drag && drop(new PointerEvent("pointercancel", { pointerId: drag.pid }), true),
+      { signal },
+    );
+
+    /* ── The row of cards: one flat in the middle, the rest fanned out on both sides,
+          or adrift when there is no card yet ─────────────────────────────── */
+    /* The visitor's own card is the first in the row, with the earlier ones on from it. The row
+       has no end: the last card is next to the first. */
+    const items = mode === "empty" ? past : [main, ...past];
+    const M = items.length;
+    const FAR_BLUR = parseFloat(getComputedStyle(stage).getPropertyValue("--club-far-blur")) || 0;
+    const FAR_DIM = parseFloat(getComputedStyle(stage).getPropertyValue("--club-far-dim")) || 0;
+    const HAZE_STEPS = 6;
+    let p = 0; // which card is in the middle; in between two while the row moves
+    let pv = 0;
+    let target = 0;
+    let spread = mode === "empty" || reduce ? 1 : 0;
+    let sv = 0;
+    let spreadTo = 1;
+    let fanOpen = reduce || mode === "empty";
+    /* The visitor's card coming up from below: 0 to 1. */
+    let rise = reduce ? 1 : 0;
+    let riseAt = 0;
+    let ownLive = false;
+    /* The section is in view: its idle drift only runs while it is. */
+    let onScreen = true;
+    let k = 1;
+    let pull: {
+      id: number;
+      x0: number;
+      p0: number;
+      lastX: number;
+      lastT: number;
+      v: number;
+      moved: boolean;
+      item: number;
+    } | null = null;
+    let last = performance.now();
+    let x1 = 456; // how far the card next to the middle one sits from the centre
+    let step = 300; // how far a drag goes to bring the next card in
+    let edge = 640; // from the middle of the row to where the section ends
+    let cardW = 496;
+    const measure = () => {
+      const w = stage.clientWidth;
+      k = Math.min(1, w / 1280);
+      /* On a narrow screen the nearest card tucks against the middle one and peeks in from the edge. */
+      const mainW = main.offsetWidth || past[0]?.offsetWidth || 0;
+      edge = root.clientWidth / 2;
+      cardW = mainW || cardW;
+      const half = (mainW * 0.7 * FAN_COS) / 2;
+      x1 = Math.max(456 * k, Math.min(mainW / 2 + 8 + half, w / 2 - 24 + half));
+      step = clamp(x1, 200, 300);
+    };
+    measure();
+    /* How many places a card is from a point in the row, the short way round. */
+    const away = (i: number, from: number) => ((((i - from + M / 2) % M) + M) % M) - M / 2;
+
+    /* What was last written to each card. Nothing is taken as known at first: the page can be
+       set up again over cards that still wear the look of a moment ago (a sticker found with
+       the row turned leaves the visitor's own card hazed, off to the side). */
+    const shown = new WeakMap<HTMLElement, { opacity: string; haze: number; z: number; grow: boolean | null }>();
+    const show = (el: HTMLElement, opacity: number, z: number, transform: string, out = 0, grow = false) => {
+      el.style.transform = transform;
+      let was = shown.get(el);
+      if (!was) shown.set(el, (was = { opacity: "", haze: -1, z: NaN, grow: null }));
+      if (was.z !== z) el.style.zIndex = String((was.z = z));
+      const o = opacity.toFixed(2);
+      if (was.opacity !== o) {
+        el.style.opacity = was.opacity = o;
+        el.style.visibility = opacity > 0 ? "visible" : "hidden";
+      }
+      /* Haze, not see-through: the cards overlap, and one must not show through another.
+         It changes in a few steps, so a moving card is not filtered afresh on every frame. */
+      const haze = Math.round(out * HAZE_STEPS);
+      if (was.haze !== haze) {
+        was.haze = haze;
+        const h = haze / HAZE_STEPS;
+        el.style.filter = haze ? `blur(${(FAR_BLUR * h).toFixed(2)}px) contrast(${(1 - FAR_DIM * h).toFixed(3)})` : "";
+      }
+      /* A card off to the side can be clicked to bring it to the middle. */
+      if (was.grow !== grow) {
+        was.grow = grow;
+        if (grow) el.setAttribute("data-cursor", "grow");
+        else el.removeAttribute("data-cursor");
+      }
+    };
+
+    /* Party mode: each card is foil, and its sheen slides as the card turns through the row
+       (or, on the one in the middle, as the pointer crosses it). Set in steps, not every frame. */
+    const foil = new WeakMap<HTMLElement, number>();
+    let tilt = 0;
+    const setFoil = (el: HTMLElement, at: number) => {
+      const step = Math.round(at * 20);
+      if (foil.get(el) === step) return;
+      foil.set(el, step);
+      el.style.setProperty("--card-foil", (step / 20).toFixed(2));
+    };
+    main.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!document.documentElement.hasAttribute("data-party") || e.pointerType === "touch") return;
+        const r = main.getBoundingClientRect();
+        tilt = clamp((e.clientX - r.left) / r.width, 0, 1) - 0.5;
+        setFoil(main, away(0, p) * 0.5 + tilt);
+      },
+      { signal, passive: true },
+    );
+
+    const layout = () => {
+      const party = document.documentElement.hasAttribute("data-party");
+      /* With no card yet the row is not shown at all. */
+      if (mode === "empty") return;
+      items.forEach((el, i) => {
+        const u = away(i, p);
+        const a = Math.abs(u);
+        const side = u < 0 ? -1 : 1;
+        const own = el === main;
+        if (party) setFoil(el, u * 0.5 + (own ? tilt : 0));
+        /* At first every card is behind the middle one: each leaves a beat after the one before
+           it, and all of them get the whole way out (the fifth is not left lying on the fourth). */
+        const open = clamp(spread * 1.6 - Math.max(0, a - 1) * 0.4 * (1 - spread), 0, 1);
+        const e = a * open;
+        const turn = Math.min(e, 1);
+        const x = side * (e < 1 ? x1 * e : x1 + (75 * (e - 1) + 15 * (e - 1) ** 2) * k);
+        const y = (e < 1 ? 7 * e : 7 + 10 * (e - 1) + 10 * (e - 1) ** 2) * k * FAN_DROP;
+        /* Full size and flat in the middle; smaller and turned away beside it. */
+        const scale = e < 1 ? 1 - 0.3 * e : 0.7 + 0.13 * Math.max(0, e - 2);
+        const out = Math.min(e, 3) / 3;
+        let opacity = clamp((5 - e) / 0.6, 0, 1);
+        if (a > 0.5) opacity *= clamp((open - 0.25) / 0.2, 0, 1);
+        /* The fan runs out to the side, and ends on a card: only the thin sliver of one more,
+           laid over the last, is left out. */
+        if (e > 1) {
+          const wide = cardW * scale * FAN_COS;
+          const inView = (edge - (Math.abs(x) - wide / 2)) / wide;
+          opacity *= 1 - clamp(e - 1, 0, 1) * (1 - clamp((inView - 0.26) / 0.06, 0, 1));
+        }
+        let place = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) `;
+        if (own) {
+          opacity *= clamp(rise * 3, 0, 1);
+          if (rise < 1) place += `translateY(${((1 - rise) * 60).toFixed(2)}%) rotate(${((1 - rise) * 4).toFixed(2)}deg) `;
+        } else place = `translate(-50%, -50%) ${place}`;
+        const flatOwn = own && e < 0.0005 && rise >= 1;
+        show(
+          el,
+          opacity,
+          /* The middle card is in front; further out, each overlaps the one before it. */
+          e < 0.5 ? 200 : 10 + Math.round(e * 10),
+          flatOwn
+            ? "none"
+            : `${place}rotateX(${(-FAN_TIP * turn).toFixed(2)}deg) rotateY(${(FAN_TURN * side * turn).toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+          out,
+          a >= 0.5,
+        );
+      });
+    };
+
+    /* Drawing, the name and the stickers are only there while the visitor's card is flat in the middle. */
+    const setLive = (live: boolean) => {
+      if (live === ownLive) return;
+      ownLive = live;
+      main.toggleAttribute("data-centred", live);
+      if (!live && nameEl.isContentEditable) nameEl.blur();
+    };
+    /* The pet can stand on the card in the middle, once it has come to rest there. A card on
+       the move is no perch: he drops off it instead of riding it through the air. */
+    let perch: HTMLElement | null = null;
+    const setPerch = (el: HTMLElement | null) => {
+      if (el === perch) return;
+      perch?.removeAttribute("data-pet-ledge");
+      perch = el;
+      el?.setAttribute("data-pet-ledge", "");
+      document.dispatchEvent(new CustomEvent("pet:layout"));
+    };
+    /* While the row is headed for someone else's card, the line under it leads back to the visitor's. */
+    let astray = false;
+    const setAstray = (on: boolean) => {
+      if (on === astray) return;
+      astray = on;
+      backBtn?.toggleAttribute("data-shown", on);
+    };
+    backBtn?.addEventListener(
+      "click",
+      () => {
+        target = Math.round(target);
+        target += Math.round(away(0, target));
+        nudge();
+      },
+      { signal },
+    );
+
+    const tick = (now: number) => {
+      raf = 0;
+      if (!alive) return;
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      if (rise < 1) {
+        riseAt ||= now;
+        const t = clamp((now - riseAt) / 700, 0, 1);
+        rise = 1 - (1 - t) ** 4;
+      }
+      if (!pull?.moved) {
+        if (reduce) {
+          p = target;
+          pv = 0;
+        } else {
+          /* Follows without overshooting, so a scroll is never fought by a wobble. */
+          pv += ((target - p) * 180 - pv * 27) * dt;
+          p += pv * dt;
+        }
+      }
+      if (fanOpen) {
+        sv += ((spreadTo - spread) * 60 - sv * 13) * dt;
+        spread += sv * dt;
+      }
+      const still = !pull?.moved && !sliding && Math.abs(target - p) < 0.001 && Math.abs(pv) < 0.001;
+      if (still) {
+        /* The row is a ring: keep the count near the visitor's own card. */
+        const lap = Math.round(target / M) * M;
+        target -= lap;
+        p = target;
+        pv = 0;
+      }
+      layout();
+      follow();
+      if (mode !== "empty") setPerch(still && rise >= 1 ? (items[(((Math.round(target) % M) + M) % M)] ?? null) : null);
+      /* Only once their card is clearly no longer the middle one, and until it clearly is again. */
+      if (mode !== "empty") {
+        const off = Math.abs(away(0, p));
+        if (off >= 0.6) setAstray(true);
+        else if (off < 0.4) setAstray(false);
+      }
+      /* As good as there counts: no waiting for the last hair of the glide. */
+      if (mode !== "empty")
+        setLive(
+          !pull?.moved && rise >= 1 && Math.abs(away(0, target)) < 0.001 && Math.abs(away(0, p)) < 0.01 && Math.abs(pv) < 0.2,
+        );
+      const settled = still && rise >= 1 && Math.abs(spreadTo - spread) < 0.001 && Math.abs(sv) < 0.001;
+      if (!settled && mode !== "empty") wake();
+    };
+    /* The dial under the row. It has no ends: its ticks go by for as long as it is dragged. */
+    const dial = root.querySelector<HTMLElement>("[data-club-dial]");
+    const dialTicks = dial?.querySelector<HTMLElement>("[data-dial-ticks]") ?? null;
+    const dialOwn = dial?.querySelector<HTMLElement>("[data-dial-own]") ?? null;
+    let dialStep = 24; // px of dial to a card
+    let dialHalf = 120;
+    let sliding = false;
+    let dialAt = NaN;
+    let dialCard = -1;
+    let dialShown = false;
+    /** Keeps the ticks where the row is, whatever moved it. */
+    const follow = () => {
+      if (!dial || !dialTicks || !dialOwn || mode === "empty") return;
+      if (rise >= 1 !== dialShown) dial.toggleAttribute("data-shown", (dialShown = rise >= 1));
+      if (Math.abs(p - dialAt) < 0.0005) return;
+      dialAt = p;
+      const part = p - Math.floor(p);
+      dialTicks.style.transform = `translate3d(${(-part * dialStep).toFixed(2)}px,0,0)`;
+      const own = away(0, p) * dialStep;
+      dialOwn.style.transform = `translate3d(${own.toFixed(2)}px,0,0)`;
+      dialOwn.style.opacity = Math.abs(own) > dialHalf ? "0" : "1";
+      const card = ((Math.round(p) % M) + M) % M;
+      if (card !== dialCard) {
+        dialCard = card;
+        dial.setAttribute("aria-valuenow", String(card + 1));
+        dial.setAttribute("aria-valuetext", card === 0 ? "Your card" : `Card ${card + 1} of ${M}`);
+      }
+    };
+    const wake = () => {
+      if (!raf && alive && !document.hidden) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const nudge = () => {
+      last = performance.now();
+      wake();
+    };
+
+    if (mode !== "empty") {
+      stage.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (pull || drag || e.button !== 0 || (e.target as Element).closest("button, [data-club-dial]")) return;
+          const hit = (e.target as Element).closest<HTMLElement>("[data-club-main], [data-past]");
+          /* Flat in the middle, the visitor's card is for drawing on, not for pulling the row along. */
+          if (hit === main && ownLive && !(e.target === canvas && restsToDraw(e))) return;
+          e.preventDefault();
+          stage.focus({ preventScroll: true });
+          pull = {
+            id: e.pointerId,
+            x0: e.clientX,
+            p0: p,
+            lastX: e.clientX,
+            lastT: performance.now(),
+            v: 0,
+            moved: false,
+            item: hit ? items.indexOf(hit) : -1,
+          };
+        },
+        { signal },
+      );
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!pull || e.pointerId !== pull.id) return;
+          const dx = e.clientX - pull.x0;
+          if (!pull.moved && Math.abs(dx) < 6) return;
+          if (!pull.moved) {
+            pull.moved = true;
+            /* Taken over mid-glide, the row is held from where it has got to. */
+            pull.p0 = p;
+            pull.x0 = e.clientX;
+            stage.setPointerCapture(e.pointerId);
+          }
+          const now = performance.now();
+          p = pull.p0 - (e.clientX - pull.x0) / step;
+          pull.v = pull.v * 0.4 + (-(e.clientX - pull.lastX) / step / Math.max(1, now - pull.lastT)) * 600;
+          pull.lastX = e.clientX;
+          pull.lastT = now;
+          pv = 0;
+          nudge();
+        },
+        { signal },
+      );
+      const release = (e: PointerEvent) => {
+        if (!pull || e.pointerId !== pull.id) return;
+        const { moved, item } = pull;
+        /* Held still before letting go, it is not a flick. */
+        const v = performance.now() - pull.lastT > 80 ? 0 : pull.v;
+        pull = null;
+        if (!moved) {
+          /* A click on a card off to the side brings it to the middle. */
+          if (e.type === "pointerup" && item >= 0) {
+            target = Math.round(target);
+            target += Math.round(away(item, target));
+            nudge();
+          }
+          return;
+        }
+        /* A flick carries on for a card or two before settling. */
+        target = Math.round(p + clamp(v * 0.18, -3, 3));
+        pv = v;
+        nudge();
+      };
+      window.addEventListener("pointerup", release, { signal });
+      window.addEventListener("pointercancel", release, { signal });
+
+      /* Scrolling over this part of the page, either way, turns the row and never the page. The
+         row goes a whole card at a time and glides there, so it is never left between two cards
+         to be pulled back once the scroll has died away. */
+      const QUIET = 160; // a gap this long ends one scroll
+      const FIRST = 30; // how much scroll sends the first card on its way
+      const NEXT = 240; // and each card after it
+      let wheelAt = -Infinity;
+      let pageAt = -Infinity;
+      let wheelDir = 0;
+      let wheelSum = 0;
+      let wheelPeak = 0;
+      let wheelSteps = 0;
+      root.addEventListener(
+        "wheel",
+        (e) => {
+          if (e.ctrlKey) return;
+          const now = performance.now();
+          /* A scroll of the page that drifts over the cards is still the page's. */
+          if (now - pageAt < QUIET) {
+            pageAt = now;
+            return;
+          }
+          e.preventDefault();
+          let d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (e.deltaMode === 1) d *= 32;
+          else if (e.deltaMode === 2) d *= stage.clientWidth;
+          if (!d || drag || inking || pull?.moved) return;
+          const dir = d > 0 ? 1 : -1;
+          const size = Math.abs(d);
+          if (now - wheelAt > QUIET || dir !== wheelDir) {
+            wheelDir = dir;
+            wheelSum = wheelPeak = wheelSteps = 0;
+          }
+          wheelAt = now;
+          wheelPeak = Math.max(wheelPeak, size);
+          /* The long tail of a flick that has already turned the row turns it no further. */
+          if (wheelSteps && size < wheelPeak * 0.2) return;
+          wheelSum += size;
+          let steps = 0;
+          for (let need = wheelSteps ? NEXT : FIRST; wheelSum >= need; need = NEXT) {
+            wheelSum = steps || wheelSteps ? wheelSum - need : 0;
+            steps += 1;
+          }
+          if (!steps) return;
+          wheelSteps += steps;
+          /* However hard the flick, never more than a few cards ahead of what is on screen. */
+          target = Math.round(clamp(Math.round(target) + dir * steps, p - 3, p + 3));
+          nudge();
+        },
+        { passive: false, signal },
+      );
+      window.addEventListener(
+        "wheel",
+        (e) => {
+          if (!root.contains(e.target as Node)) pageAt = performance.now();
+        },
+        { passive: true, capture: true, signal },
+      );
+      if (dial) {
+        dial.hidden = false;
+        dial.setAttribute("aria-valuemin", "1");
+        dial.setAttribute("aria-valuemax", String(M));
+        dialStep = parseFloat(getComputedStyle(dial).getPropertyValue("--dial-step")) || dialStep;
+        dialHalf = dial.offsetWidth / 2 || dialHalf;
+        let held: { id: number; x0: number; p0: number; lastX: number; lastT: number; v: number } | null = null;
+        dial.addEventListener(
+          "pointerdown",
+          (e) => {
+            if (held || e.button !== 0) return;
+            e.preventDefault();
+            dial.focus({ preventScroll: true });
+            try {
+              dial.setPointerCapture(e.pointerId);
+            } catch {
+              /* The pointer is already gone. */
+            }
+            held = { id: e.pointerId, x0: e.clientX, p0: p, lastX: e.clientX, lastT: performance.now(), v: 0 };
+            /* Caught mid-glide, the row is held where it has got to. */
+            sliding = true;
+            target = p;
+            pv = 0;
+            nudge();
+          },
+          { signal },
+        );
+        dial.addEventListener(
+          "pointermove",
+          (e) => {
+            if (!held || e.pointerId !== held.id) return;
+            const now = performance.now();
+            /* The ticks stay under the finger: drag them left and the row goes on to the right. */
+            p = held.p0 - (e.clientX - held.x0) / dialStep;
+            target = p;
+            pv = 0;
+            held.v = held.v * 0.4 + (-(e.clientX - held.lastX) / dialStep / Math.max(1, now - held.lastT)) * 600;
+            held.lastX = e.clientX;
+            held.lastT = now;
+            nudge();
+          },
+          { signal },
+        );
+        /* Let go, it settles on a card; a flick carries a little further first. */
+        const letGo = (e: PointerEvent) => {
+          if (!held || e.pointerId !== held.id) return;
+          const v = performance.now() - held.lastT > 80 ? 0 : held.v;
+          held = null;
+          sliding = false;
+          target = Math.round(p + clamp(v * 0.12, -2, 2));
+          pv = v;
+          nudge();
+        };
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const)
+          dial.addEventListener(type, letGo, { signal });
+        /* By keyboard it goes a card at a time. */
+        dial.addEventListener(
+          "keydown",
+          (e) => {
+            const by = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : 0;
+            if (!by) return;
+            e.preventDefault();
+            target = Math.round(target) + by;
+            nudge();
+          },
+          { signal },
+        );
+      }
+      stage.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.target !== stage) return;
+          if (e.key === "ArrowLeft") target = Math.round(target) - 1;
+          else if (e.key === "ArrowRight") target = Math.round(target) + 1;
+          else return;
+          e.preventDefault();
+          nudge();
+        },
+        { signal },
+      );
+    }
+    window.addEventListener(
+      "resize",
+      () => {
+        measure();
+        nudge();
+      },
+      { signal },
+    );
+    document.addEventListener("visibilitychange", () => !document.hidden && nudge(), { signal });
+    if ("IntersectionObserver" in window) {
+      const seen = new IntersectionObserver(([entry]) => {
+        onScreen = !!entry?.isIntersecting;
+        if (onScreen) nudge();
+      });
+      seen.observe(root);
+      signal.addEventListener("abort", () => seen.disconnect());
+    }
+
+    /* ── Confetti: square bits in the four accents ────────────────────── */
+    const confetti = (amount: number) => {
+      const cv = confettiCanvas;
+      const c = cv?.getContext("2d");
+      if (!cv || !c || reduce) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = innerWidth;
+      const H = innerHeight;
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const colours = ["--color-pink", "--color-teal", "--color-green", "--color-orange", "--color-ink"].map(token);
+      type Bit = { x: number; y: number; vx: number; vy: number; s: number; r: number; vr: number; f: number; vf: number; c: string; t0: number };
+      const bits: Bit[] = [];
+      const burst = (fromLeft: boolean, n: number, t0: number) => {
+        for (let i = 0; i < n; i++) {
+          const angle = ((fromLeft ? -62 : -118) + (Math.random() - 0.5) * 44) * (Math.PI / 180);
+          const speed = (0.55 + Math.random() * 0.75) * Math.min(1900, 1100 + H);
+          bits.push({
+            x: fromLeft ? -8 : W + 8,
+            y: H * 0.92,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            s: 6 + Math.round(Math.random() * 2) * 4,
+            r: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 8,
+            f: Math.random() * Math.PI,
+            vf: 6 + Math.random() * 8,
+            c: colours[i % colours.length]!,
+            t0,
+          });
+        }
+      };
+      burst(true, amount, 0);
+      burst(false, amount, 0.08);
+      if (amount > 60) {
+        burst(true, amount * 0.6, 0.7);
+        burst(false, amount * 0.6, 0.78);
+      }
+      const start = performance.now();
+      let prev = start;
+      const LIFE = 5.2;
+      const frame = (now: number) => {
+        if (!alive) return;
+        const t = (now - start) / 1000;
+        const dt = Math.min(0.032, (now - prev) / 1000);
+        prev = now;
+        c.clearRect(0, 0, W, H);
+        c.globalAlpha = clamp((LIFE - t) / 0.6, 0, 1);
+        for (const b of bits) {
+          if (t < b.t0) continue;
+          b.vy += 1500 * dt;
+          const dragF = Math.max(0, 1 - 1.6 * dt);
+          b.vx *= dragF;
+          b.vy *= b.vy > 0 ? Math.max(0, 1 - 2.6 * dt) : dragF;
+          b.x += b.vx * dt + Math.sin(b.f) * 40 * dt;
+          b.y += b.vy * dt;
+          b.r += b.vr * dt;
+          b.f += b.vf * dt;
+          if (b.y > H + 20) continue;
+          c.save();
+          c.translate(b.x, b.y);
+          c.rotate(b.r);
+          c.scale(1, Math.cos(b.f));
+          c.fillStyle = b.c;
+          c.fillRect(-b.s / 2, -b.s / 2, b.s, b.s);
+          c.restore();
+        }
+        if (t < LIFE) requestAnimationFrame(frame);
+        else c.clearRect(0, 0, W, H);
+      };
+      requestAnimationFrame(frame);
+    };
+
+    /* ── A sticker brought in by the pet ──────────────────────────────── */
+    /* He walks in from the left with it over his head, stops under its place on the card and
+       throws it up; it comes down onto the card the way any new sticker does. */
+    let delivering = false;
+    let carryRaf = 0;
+    let flying: HTMLImageElement | null = null;
+    const deliver = (id: StickerId, done: () => void) => {
+      const el = stickerEls.get(id);
+      const art = STICKERS.find((st) => st.id === id)?.art;
+      const pet = petNow();
+      if (!el || !art || !pet) {
+        if (el) paste(el, landing(id), 0);
+        later(done, 640);
+        return;
+      }
+      delivering = true;
+      pet.setMode("carry");
+      pet.carry(art);
+      const petW = pet.rect().width || 32;
+      const pl = landing(id);
+      /* Where it goes, on screen, and how big it is there. */
+      const slot = () => {
+        const r = card.getBoundingClientRect();
+        return { x: r.left + pl.x * r.width, y: r.top + pl.y * r.height, w: r.width * 0.1592, h: r.width * 0.1823 };
+      };
+      let px = -petW * 2;
+      let last = 0;
+      let spoke = false;
+      pet.stand(px, groundY(), 0);
+
+      const toss = () => {
+        if (!alive) return;
+        const from = pet.carry(null);
+        pet.face("happy");
+        const to = slot();
+        const land = () => {
+          if (!alive) return;
+          paste(el, pl, 0);
+          const img = flying;
+          flying = null;
+          img?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }).finished.then(
+            () => img.remove(),
+            () => img.remove(),
+          );
+          later(() => {
+            delivering = false;
+            pet.setMode("roam");
+            done();
+          }, 700);
+        };
+        if (!from) return land();
+        /* It leaves his hands as it was held and arrives as a pasted sticker starts: above its
+           place, turned back a little, larger than life. */
+        const img = document.createElement("img");
+        img.src = art;
+        img.alt = "";
+        Object.assign(img.style, {
+          position: "fixed",
+          left: "0",
+          top: "0",
+          width: `${to.w}px`,
+          height: `${to.h}px`,
+          zIndex: "calc(var(--z-pet) + 1)",
+          pointerEvents: "none",
+          willChange: "transform",
+        });
+        const pose = (cx: number, cy: number, turn: number, scale: number) =>
+          `translate(${(cx - to.w / 2).toFixed(1)}px, ${(cy - to.h / 2).toFixed(1)}px) rotate(${turn}deg) scale(${scale.toFixed(3)})`;
+        const fx = from.left + from.width / 2;
+        const fy = from.top + from.height / 2;
+        const held = from.width / to.w;
+        const endY = to.y - to.h * 0.7;
+        document.body.append(img);
+        flying = img;
+        img
+          .animate(
+            [
+              { transform: pose(fx, fy, TILT, held), easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+              {
+                transform: pose((fx + to.x) / 2, Math.min(fy, endY) - 40, pl.r - 8, (held + 1.4) / 2),
+                easing: "cubic-bezier(0.5, 0, 0.8, 0.5)",
+              },
+              { transform: pose(to.x, endY, pl.r - 16, 1.4) },
+            ],
+            { duration: 520, fill: "forwards" },
+          )
+          .finished.then(land, () => undefined);
+      };
+
+      const walk = (now: number) => {
+        carryRaf = 0;
+        if (!alive) return;
+        const dt = Math.min(0.034, (now - (last || now)) / 1000);
+        last = now;
+        const target = clamp(slot().x, petW, window.innerWidth - petW);
+        px = Math.min(target, px + clamp(window.innerWidth * 0.3, 200, 340) * dt);
+        const there = px >= target - 0.5;
+        pet.stand(px, groundY(), there ? 0 : 1);
+        if (!spoke && px > petW) {
+          spoke = true;
+          pet.say(petLine("club-carry"), 2600);
+        }
+        if (there) later(toss, 280);
+        else carryRaf = requestAnimationFrame(walk);
+      };
+      carryRaf = requestAnimationFrame(walk);
+    };
+
+    /* ── Bring it all on ──────────────────────────────────────────────── */
+    const landed = reduce ? 0 : 520;
+    /* New stickers that are pasted on as the card arrives: all but one in the pet's hands. */
+    const pasting = fresh.filter((id) => id !== carried);
+    state.found.forEach((id) => {
+      const el = stickerEls.get(id);
+      if (!el || id === carried) return;
+      if (pasting.includes(id)) paste(el, landing(id), landed + 260 + pasting.indexOf(id) * 380);
+      else {
+        el.hidden = false;
+        rest(el, placed(id));
+      }
+    });
+    layout();
+    requestAnimationFrame(() => {
+      root.setAttribute("data-ready", "");
+      nudge();
+    });
+    if (!fanOpen)
+      later(() => {
+        fanOpen = true;
+        nudge();
+      }, 280);
+
+    const pastedBy = landed + 260 + Math.max(0, pasting.length - 1) * 380 + 640;
+    /* Every sticker found: confetti, and the stickers hop in turn. */
+    const celebrate = () => {
+      confetti(fresh.length ? 130 : 45);
+      if (fresh.length) {
+        play("fanfare");
+        window.pet?.say(petLine("club-complete"));
+      }
+      if (reduce) return;
+      STICKER_IDS.forEach((id, i) => {
+        const el = stickerEls.get(id);
+        if (!el) return;
+        const pl = placed(id);
+        el.animate(
+          [
+            { transform: flat(pl), easing: EASE_OUT },
+            { transform: `${flat(pl)} translateY(-24%) scale(1.06)`, easing: EASE_BOUNCE },
+            { transform: flat(pl) },
+          ],
+          { duration: 520, delay: i * 90, iterations: fresh.length ? 2 : 1 },
+        );
+      });
+    };
+    if (carried) {
+      const id = carried;
+      later(
+        () =>
+          deliver(id, () => {
+            markSeen();
+            /* Now it is on the card, the page says so. */
+            if (waiting && !reduce) {
+              const copy = root.querySelector<HTMLElement>("[data-club-copy]");
+              copy?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT }).finished.then(
+                () => {
+                  [title.textContent, sub.textContent] = headline(state.found.length, fresh.length);
+                  copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE_OUT });
+                },
+                () => undefined,
+              );
+            } else [title.textContent, sub.textContent] = headline(state.found.length, fresh.length);
+            if (mode === "all") later(celebrate, 240);
+          }),
+        landed + 300,
+      );
+    } else {
+      if (fresh.length) later(markSeen, pastedBy);
+      if (mode === "all") later(celebrate, fresh.length ? pastedBy - 200 : landed + 200);
+    }
+
+    /* A sticker found while this page is open: start over with it. The first one makes the
+       visitor's card, so a page scrolled down to the pet goes back up to show it. */
+    document.addEventListener(
+      "club:found",
+      () =>
+        later(() => {
+          init();
+          if (mode === "empty") window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        }, 600),
+      { signal, once: true },
+    );
+
+    teardown = () => {
+      alive = false;
+      stopField?.();
+      ac.abort();
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(dragRaf);
+      folding.forEach((id) => cancelAnimationFrame(id));
+      cancelAnimationFrame(carryRaf);
+      flying?.remove();
+      /* Left with the sticker still in his hands: he puts it down. It is on the card next time. */
+      const pet = petNow();
+      if (delivering && pet) {
+        pet.carry(null);
+        if (pet.mode() === "carry") pet.setMode("roam");
+      }
+      perch?.removeAttribute("data-pet-ledge");
+      /* The next set-up starts on the visitor's own card: the way back to it is not wanted. */
+      backBtn?.removeAttribute("data-shown");
+      root.removeAttribute("data-ready");
+    };
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => {
+    teardown?.();
+    teardown = null;
+  });
+</script>

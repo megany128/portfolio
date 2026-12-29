@@ -1,0 +1,722 @@
+{
+  "slug": "cu-reviews",
+  "title": "CU Reviews: Cornell course review redesign — Megan Yap",
+  "description": "Redesigned the course metrics display for CU Reviews — Cornell's course review platform — used by 3,000+ students and now live on the website.",
+  "blocks": [
+    {
+      "type": "header",
+      "id": "b1",
+      "title": "CU Reviews — Cornell course review platform",
+      "tags": [
+        "UX/UI",
+        "Shipped"
+      ],
+      "hero": {
+        "src": "/images/projects/cu-reviews.gif",
+        "alt": "CU Reviews — Cornell course review platform"
+      },
+      "facts": [
+        {
+          "label": "Team",
+          "lines": [
+            "1 PM, 1 TPM, 1 PMM",
+            "3 developers, 3 designers"
+          ]
+        },
+        {
+          "label": "Timeline",
+          "lines": [
+            "Nov 2024",
+            "(1 month)"
+          ]
+        },
+        {
+          "label": "Skills",
+          "lines": [
+            "Interaction Design",
+            "Prototyping",
+            "Figma"
+          ]
+        }
+      ],
+      "intro": "Enhanced intuitiveness and efficiency of the Cornell course metrics display for 3,000+ students. Now live on the website!"
+    },
+    {
+      "type": "section",
+      "id": "b20",
+      "anchor": "context",
+      "label": "Context",
+      "heading": "A redesign for a Cornell-wide course review platform.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b2",
+          "html": "CU Reviews, created by the <a href=\"https://www.cornelldti.org/\">Cornell Digital Tech &amp; Innovation</a> project team, is a course review platform that allows students to share and browse reviews for courses offered at Cornell. With over 17,000 users since its launch in 2019, and currently serving 3,000+ active users, CU Reviews enhances the course enrollment process by providing students with the data to make well-informed decisions."
+        },
+        {
+          "type": "text",
+          "id": "b3",
+          "html": "I worked on the CU Reviews team to redesign an outdated <strong>course metrics display</strong> that would integrate into a recently re-engineered course page layout."
+        },
+        {
+          "type": "section",
+          "id": "b8",
+          "label": "The story of CU Reviews",
+          "heading": "Choosing courses is overwhelming, time-consuming, and inefficient.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b4",
+              "html": "With thousands of courses offered at Cornell that change both availability and instructor each semester, it is an extremely daunting task for students to make sense of all the options available to them."
+            },
+            {
+              "type": "statement",
+              "id": "b5",
+              "quote": true,
+              "html": "“This class looked right up my alley — but it’s actually nothing like what I’d thought it’d be!”"
+            },
+            {
+              "type": "text",
+              "id": "b6",
+              "html": "CU Reviews provides a <strong>much-needed solution</strong> by allowing students to:"
+            },
+            {
+              "type": "list",
+              "id": "b7",
+              "items": [
+                "Browse courses and their reviews",
+                "Evaluate key metrics",
+                "Share their own experiences with others"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b19",
+          "label": "The current system",
+          "heading": "There is no easy way to find out relevant information about classes.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b9",
+              "html": "Relying on the <strong>official class roster</strong>, there is no way to see important information about a class, such as how easy it is, how heavy its workload is, or even just how enjoyable students find it."
+            },
+            {
+              "type": "columns",
+              "id": "b18",
+              "cols": 2,
+              "children": [
+                {
+                  "type": "group",
+                  "id": "b13",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b10",
+                      "src": "/images/work/cu-reviews/before-roster.png",
+                      "alt": "Cornell official class roster page — wall of text",
+                      "caption": "Before",
+                      "ratio": "card",
+                      "fit": "contain",
+                      "panel": true
+                    },
+                    {
+                      "type": "text",
+                      "id": "b11",
+                      "html": "Official class roster",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "list",
+                      "id": "b12",
+                      "items": [
+                        "Impossible to know what the class is actually like",
+                        "Wordy",
+                        "Lots of unnecessary information"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b17",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b14",
+                      "src": "/images/work/cu-reviews/after-cu.png",
+                      "alt": "CU Reviews course page — clear metrics and reviews",
+                      "caption": "After",
+                      "ratio": "card",
+                      "fit": "contain",
+                      "panel": true
+                    },
+                    {
+                      "type": "text",
+                      "id": "b15",
+                      "html": "CU Reviews",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "list",
+                      "id": "b16",
+                      "items": [
+                        "Clear metrics and reviews",
+                        "Summarized impressions and content tags",
+                        "Student-written content"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b25",
+      "anchor": "problem",
+      "label": "Product problem",
+      "heading": "CU Reviews’ current course metrics are confusing and unintuitive.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b21",
+          "html": "While Overall is a positive metric (with a higher rating equating to positive sentiment), both Difficulty and Workload are negative metrics (with higher ratings equating to negative sentiment) — this makes it <strong>unintuitive</strong> to understand side by side, as there is a mismatch between the sentiments of the three gauges."
+        },
+        {
+          "type": "visual",
+          "id": "b22",
+          "name": "SentimentMismatch"
+        },
+        {
+          "type": "section",
+          "id": "b24",
+          "label": "Taking over design work",
+          "children": [
+            {
+              "type": "text",
+              "id": "b23",
+              "html": "Previously, another designer had been in charge of this redesign. However, due to external circumstances, I unexpectedly had to <strong>take charge</strong> of this task in addition to my work as the <strong>Product Manager</strong> of CU Reviews in order to ensure we kept up with product deadlines and sprint roadmapping. This means I had to pick up where the previous design work was left off."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b36",
+      "anchor": "previous",
+      "label": "Understanding previous iterations",
+      "heading": "Analyzing the existing design work.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b26",
+          "html": "The previous designer decided to switch to horizontal bars to match our existing design for submitting a review. Based on <strong>user research</strong>, she also separated Overall Rating from the other metrics to create a more readable display, and added clarifying descriptors to decrease confusion regarding sentiment."
+        },
+        {
+          "type": "figure",
+          "id": "b27",
+          "src": "/images/work/cu-reviews/previous-design.png",
+          "alt": "Previous metrics design — overall rating with color-coded difficulty and workload bars",
+          "caption": "Previous metrics design",
+          "size": "two-thirds"
+        },
+        {
+          "type": "columns",
+          "id": "b34",
+          "cols": 2,
+          "children": [
+            {
+              "type": "group",
+              "id": "b30",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b28",
+                  "html": "Could be improved",
+                  "style": "label"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b29",
+                  "pros": [],
+                  "cons": [
+                    "Overall rating appears twice",
+                    "Complex and difficult to parse",
+                    "Lack of typographic hierarchy"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "id": "b33",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b31",
+                  "html": "Works great!",
+                  "style": "label"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b32",
+                  "pros": [
+                    "Color-coded clarifying descriptors",
+                    "Clear separation of overall rating",
+                    "Dynamic, modern look"
+                  ],
+                  "cons": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "statement",
+          "id": "b35",
+          "label": "My goal",
+          "html": "Increasing readability and intuitiveness so users can quickly and intuitively understand course metrics at a glance."
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b41",
+      "anchor": "simplifying",
+      "label": "Simplifying metrics",
+      "heading": "Eliminating clutter.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b37",
+          "html": "Taking the original redesign, I removed the duplicate Overall Rating and designed a <strong>simplified version</strong> without all of the additional labels and with clearer typographic hierarchy to highlight the numerical scores. I also changed the font to SF Pro to match our design system."
+        },
+        {
+          "type": "text",
+          "id": "b38",
+          "html": "This made it less cluttered, but upon consulting other designers on the team, we realized that the sentiments of difficulty and workload were <strong>still confusing</strong>."
+        },
+        {
+          "type": "figure",
+          "id": "b39",
+          "src": "/images/work/cu-reviews/simplified-metrics.png",
+          "alt": "Simplified metrics — duplicate overall rating removed",
+          "caption": "Simplified metrics",
+          "size": "two-thirds"
+        },
+        {
+          "type": "statement",
+          "id": "b40",
+          "label": "Problem statement",
+          "accent": true,
+          "html": "How do we effectively communicate to users what the different ratings mean without creating too much clutter?"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b57",
+      "anchor": "intuitiveness",
+      "label": "Iconography and colors",
+      "heading": "Increasing intuitiveness.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b42",
+          "html": "To decrease confusion for users, I played around with adding <strong>colored smileys</strong> and <strong>color-coding</strong> the Overall Satisfaction stars to match the logic behind the Difficulty and Workload colors. I kept the standard colors of red, yellow, and green to represent sentiment being negative, neutral, and positive respectively, as this is intuitive and familiar to users, being widely used in society."
+        },
+        {
+          "type": "text",
+          "id": "b43",
+          "html": "After talking to the CU Reviews team as well as conducting some user research, I found that adding a color-coded smiley next to the Difficulty and Workload measures was <strong>helpful</strong> — however, adding one next to the Overall rating felt cluttered, as it was already pretty self-explanatory."
+        },
+        {
+          "type": "columns",
+          "id": "b56",
+          "cols": 2,
+          "children": [
+            {
+              "type": "group",
+              "id": "b46",
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b44",
+                  "src": "/images/work/cu-reviews/iteration-01.png",
+                  "alt": "Iteration one",
+                  "caption": "Iteration one"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b45",
+                  "pros": [
+                    "Intuitive iconography",
+                    "Not cluttered"
+                  ],
+                  "cons": [
+                    "Unintuitive star color"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "id": "b49",
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b47",
+                  "src": "/images/work/cu-reviews/iteration-02.png",
+                  "alt": "Iteration two",
+                  "caption": "Iteration two"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b48",
+                  "pros": [
+                    "Intuitive iconography"
+                  ],
+                  "cons": [
+                    "Slightly cluttered",
+                    "Unintuitive star color"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "id": "b52",
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b50",
+                  "src": "/images/work/cu-reviews/iteration-03.png",
+                  "alt": "Iteration three",
+                  "caption": "Iteration three"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b51",
+                  "pros": [
+                    "Intuitive star color",
+                    "Not cluttered"
+                  ],
+                  "cons": [
+                    "No iconography"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "id": "b55",
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b53",
+                  "src": "/images/work/cu-reviews/iteration-final.png",
+                  "alt": "Final iconography selection",
+                  "caption": "Final selection"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b54",
+                  "pros": [
+                    "Intuitive iconography",
+                    "Intuitive star color",
+                    "Not cluttered"
+                  ],
+                  "cons": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b75",
+      "anchor": "polish",
+      "label": "Hover states",
+      "heading": "Interaction design — subtle but important.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b58",
+          "html": "To clear up any potential confusion remaining, I aimed to add <strong>un-intrusive modals</strong> with concise explanations that would pop up when hovering, consistent with the rest of the website. With the help of the other CU Reviews members, I decided on several descriptive phrases, sticking to simple verbiage to ensure accessibility."
+        },
+        {
+          "type": "figure",
+          "id": "b59",
+          "src": "/images/work/cu-reviews/hover-states.mp4",
+          "alt": "Hover states on the course metrics display"
+        },
+        {
+          "type": "section",
+          "id": "b71",
+          "label": "Label positioning & phrasing",
+          "heading": "Positioning and phrasing.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b60",
+              "html": "Finally, I played around with the positioning and phrasing of the Overall Satisfaction label. I had realized that while not including this label made the metrics display extremely clean, it was <strong>not very clear</strong> what the rating on the left referred to. I knew I had to include some kind of label — so with this in mind, I explored different iterations of positioning and phrasing."
+            },
+            {
+              "type": "columns",
+              "id": "b63",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b61",
+                  "src": "/images/work/cu-reviews/position-01.png",
+                  "alt": "Above + full wording",
+                  "caption": "01. Above + full wording",
+                  "wide": true
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b62",
+                  "pros": [
+                    "Clear wording"
+                  ],
+                  "cons": [
+                    "Imbalanced visual weight"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "columns",
+              "id": "b66",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b64",
+                  "src": "/images/work/cu-reviews/position-02.png",
+                  "alt": "Below + half wording",
+                  "caption": "02. Below + half wording",
+                  "wide": true
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b65",
+                  "pros": [
+                    "Balanced visual weight"
+                  ],
+                  "cons": [
+                    "Unclear wording"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "columns",
+              "id": "b69",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b67",
+                  "src": "/images/work/cu-reviews/position-03.png",
+                  "alt": "Below + full wording",
+                  "caption": "03. Below + full wording",
+                  "wide": true
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b68",
+                  "pros": [
+                    "Clear wording",
+                    "Balanced visual weight"
+                  ],
+                  "cons": []
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "b70",
+              "html": "I decided to select the <strong>third iteration</strong> as the final modal design, as it not only had the clearest wording, but was also balanced well visually, as opposed to the first iteration, which felt unbalanced."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b74",
+          "label": "Edge cases",
+          "heading": "Some courses have no reviews.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b72",
+              "html": "I designed a separate display to account for <strong>classes without any reviews</strong>. Although it is easy to forget about designing for edge cases, remembering to do so greatly enhances user experience and maintains consistency."
+            },
+            {
+              "type": "figure",
+              "id": "b73",
+              "src": "/images/work/cu-reviews/edge-case.png",
+              "alt": "Empty-state metrics display for classes with no reviews",
+              "caption": "Empty state for classes with no reviews",
+              "size": "two-thirds"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b97",
+      "anchor": "final",
+      "label": "Final design",
+      "heading": "An intuitive, easy-to-understand course metrics display.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b76",
+          "html": "Students can now easily grasp <strong>key metrics</strong> about courses at a glance, and if they are still confused, they are able to hover over the smiley icons to access a concise explanation."
+        },
+        {
+          "type": "figure",
+          "id": "b77",
+          "src": "/images/work/cu-reviews/final-design.mp4",
+          "alt": "The final course metrics display on CU Reviews"
+        },
+        {
+          "type": "section",
+          "id": "b89",
+          "label": "Reflection",
+          "heading": "My first-ever design to go live.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b78",
+              "html": "As the Product Manager of CU Reviews, I’d never previously had the opportunity to contribute design-wise. It was extremely <strong>rewarding and fulfilling</strong> to finally be able to see a design of my own live, as this metrics redesign was implemented and pushed to the website a few weeks after I completed handoff!"
+            },
+            {
+              "type": "columns",
+              "id": "b88",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "group",
+                  "id": "b81",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b79",
+                      "html": "Always prioritize the user",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b80",
+                      "html": "At first, it didn’t occur to me that the smiley icons might still not be descriptive enough. After conducting user testing, I realized that the feedback we collected revealed numerous insights I previously hadn’t noticed due to my proximity to the work. It’s crucial to listen to your users."
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b84",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b82",
+                      "html": "Not everything can be perfect all the time",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b83",
+                      "html": "I was initially fixated on processes to a T despite having a tight deadline. However, I soon learned that sometimes it is necessary to prioritize certain aspects of the design process over others for the sake of being able to deliver high-quality designs in time, even if it doesn’t feel ideal."
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b87",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b85",
+                      "html": "Responsive design is tricky!",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b86",
+                      "html": "It was my first time completing official handoff, and as the design was implemented, I realized that I had not accounted for different screen aspect ratios or set any breakpoints for resizing. The developers on our team helped me out, but I need to brush up on my responsive design skills!"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b96",
+          "label": "What’s next?",
+          "heading": "CU Reviews work.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b90",
+              "html": "Now that my redesign is live, I hope to monitor our platform’s Key Performance Indicators (KPIs) to see if the redesign has a positive impact on students using the site more or spending less time trying to understand a course’s metrics."
+            },
+            {
+              "type": "text",
+              "id": "b91",
+              "html": "After this, I would love to explore a redesign of other outdated sections of the CU Reviews website, such as the search results page and its included filters."
+            },
+            {
+              "type": "text",
+              "id": "b92",
+              "html": "Overall, super happy and grateful to have been able to work with my amazing team on this!"
+            },
+            {
+              "type": "columns",
+              "id": "b95",
+              "cols": 2,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b93",
+                  "src": "/images/work/cu-reviews/team-photo-1.webp",
+                  "alt": "CU Reviews team picnic",
+                  "caption": "CU Reviews team picnic",
+                  "ratio": "tile"
+                },
+                {
+                  "type": "figure",
+                  "id": "b94",
+                  "src": "/images/work/cu-reviews/team-photo-2.webp",
+                  "alt": "CU Reviews team celebrating",
+                  "caption": "Celebrating with the team",
+                  "ratio": "tile"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "nextCase",
+      "id": "b98",
+      "title": "Lingofable — learning languages through stories",
+      "href": "/work/lingofable",
+      "blurb": "I designed & built Lingofable together with Simon Ilincev as a passion project.",
+      "image": "/images/work/lingofable/hero-banner.png"
+    }
+  ]
+}

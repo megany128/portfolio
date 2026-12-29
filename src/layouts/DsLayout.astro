@@ -1,0 +1,405 @@
+---
+/*
+  DsLayout — shell for the design system: its pages listed in the rail on the
+  left, the page's title and description, then its sections.
+*/
+import SiteLayout from "./SiteLayout.astro";
+import { DS_ITEMS, dsItem } from "../lib/design-system";
+
+interface Props {
+  /** Slug of the current page; omit on the introduction. */
+  slug?: string;
+}
+const { slug } = Astro.props;
+const item = slug ? dsItem(slug) : null;
+const title = item ? item.title : "Design system";
+const description = item
+  ? item.description
+  : "Colour, type, space, motion and the parts every page on this site is built from.";
+const pages = [
+  { href: "/design-system", label: "Introduction", current: !slug },
+  ...DS_ITEMS.map((i) => ({ href: `/design-system/${i.slug}`, label: i.title, current: i.slug === slug })),
+];
+---
+
+<SiteLayout title={item ? `${title} · Design system · Megan Yap` : "Design system · Megan Yap"} description={description} active="design-system" pages={pages}>
+  <div class="ds">
+    <div class="ds__body">
+      <header class="ds__intro">
+        <h1 class="t-title">{title}</h1>
+        <p class="t-body c-mute">{description}</p>
+      </header>
+      <slot />
+    </div>
+  </div>
+</SiteLayout>
+
+<style is:global>
+  .ds__body {
+    min-width: 0;
+    max-width: var(--content-w);
+    display: flex;
+    flex-direction: column;
+  }
+  .ds__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-bottom: var(--space-10);
+  }
+
+  /* A titled block of the page, divided from the next by a hairline. */
+  .ds-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-10) 0;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .ds-section__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-width: 64ch;
+  }
+  .ds-note {
+    max-width: 64ch;
+  }
+  .ds-sub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+  }
+
+  /* Cards: a preview on top, then name, value and use. */
+  .ds-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+  .ds-cards--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ds-cards--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ds-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: var(--border-hairline) solid var(--color-line);
+    color: inherit;
+  }
+  .ds-card__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: 100%;
+    height: var(--space-30);
+    overflow: hidden;
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .ds-card__preview--tall {
+    height: calc(var(--space-30) + var(--space-10));
+  }
+  .ds-card__preview--accent {
+    background: var(--accent);
+    color: var(--accent-soft);
+  }
+  .ds-card__preview--end {
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
+  }
+  .ds-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4);
+  }
+  .ds-card__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .ds-card [data-copy-label] {
+    transition:
+      filter var(--duration-base) var(--ease-hover),
+      opacity var(--duration-base) var(--ease-hover);
+  }
+  .ds-card [data-copy-label][data-swapping] {
+    filter: blur(var(--space-1));
+    opacity: 0.4;
+  }
+  a.ds-card {
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  a.ds-card .ds-card__title {
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  a.ds-card:active {
+    transform: scale(0.99);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a.ds-card:hover .ds-card__title {
+      color: var(--accent);
+    }
+  }
+
+  /* Three equal steps of one accent. */
+  .ds-thirds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    height: 100%;
+  }
+  .ds-accent[aria-pressed="true"] {
+    border-color: var(--color-ink);
+  }
+  .ds-accent .ds-card__preview {
+    padding: 0;
+  }
+
+  /* Rows: a label column, then a specimen. */
+  .ds-rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .ds-row {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    column-gap: var(--space-6);
+    align-items: baseline;
+    padding: var(--space-4) 0;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .ds-row:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .ds-row__meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .ds-row--center {
+    align-items: center;
+  }
+
+  /* States: one column per state. */
+  .ds-states {
+    display: flex;
+    flex-direction: column;
+  }
+  .ds-states__row {
+    display: grid;
+    grid-template-columns: var(--space-30) repeat(var(--cols, 4), minmax(0, 1fr));
+    column-gap: var(--space-6);
+    align-items: center;
+    padding: var(--space-4) 0;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .ds-states__row--head {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .ds-states__row--top {
+    align-items: start;
+  }
+  .ds-states--bare .ds-states__row {
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  }
+  /* A specimen shows one state and holds it: the pointer does not change it. */
+  .ds-state {
+    display: flex;
+    align-items: center;
+    min-height: var(--space-6);
+    min-width: 0;
+    pointer-events: none;
+  }
+  .ds-state--accent {
+    align-self: stretch;
+    margin: calc(var(--space-2) * -1) 0;
+    padding: var(--space-2);
+    background: var(--accent);
+  }
+  .ds-state--fill > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ds-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ds-table th,
+  .ds-table td {
+    padding: var(--space-2) var(--space-4) var(--space-2) 0;
+    border-top: var(--border-hairline) solid var(--color-line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .ds-table tr:first-child th,
+  .ds-table tr:first-child td {
+    border-top: 0;
+  }
+  .ds-table th[scope="row"] {
+    white-space: nowrap;
+  }
+
+  .ds-button {
+    align-self: flex-start;
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-paper);
+    background: var(--color-ink);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .ds-button:active {
+    transform: scale(0.97);
+  }
+
+  /* The cursor dot, drawn still. */
+  .ds-dot {
+    width: var(--cursor-size);
+    height: var(--cursor-size);
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .ds-dot--over {
+    transform: scale(1.8);
+  }
+  .ds-dot--down {
+    transform: scale(1.5);
+  }
+  .ds-dot--paper {
+    background: var(--color-paper);
+  }
+  .ds-square {
+    width: var(--space-4);
+    height: var(--space-4);
+    border: var(--border-hairline) solid var(--color-line);
+  }
+
+  @media (max-width: 900px) {
+    .ds-cards,
+    .ds-cards--4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ds-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-2);
+    }
+    .ds-states__row,
+    .ds-states--bare .ds-states__row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: var(--space-4);
+    }
+    .ds-states__row > .ds-states__label {
+      grid-column: 1 / -1;
+    }
+    .ds-states__row--head {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .ds-cards,
+    .ds-cards--2,
+    .ds-cards--4 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a.ds-card:active,
+    .ds-button:active {
+      transform: none;
+    }
+    .ds-card [data-copy-label][data-swapping] {
+      filter: none;
+    }
+  }
+</style>
+
+<script>
+  /*
+   * Hover and pressed specimens. Every :hover / :active rule on the page is
+   * mirrored onto [data-force], so a specimen shows the component's real
+   * state styles rather than a copy of them.
+   */
+  function mirrorStates() {
+    document.getElementById("ds-forced")?.remove();
+    if (!document.querySelector("[data-force], [data-state]")) return;
+    const swap = (s: string) =>
+      s.replace(/:hover/g, '[data-force~="hover"]').replace(/:active/g, '[data-force~="active"]');
+    const walk = (rules: CSSRuleList): string => {
+      let css = "";
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule) {
+          const own = /:hover|:active/.test(rule.selectorText);
+          const inner = rule.cssRules?.length ? walk(rule.cssRules) : "";
+          if (own) css += `${swap(rule.selectorText)}{${rule.style.cssText}${inner}}`;
+          else if (inner) css += `${rule.selectorText}{${inner}}`;
+        } else if (rule instanceof CSSMediaRule) {
+          const inner = walk(rule.cssRules);
+          if (inner) css += `@media ${rule.conditionText}{${inner}}`;
+        } else if (rule instanceof CSSLayerBlockRule) {
+          const inner = walk(rule.cssRules);
+          if (inner) css += `@layer ${rule.name}{${inner}}`;
+        }
+      }
+      return css;
+    };
+    let css = "";
+    for (const sheet of Array.from(document.styleSheets)) {
+      try {
+        css += walk(sheet.cssRules);
+      } catch {}
+    }
+    const style = document.createElement("style");
+    style.id = "ds-forced";
+    style.textContent = css;
+    document.head.append(style);
+
+    document.querySelectorAll<HTMLElement>("[data-state]").forEach((wrap) => {
+      wrap.querySelector(wrap.dataset.stateTarget ?? "*")?.setAttribute("data-force", wrap.dataset.state ?? "");
+    });
+  }
+
+  function wire() {
+    const root = document.documentElement;
+    if (!document.querySelector(".ds")) return;
+    mirrorStates();
+
+    // Accent picker: changes the whole site and is remembered.
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-set-accent]"));
+    const sync = () =>
+      buttons.forEach((b) =>
+        b.setAttribute("aria-pressed", b.dataset.setAccent === root.dataset.accent ? "true" : "false"),
+      );
+    buttons.forEach((b) => {
+      if (b.dataset.wired) return;
+      b.dataset.wired = "1";
+      b.addEventListener("click", () => {
+        root.dataset.accent = b.dataset.setAccent!;
+        try {
+          localStorage.setItem("site:accent", b.dataset.setAccent!);
+        } catch {}
+        sync();
+      });
+    });
+    sync();
+
+    const play = document.querySelector<HTMLButtonElement>("[data-play-eases]");
+    if (play && !play.dataset.wired) {
+      play.dataset.wired = "1";
+      play.addEventListener("click", () => {
+        const on = root.toggleAttribute("data-eases-played");
+        play.textContent = on ? "Reset" : "Play";
+      });
+    }
+  }
+  document.addEventListener("astro:page-load", wire);
+</script>

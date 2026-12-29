@@ -1,0 +1,110 @@
+---
+/*
+  Sticker — a die-cut sticker sitting in a card slot. Sized and placed in
+  proportion to its slot, tilted 5°, exactly as in the Figma file.
+  The pet sticker is the Figma export plus its two square eyes.
+  A free sticker also has an underside: the page folds its edge over to
+  show it while the sticker is peeled off the card.
+*/
+import type { StickerId } from "../../lib/stickers";
+import { STICKERS } from "../../lib/stickers";
+
+interface Props {
+  id: StickerId;
+  /** On the visitor's own card: placed on the card itself, so it can be peeled off and moved. */
+  free?: boolean;
+  /** On another visitor's card: where they moved it to, as fractions of the card, and its tilt. */
+  at?: { x: number; y: number; r: number };
+}
+const { id, free = false, at } = Astro.props;
+const placed = at
+  ? `left: ${at.x * 100}%; top: ${at.y * 100}%; transform: translate(-50%, -50%) rotate(${at.r}deg)`
+  : undefined;
+const sticker = STICKERS.find((s) => s.id === id)!;
+---
+
+{
+  sticker.art && (
+    <span
+      class="sticker"
+      data-sticker={id}
+      data-free={free ? "" : undefined}
+      data-placed={at ? "" : undefined}
+      hidden={free}
+      style={free ? `--sticker-art: url("${sticker.art}")` : placed}
+    >
+      <span class="sticker__front">
+        <img class="sticker__art" src={sticker.art} alt={sticker.name} draggable="false" />
+        {id === "pet" && (
+          <>
+            <span class="sticker__eye sticker__eye--l" />
+            <span class="sticker__eye sticker__eye--r" />
+          </>
+        )}
+      </span>
+      {/* The underside, seen where an edge is folded over while it is peeled. */}
+      {free && <span class="sticker__back" aria-hidden="true" hidden />}
+    </span>
+  )
+}
+
+<style>
+  .sticker {
+    /* Proportions of the sticker relative to its slot. */
+    --sticker-w: 116.11%;
+    --sticker-h: 132.96%;
+    --sticker-dx: 1.51%;
+    --sticker-dy: -6.66%;
+    --sticker-tilt: 5.03deg;
+
+    position: absolute;
+    left: calc(50% + var(--sticker-dx));
+    top: calc(50% + var(--sticker-dy));
+    width: var(--sticker-w);
+    height: var(--sticker-h);
+    translate: -50% -50%;
+    rotate: var(--sticker-tilt);
+  }
+  /* Free stickers are sized from the card and positioned by left/top. */
+  .sticker[data-free],
+  .sticker[data-placed] {
+    --sticker-w: 15.92cqw;
+    --sticker-h: 18.23cqw;
+    translate: none;
+    rotate: none;
+  }
+  .sticker[data-free] {
+    touch-action: none;
+    will-change: transform;
+  }
+  .sticker__front {
+    position: absolute;
+    inset: 0;
+  }
+  .sticker__back {
+    position: absolute;
+    inset: 0;
+    background: var(--color-fill-soft);
+    mask: var(--sticker-art) center / 100% 100% no-repeat;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .sticker__art {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sticker__eye {
+    position: absolute;
+    top: 37.55%;
+    width: 11.554%;
+    height: 10.09%;
+    background: var(--color-paper);
+  }
+  .sticker__eye--l {
+    left: 28.82%;
+  }
+  .sticker__eye--r {
+    left: 59.63%;
+  }
+</style>

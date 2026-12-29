@@ -1,0 +1,136 @@
+---
+/*
+  SchemaDrift — incoming data mapped onto CIM fields, before and after its
+  structure changes: straight lines, then two that land on the wrong field.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+const incoming = ["user", "src_ip", "action"];
+const cim = ["user", "src", "action"];
+/* Row centres in a 0–100 box, three even rows. */
+const Y = [16.67, 50, 83.33];
+const states = [
+  { kicker: "Before", title: "Mapped as expected", map: [0, 1, 2] },
+  { kicker: "After", title: "Mismatched fields", map: [1, 0, 2] },
+];
+---
+
+<VisualFigure
+  tone="orange"
+  ground={ground}
+  label="Data sometimes gets mapped to the wrong fields"
+  alt="Two small mappings of incoming data to CIM fields. In the first each piece of data lines up with its field. In the second, after schema drift, two of them land on the wrong field."
+  caption="When the structure of the data changes, it gets mapped to the wrong fields."
+>
+  <div class="drift">
+    {
+      states.map((state) => (
+        <div class="state">
+          <div class="map">
+            <span class="v-kicker">Incoming data</span>
+            <span />
+            <span class="v-kicker">CIM fields</span>
+
+            <div class="map__col">
+              {incoming.map((name, i) => (
+                <span class="map__cell">
+                  <code class="v-pill" data-wrong={state.map[i] !== i ? "" : undefined}>
+                    {name}
+                  </code>
+                </span>
+              ))}
+            </div>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {Y.map((y, i) => (
+                <line data-wrong={state.map[i] !== i ? "" : undefined} x1="0" y1={y} x2="100" y2={Y[state.map[i]]} />
+              ))}
+            </svg>
+            <div class="map__col">
+              {cim.map((name, i) => (
+                <span class="map__cell">
+                  <code class="v-pill" data-wrong={state.map.indexOf(i) !== i ? "" : undefined}>
+                    {name}
+                  </code>
+                </span>
+              ))}
+            </div>
+          </div>
+          <p class="state__text">
+            <span class="v-kicker">{state.kicker}</span>
+            <span class="v-say">{state.title}</span>
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</VisualFigure>
+
+<style>
+  .drift {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-10);
+    width: 100%;
+  }
+  .state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+  .state__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .map {
+    display: grid;
+    grid-template-columns: auto minmax(var(--space-6), 1fr) auto;
+    row-gap: var(--space-2);
+    width: 100%;
+    max-width: calc(var(--space-16) * 4);
+    text-align: left;
+  }
+  /* Three even rows, so the lines meet the middle of each field. */
+  .map__col {
+    display: grid;
+    grid-auto-rows: 1fr;
+  }
+  .map__cell {
+    display: flex;
+    align-items: center;
+    padding-block: var(--space-1);
+  }
+  .map code {
+    font-family: var(--font-sans);
+  }
+  .map code[data-wrong] {
+    background: var(--v-soft);
+  }
+  .map svg {
+    width: 100%;
+    height: 100%;
+  }
+  .map line {
+    stroke: var(--v-rule);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .map line[data-wrong] {
+    stroke: var(--v-base);
+  }
+
+  @media (max-width: 560px) {
+    .drift {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

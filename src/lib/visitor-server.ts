@@ -264,6 +264,17 @@ export async function cachedJson<T>(
   return value;
 }
 
+/** Best-effort: drop this colo's copy of a `cachedJson` value after what it holds has changed. */
+export async function dropCachedJson(ctx: APIContext, name: string): Promise<void> {
+  const cache = edgeCache();
+  if (!cache) return;
+  try {
+    await cache.delete(cacheKey(ctx, name));
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Edge TTL for approved signature blobs served by /api/signature/:id. Browsers
  *  cache them for a day; the edge copy is shorter so a moderated/edited card
  *  stops being served within the hour even if the best-effort delete misses. */
@@ -305,7 +316,7 @@ export async function putCachedSignature(ctx: APIContext, id: string, dataUrl: s
 }
 
 /** Best-effort: drop a card's cached signature after it changes or is hidden. */
-async function invalidateSignatureCache(ctx: APIContext, id: string): Promise<void> {
+export async function invalidateSignatureCache(ctx: APIContext, id: string): Promise<void> {
   const cache = edgeCache();
   if (!cache) return;
   try {

@@ -1,0 +1,328 @@
+---
+/*
+  TileStage — a painted ground (`ground`, see src/lib/grounds.ts) with a product's
+  UI placed on it: the picture or clip is the UI alone, and `frame` says how it
+  sits — a window, a phone, a card, a logo. `size` is the picture's pixel size.
+  `reveal` lets a card grow with its clip: pairs of [seconds, share of the height
+  that shows], followed from the clip's own clock. The clip plays while the stage
+  is on screen; under reduced motion the picture stands in for it.
+
+  `shape` is the stage's proportion: "tile" for a cell of the Work grid, "banner"
+  for the wide one at the head of a case study. Whoever places the stage gives it
+  its aspect ratio. A banner with a phone can stand two more screens (`sides`)
+  beside it as smaller phones, lower down, so the three make a peak; those two
+  are stills, and only the first phone moves.
+*/
+import type { TileArt, TileVideo } from "../../lib/work";
+
+interface Props extends TileArt {
+  shape?: "tile" | "banner";
+  /** Said aloud in place of the picture; without it the stage is decoration. */
+  label?: string;
+  /** Load the picture at once: for a stage at the top of its page. */
+  eager?: boolean;
+  class?: string;
+  [key: `data-${string}`]: string | boolean | undefined;
+}
+const {
+  image,
+  video,
+  ground,
+  frame,
+  size,
+  reveal,
+  glow,
+  sides,
+  shape = "tile",
+  label,
+  eager = false,
+  class: className,
+  ...rest
+} = Astro.props;
+const filesOf = (clip?: TileVideo) =>
+  !clip ? null : typeof clip === "string" ? { webm: `${clip}.webm`, mp4: `${clip}.mp4` } : clip;
+const sources = filesOf(video);
+const flank =
+  shape === "banner" && (frame === "phone" || frame === "phone-low") && sides
+    ? sides.map((side, i) => ({ ...side, at: i === 0 ? "left" : "right" }))
+    : [];
+const uiStyle = [
+  size && `aspect-ratio:${size[0]}/${size[1]}`,
+  reveal?.length && `--tile-show:${reveal[0][1]}`,
+]
+  .filter(Boolean)
+  .join(";");
+---
+
+<div
+  class:list={["tile__stage", className]}
+  data-ground={ground}
+  data-frame={frame}
+  data-shape={shape}
+  role={label ? "img" : undefined}
+  aria-label={label}
+  {...rest}
+>
+  {
+    glow?.length && (
+      <span
+        class="tile__glow"
+        style={`background:conic-gradient(${[...glow, glow[0]].join(",")})`}
+        aria-hidden="true"
+      />
+    )
+  }
+  {glow?.length && <span class="tile__shade" aria-hidden="true" />}
+  {
+    flank.map((side) => (
+      <div class="tile__ui tile__side" data-side={side.at} style={`aspect-ratio:${side.size[0]}/${side.size[1]}`}>
+        <img src={side.image} alt="" width={side.size[0]} height={side.size[1]} loading="lazy" decoding="async" />
+      </div>
+    ))
+  }
+  <div class="tile__ui" style={uiStyle || undefined} data-reveal={reveal?.length ? JSON.stringify(reveal) : undefined}>
+    {
+      image && (
+        <img
+          src={image}
+          alt=""
+          width={size?.[0]}
+          height={size?.[1]}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+        />
+      )
+    }
+    {
+      sources && (
+        <video
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={image}
+          aria-hidden="true"
+          tabindex="-1"
+          disablepictureinpicture
+          data-tile-video
+        >
+          {sources.webm && <source src={sources.webm} type="video/webm" />}
+          <source src={sources.mp4} type="video/mp4" />
+        </video>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  /* The ground, then the UI as a rectangle on it. Lengths are in cqw so the
+     arrangement holds at any width. */
+  @property --tile-show {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+  }
+  .tile__stage {
+    position: relative;
+    /* clip, not hidden: nothing can scroll the picture out of place inside its tile */
+    overflow: clip;
+    container-type: inline-size;
+  }
+  .tile__stage:not([data-ground]) {
+    background: var(--color-fill);
+  }
+  .tile__ui {
+    position: absolute;
+    overflow: hidden;
+  }
+  .tile__ui img,
+  .tile__ui video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .tile__ui video {
+    pointer-events: none;
+  }
+  /* A window, inset from the top left and running off the right and bottom. */
+  [data-frame="window"] .tile__ui {
+    top: 11cqw;
+    left: 8cqw;
+    width: 130cqw;
+    border-top-left-radius: 1.4cqw;
+  }
+  /* A window held in the middle of the tile's height, with the same room to its left,
+     above and below, running off the right. */
+  [data-frame="window-side"] .tile__ui {
+    top: 50%;
+    left: 12cqw;
+    width: 104cqw;
+    translate: 0 -50%;
+    border-radius: 1.4cqw 0 0 1.4cqw;
+  }
+  /* A phone standing in the tile, running off the bottom: its outline is
+     drawn here, the screen is the picture. `phone-low` starts a fifth down. */
+  [data-frame="phone"] .tile__ui,
+  [data-frame="phone-low"] .tile__ui {
+    top: 12.5%;
+    left: 50%;
+    box-sizing: content-box;
+    width: 58.4cqw;
+    translate: -50% 0;
+    border: 0.8cqw solid var(--color-ink);
+    border-bottom: 0;
+    border-radius: 6.6cqw 6.6cqw 0 0;
+  }
+  [data-frame="phone-low"] .tile__ui {
+    top: 20%;
+  }
+  /* The whole phone, in the middle, four fifths of the stage's height. */
+  [data-frame="phone-whole"] .tile__ui {
+    top: 50%;
+    left: 50%;
+    box-sizing: content-box;
+    height: 80%;
+    translate: -50% -50%;
+    border: 0.5cqw solid var(--color-ink);
+    border-radius: 4.4cqw;
+  }
+  /* A card in the middle. With `reveal` only part of its height shows, and
+     the part that shows stays centred as it grows. */
+  [data-frame="card"] .tile__ui {
+    top: 50%;
+    left: 50%;
+    width: 80cqw;
+    translate: -50% -50%;
+    transform: translateY(calc((1 - var(--tile-show)) * 50%));
+    clip-path: inset(0 0 calc((1 - var(--tile-show)) * 100%) 0 round 4.3cqw);
+    transition: --tile-show 400ms var(--ease-out);
+  }
+  /* A soft light behind the picture, turning steadily: one turn in ten seconds, slow enough
+     to be calm and quick enough to be seen moving. */
+  .tile__glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 92cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50%;
+    filter: blur(14cqw);
+    opacity: 0.3;
+    animation: tile-turn 10s linear infinite;
+  }
+  /* The ground's own colour again, gathered softly behind the picture, so the picture
+     keeps its contrast against the light. */
+  .tile__shade {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 64cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    /* Falls away gradually, with no edge to see. */
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--ground-flat) 90%, transparent),
+      color-mix(in srgb, var(--ground-flat) 78%, transparent) 28%,
+      color-mix(in srgb, var(--ground-flat) 44%, transparent) 55%,
+      color-mix(in srgb, var(--ground-flat) 14%, transparent) 80%,
+      transparent
+    );
+  }
+  @keyframes tile-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  /* A logo, small, in the middle. */
+  [data-frame="mark"] .tile__ui {
+    top: 50%;
+    left: 50%;
+    width: 25cqw;
+    translate: -50% -50%;
+    overflow: visible;
+  }
+
+  /* The wide stage: the same arrangements, re-set for a banner. Lengths here follow the
+     stage's height (cqh), so the arrangement is the same in a banner twice as wide as it
+     is tall and in the smaller, squarer picture that leads on to the next case study.
+     A window or a phone stands in the middle and runs off the bottom. */
+  [data-shape="banner"] {
+    container-type: size;
+  }
+  [data-shape="banner"]:is([data-frame="window"], [data-frame="window-side"]) .tile__ui {
+    top: 14%;
+    left: 50%;
+    width: min(152cqh, 90cqw);
+    translate: -50% 0;
+    border-radius: 2cqh 2cqh 0 0;
+  }
+  /* Phones are set out for a banner twice as wide as it is tall, in hundredths of that
+     banner's height (--u). In a squarer picture the same arrangement is scaled to the
+     width and stands on the bottom edge, so the phones are cut at the same place and
+     the extra room is ground above them. */
+  [data-shape="banner"]:is([data-frame="phone"], [data-frame="phone-low"]) {
+    --u: min(1cqh, 0.56cqw);
+  }
+  [data-shape="banner"]:is([data-frame="phone"], [data-frame="phone-low"]) .tile__ui {
+    top: calc(100cqh - var(--u) * 87.5);
+    width: calc(var(--u) * 60);
+    border-width: calc(var(--u) * 0.7);
+    border-bottom: 0;
+    /* A phone's corners: about an eighth of its width. */
+    border-radius: calc(var(--u) * 7.8) calc(var(--u) * 7.8) 0 0;
+  }
+  [data-shape="banner"][data-frame="phone-low"] .tile__ui {
+    top: calc(100cqh - var(--u) * 80);
+  }
+  /* The two smaller phones: three quarters of the first one's size, a fifth of the
+     banner lower, a little apart from it on either side. */
+  [data-shape="banner"]:is([data-frame="phone"], [data-frame="phone-low"]) .tile__side {
+    top: calc(100cqh - var(--u) * 66);
+    width: calc(var(--u) * 44);
+    border-width: calc(var(--u) * 0.6);
+    border-bottom: 0;
+    border-radius: calc(var(--u) * 5.8) calc(var(--u) * 5.8) 0 0;
+  }
+  [data-shape="banner"][data-frame="phone-low"] .tile__side {
+    top: calc(100cqh - var(--u) * 58);
+  }
+  [data-shape="banner"] .tile__side[data-side="left"] {
+    translate: calc(-50% - var(--u) * 58) 0;
+  }
+  [data-shape="banner"] .tile__side[data-side="right"] {
+    translate: calc(-50% + var(--u) * 58) 0;
+  }
+  [data-shape="banner"][data-frame="card"] .tile__ui {
+    width: 68cqh;
+    clip-path: inset(0 0 calc((1 - var(--tile-show)) * 100%) 0 round 3.6cqh);
+  }
+  [data-shape="banner"][data-frame="mark"] .tile__ui {
+    width: 22cqh;
+  }
+  [data-shape="banner"] .tile__glow {
+    width: 80cqh;
+    filter: blur(12cqh);
+  }
+  [data-shape="banner"] .tile__shade {
+    width: 56cqh;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-frame="card"] .tile__ui {
+      transition: none;
+    }
+    .tile__glow {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import "../../scripts/tile-video";
+</script>

@@ -1,0 +1,875 @@
+{
+  "slug": "splunk",
+  "title": "Splunk self-healing pipeline — Megan Yap",
+  "description": "Designed AI-powered root cause analysis and remediation for data ingestion alerts. Showcased to 6,000+ Splunk users during .conf25.",
+  "blocks": [
+    {
+      "type": "header",
+      "id": "b1",
+      "title": "Splunk self-healing pipeline",
+      "tags": [
+        "Internship",
+        "Shipped"
+      ],
+      "hero": {
+        "src": "/images/work/splunk/hero-banner.gif",
+        "alt": "Splunk Self-Healing Pipeline"
+      },
+      "facts": [
+        {
+          "label": "Team",
+          "lines": [
+            "2 PMs",
+            "5 Developers",
+            "1 Designer (me!)"
+          ]
+        },
+        {
+          "label": "Timeline",
+          "lines": [
+            "Jul 2025 – Aug 2025"
+          ]
+        },
+        {
+          "label": "Skills",
+          "lines": [
+            "Product Design"
+          ]
+        }
+      ],
+      "intro": "Designed feature diagnosing data ingestion alerts through AI-powered root cause analysis and remediation — cutting ticket resolution time by 95%. Showcased to 6,000+ Splunk users during .conf25."
+    },
+    {
+      "type": "metrics",
+      "id": "b2",
+      "metrics": [
+        {
+          "value": "95%",
+          "label": "faster ticket resolution"
+        },
+        {
+          "value": "6,000+",
+          "label": ".conf25 demo audience"
+        },
+        {
+          "value": "50+",
+          "label": "design iterations"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b4",
+      "anchor": "context",
+      "label": "Context",
+      "heading": "A sunny summer in Boulder, Colorado.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b3",
+          "html": "As an intern on Splunk’s Data Management team, I was responsible for crafting an entire end-to-end self-healing pipeline feature to be demoed to 6,000+ people at .conf, Splunk’s largest conference."
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b23",
+      "anchor": "user-problem",
+      "label": "User problem",
+      "heading": "It’s difficult and time-consuming to diagnose and resolve data ingestion issues.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b5",
+          "html": "Currently, Splunk users are able to ingest data into the platform for processing. However, issues can arise during this process — such as schema drift, which is when the structure of the data changes over time."
+        },
+        {
+          "type": "visual",
+          "id": "b6",
+          "name": "SchemaDrift"
+        },
+        {
+          "type": "text",
+          "id": "b7",
+          "html": "This can quickly lead to bigger issues when dealing with this data — however, the problem here is that usually, the root cause of an issue is not easily identifiable or resolvable due to the complexity of data ingestion."
+        },
+        {
+          "type": "statement",
+          "id": "b8",
+          "label": "Problem statement",
+          "accent": true,
+          "ground": "rose",
+          "html": "How might we allow users to efficiently identify potential root causes and remediation steps for triggered alerts?"
+        },
+        {
+          "type": "section",
+          "id": "b22",
+          "label": "Solution",
+          "heading": "A diagnosis tool that...",
+          "children": [
+            {
+              "type": "columns",
+              "id": "b21",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "group",
+                  "id": "b12",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b9",
+                      "src": "/images/work/splunk/solution-investigate.png",
+                      "alt": "Investigates triggered alerts",
+                      "ratio": "card",
+                      "fit": "contain"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b10",
+                      "html": "Investigates triggered alerts",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b11",
+                      "html": "Splunk AI should be able to collect data on each triggered alert by autonomously performing the right system checks."
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b16",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b13",
+                      "src": "/images/work/splunk/solution-root-cause.png",
+                      "alt": "Identifies the root cause of issues",
+                      "ratio": "card",
+                      "fit": "contain"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b14",
+                      "html": "Identifies the root cause of issues",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b15",
+                      "html": "This data should be used to identify the most likely root cause of an issue and how this affects related entities."
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b20",
+                  "children": [
+                    {
+                      "type": "figure",
+                      "id": "b17",
+                      "src": "/images/work/splunk/solution-remediate.png",
+                      "alt": "Remediates each root cause",
+                      "ratio": "card",
+                      "fit": "contain"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b18",
+                      "html": "Remediates each root cause",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b19",
+                      "html": "A solution should be suggested for each root cause, along with a way to auto-run these steps across the platform."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b47",
+      "anchor": "entry-points",
+      "label": "Entry point explorations",
+      "heading": "I needed to identify how this would integrate with the existing alerts page.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b24",
+          "html": "Each investigation was linked to one particular alert, so it made sense for both alert and investigation to be tied into a single table row."
+        },
+        {
+          "type": "text",
+          "id": "b25",
+          "html": "But here was the problem: these investigations were long latency tasks (they could take several hours), so how would users know how to come back if their corresponding alert was further down the page, or even on the next?"
+        },
+        {
+          "type": "visual",
+          "id": "b26",
+          "name": "LongLatencyTable"
+        },
+        {
+          "type": "text",
+          "id": "b9qob742j",
+          "html": "I explored different ways to integrate my feature into the existing alerts table such that long latency tasks wouldn't be hidden at the bottom of a list."
+        },
+        {
+          "type": "columns",
+          "id": "b31",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b27",
+              "src": "/images/work/splunk/entry-01-semi-separated-ui.mp4",
+              "alt": "Semi-separated investigations section",
+              "poster": "/images/work/splunk/entry-01-semi-separated-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b30",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b28",
+                  "html": "Semi-separated investigations section",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b29",
+                  "pros": [
+                    "Eye-catching (perfect for completed long latency tasks)"
+                  ],
+                  "cons": [
+                    "Not scalable",
+                    "Takes up a lot of real estate"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "columns",
+          "id": "b36",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b32",
+              "src": "/images/work/splunk/entry-02-separate-page-ui.mp4",
+              "alt": "Separate Investigations page",
+              "poster": "/images/work/splunk/entry-02-separate-page-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b35",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b33",
+                  "html": "Separate Investigations page",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b34",
+                  "pros": [
+                    "Scalable and easier to navigate"
+                  ],
+                  "cons": [
+                    "Duplicated content — confusing for users",
+                    "Extra step in the workflow"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "columns",
+          "id": "b41",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b37",
+              "src": "/images/work/splunk/entry-03-filter-cards-ui.mp4",
+              "alt": "Filter cards",
+              "poster": "/images/work/splunk/entry-03-filter-cards-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b40",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b38",
+                  "html": "Filter cards",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b39",
+                  "pros": [
+                    "Latency problem solved without information redundancy"
+                  ],
+                  "cons": [
+                    "Not up to accessibility standards",
+                    "Not a standard interaction pattern across Data Management"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "bry9z8mfu",
+          "html": "At the end, I decided that the best solution was a hybrid approach that allowed for the benefits of multiple different iterations."
+        },
+        {
+          "type": "section",
+          "id": "b46",
+          "label": "Final pick",
+          "heading": "Hybrid approach: status cards + separate filter",
+          "children": [
+            {
+              "type": "columns",
+              "id": "b45",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b42",
+                  "src": "/images/work/splunk/entry-final-hybrid-ui.mp4",
+                  "alt": "Final entry point design: hybrid status cards with separate filter",
+                  "poster": "/images/work/splunk/entry-final-hybrid-ui.webp",
+                  "wide": true
+                },
+                {
+                  "type": "group",
+                  "id": "b44",
+                  "children": [
+                    {
+                      "type": "prosCons",
+                      "id": "b43",
+                      "pros": [
+                        "Visibility for investigations under each status",
+                        "Accessibility compliant",
+                        "No redundant/duplicated content"
+                      ],
+                      "cons": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b68",
+      "anchor": "content",
+      "label": "Fleshing out the content",
+      "heading": "What do Splunk users actually want to see?",
+      "children": [
+        {
+          "type": "statement",
+          "id": "b48",
+          "label": "My goal",
+          "note": true,
+          "html": "Deliver exactly the right amount of context and supporting data for users to have trust in the AI diagnosis, without including irrelevant details"
+        },
+        {
+          "type": "text",
+          "id": "b49",
+          "html": "I figured the best people to talk to would be our in-house Getting Data In (GDI) SMEs, and so, I led several calls to identify what would be the most helpful for them during an average workflow diagnosing and remediating a data ingestion issue."
+        },
+        {
+          "type": "text",
+          "id": "b50",
+          "html": "Here are the three things the SMEs consistently reported would be helpful:"
+        },
+        {
+          "type": "visual",
+          "id": "b51",
+          "name": "SmeFindings"
+        },
+        {
+          "type": "section",
+          "id": "b57",
+          "label": "Initial handoff critique",
+          "heading": "I started by critiquing the rough draft that was handed off from my manager.",
+          "children": [
+            {
+              "type": "columns",
+              "id": "b56",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "figure",
+                  "id": "b52",
+                  "src": "/images/work/splunk/content-initial-handoff-ui.mp4",
+                  "alt": "Initial prototype handoff with critique annotations",
+                  "poster": "/images/work/splunk/content-initial-handoff-ui.webp",
+                  "wide": true
+                },
+                {
+                  "type": "group",
+                  "id": "b55",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b53",
+                      "html": "Initial prototype handoff &amp; critique",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "prosCons",
+                      "id": "b54",
+                      "pros": [
+                        "Completely integrates into current flow",
+                        "Extremely specific about checks performed"
+                      ],
+                      "cons": [
+                        "Limited real estate for comprehensive results, especially for exploring multiple root causes",
+                        "Heavy focus on alert details, which are less important",
+                        "No consideration for remediation"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b67",
+          "label": "Content layout",
+          "heading": "Figuring out how to deliver dense content in a lightweight way.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b58",
+              "html": "With these initial insights, the next step was exploring how I could communicate all of this in a structured, easy-to-read way."
+            },
+            {
+              "type": "text",
+              "id": "b120",
+              "html": "I first tried having a dual pane page."
+            },
+            {
+              "type": "figure",
+              "id": "b59",
+              "src": "/images/work/splunk/content-layout-overload.png",
+              "alt": "A layout with the root cause analysis, checks and timeline on the left and the recommendations and configuration files on the right",
+              "caption": "Information overload"
+            },
+            {
+              "type": "prosCons",
+              "id": "b118",
+              "pros": [],
+              "cons": [
+                "There’s so much going on",
+                "Not all of this content is equally important"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "b121",
+              "html": "Then, I tried splitting the information into two tabs: Diagnosis and Remediation."
+            },
+            {
+              "type": "figure",
+              "id": "b60",
+              "src": "/images/work/splunk/content-layout-tabs.png",
+              "alt": "A layout that splits the diagnosis and the remediation into tabs",
+              "caption": "Too many tabs"
+            },
+            {
+              "type": "prosCons",
+              "id": "b119",
+              "pros": [],
+              "cons": [
+                "Too little content",
+                "A lot of clicking necessary"
+              ]
+            },
+            {
+              "type": "section",
+              "id": "b66",
+              "label": "Final pick",
+              "heading": "Linear structure with collapsible sections",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b122",
+                  "html": "I settled on something a lot more digestible, while still allowing users to show the right amount of information needed."
+                },
+                {
+                  "type": "figure",
+                  "id": "b62",
+                  "src": "/images/work/splunk/content-layout-final.png",
+                  "alt": "Final content layout: linear structure with collapsible sections"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b63",
+                  "pros": [
+                    "Order of information consumption now follows user workflow",
+                    "Content can be hidden when not relevant"
+                  ],
+                  "cons": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b87",
+      "anchor": "root-cause",
+      "label": "Root cause: linear or tree-like?",
+      "heading": "After leading feedback meetings with GDI SMEs, I found something new.",
+      "children": [
+        {
+          "type": "text",
+          "id": "b69",
+          "html": "Talking to the team, I learned that there wasn’t necessarily an obvious root cause and associated solution for every alert. In reality, there could be multiple potential paths as to how a data ingestion issue might be both identified as well as remediated — even with the exact same context and checks performed. This meant that you could have root causes and solutions branching out like a tree."
+        },
+        {
+          "type": "statement",
+          "id": "b70",
+          "label": "User insight",
+          "html": "Each investigated alert can have multiple root causes, and each root cause can have multiple solutions."
+        },
+        {
+          "type": "visual",
+          "id": "b71",
+          "name": "RootCauseTree"
+        },
+        {
+          "type": "text",
+          "id": "b72",
+          "html": "These were two of the iterations I explored."
+        },
+        {
+          "type": "columns",
+          "id": "b77",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b73",
+              "src": "/images/work/splunk/rootcause-01-multiple-pages-ui.mp4",
+              "alt": "Multiple pages for root causes and solutions",
+              "poster": "/images/work/splunk/rootcause-01-multiple-pages-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b76",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b74",
+                  "html": "Multiple pages for root causes and solutions",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b75",
+                  "pros": [
+                    "Users are able to review all potential root causes before diving into one",
+                    "Extremely linear and structured. Easy to follow"
+                  ],
+                  "cons": [
+                    "Requires many clicks to navigate. High friction",
+                    "Troublesome to view a different root cause if one path already explored"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "columns",
+          "id": "b82",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b78",
+              "src": "/images/work/splunk/rootcause-02-three-column-ui.mp4",
+              "alt": "Three-column view",
+              "poster": "/images/work/splunk/rootcause-02-three-column-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b81",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b79",
+                  "html": "Three-column view",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b80",
+                  "pros": [
+                    "All information is viewable at a glance immediately",
+                    "Easy to instantly move to another root cause or solution"
+                  ],
+                  "cons": [
+                    "Overwhelming information density",
+                    "Interaction pattern may not be as intuitive to navigate"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b84",
+          "label": "Final solution",
+          "heading": "We decided to reduce the scope to just high confidence one root cause per issue to avoid overwhelming users.",
+          "children": [
+            {
+              "type": "figure",
+              "id": "b83",
+              "src": "/images/work/splunk/rootcause-final-linear-ui.mp4",
+              "alt": "Final solution: single root cause per issue in linear format",
+              "poster": "/images/work/splunk/rootcause-final-linear-ui.webp"
+            }
+          ]
+        },
+        {
+          "type": "statement",
+          "id": "b86",
+          "label": "Design consideration",
+          "note": true,
+          "html": "I also added indicators to the rest of the interface once a specific solution has been applied by the user. This is so users can track changes they have made."
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "b116",
+      "anchor": "final-solution",
+      "label": "Key flows",
+      "heading": "The final result",
+      "children": [
+        {
+          "type": "columns",
+          "id": "b92",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b88",
+              "src": "/images/work/splunk/flow-01-create-investigations-ui.mp4",
+              "alt": "Create investigations for alerts and monitor Splunk AI’s progress",
+              "poster": "/images/work/splunk/flow-01-create-investigations-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b91",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b89",
+                  "html": "Create investigations for alerts and monitor Splunk AI’s progress",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "text",
+                  "id": "b90",
+                  "html": "Choose which alerts to begin investigations for, and initiate a long-latency task."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "columns",
+          "id": "b97",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b93",
+              "src": "/images/work/splunk/flow-02-examine-root-cause-ui.mp4",
+              "alt": "Examine the root cause and associated details",
+              "poster": "/images/work/splunk/flow-02-examine-root-cause-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b96",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b94",
+                  "html": "Examine the root cause and associated details",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "text",
+                  "id": "b95",
+                  "html": "View important information about the root cause of the issue, how this has affected related entities, and the checks performed by Splunk AI."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "columns",
+          "id": "b102",
+          "cols": 3,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b98",
+              "src": "/images/work/splunk/flow-03-auto-apply-ui.mp4",
+              "alt": "Auto-apply a suggested solution",
+              "poster": "/images/work/splunk/flow-03-auto-apply-ui.webp",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b101",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b99",
+                  "html": "Auto-apply a suggested solution",
+                  "style": "heading",
+                  "level": 3
+                },
+                {
+                  "type": "text",
+                  "id": "b100",
+                  "html": "Explore multiple recommended suggestions, and auto-apply one of choice."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "b115",
+          "label": "Reflection",
+          "heading": "Making a tangible impact on real users.",
+          "children": [
+            {
+              "type": "text",
+              "id": "b103",
+              "html": "As an intern, I didn’t expect to be selected to be the sole designer on an entire feature that would not only actually be shipped to users, but also be showcased to 6,000+ people at .conf25! It was an honor to be placed on this project, and I learned so much in the process as well as from the amazing Data Management design team."
+            },
+            {
+              "type": "columns",
+              "id": "b113",
+              "cols": 3,
+              "children": [
+                {
+                  "type": "group",
+                  "id": "b106",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b104",
+                      "html": "In the real world, constraints change all the time",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b105",
+                      "html": "I had to deal with lots of uncertainty, even just in terms of what the 2 PMs each wanted — I learned that asking questions as well as checking in and aligning are essential."
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b109",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b107",
+                      "html": "Stepping up to the challenge = the best chance to learn",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b108",
+                      "html": "Originally, this feature wasn’t a part of the projects assigned to me. But because I volunteered for this project, I was able to really push myself and grow outside of my comfort zone."
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "id": "b112",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "b110",
+                      "html": "It’s important to trust yourself as a designer",
+                      "style": "heading"
+                    },
+                    {
+                      "type": "text",
+                      "id": "b111",
+                      "html": "Not all feedback needs to be followed, especially if those giving it are not in the user group being designed for. And ultimately, it’s also important to trust my own judgement as a designer."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "figure",
+              "id": "b114",
+              "src": "/images/work/splunk/intern-friends.JPG",
+              "alt": "Megan and her intern friends",
+              "caption": "My intern friends and I on a hike!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "nextCase",
+      "id": "b117",
+      "title": "Lingofable — learning languages through stories",
+      "href": "/work/lingofable",
+      "blurb": "A language app focused on learning through stories — launched on the App Store and pitched to Pinterest's ex-CPO.",
+      "image": "/images/work/lingofable/hero-banner.png"
+    }
+  ]
+}

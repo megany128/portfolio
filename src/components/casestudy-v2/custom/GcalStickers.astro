@@ -1,0 +1,392 @@
+---
+/*
+  GcalStickers — GCal Wrapped's two laptop stickers, loose on the page with no
+  panel behind them. Each one peels off the way the Sticker Club's do: an edge
+  folds up under the pull until it comes away, it is carried by where it was
+  taken hold of, and let go anywhere it flies back to its own spot and is
+  smoothed down. A custom part: it stays in code and a case study places it
+  as a block.
+*/
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Taken like every custom part; the stickers stand on the page itself. */
+  ground?: Ground;
+}
+
+const IMG = "/images/work/gcal-wrapped";
+const stickers = [
+  { src: `${IMG}/sticker-locked-in.webp`, alt: "Sticker: the GCal mascot in glasses with a book, labelled locked in, 24/7", size: [456, 424], tilt: -4 },
+  { src: `${IMG}/sticker-need-a-nap.webp`, alt: "Sticker: the GCal mascot asleep, labelled need a nap, 24/7", size: [503, 393], tilt: 3 },
+];
+---
+
+<div class="stickers" data-gcal-stickers>
+  {
+    stickers.map((sticker) => (
+      <span
+        class="stickers__one"
+        data-toy
+        data-cursor="grow"
+        style={`--tilt: ${sticker.tilt}deg; --w: ${sticker.size[0]}; --art: url("${sticker.src}")`}
+      >
+        <span class="stickers__front">
+          <img
+            src={sticker.src}
+            alt={sticker.alt}
+            width={sticker.size[0]}
+            height={sticker.size[1]}
+            loading="lazy"
+            decoding="async"
+            draggable="false"
+          />
+        </span>
+        {/* The underside, seen where an edge is folded over while it is peeled. */}
+        <span class="stickers__back" aria-hidden="true" hidden />
+      </span>
+    ))
+  }
+</div>
+
+<style>
+  .stickers {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-6);
+    margin-block: var(--space-6);
+  }
+  /* Each as wide as it was drawn beside the other, so the pair keeps its proportions. */
+  .stickers__one {
+    position: relative;
+    display: block;
+    flex: 0 1 calc(var(--w) * 0.5px);
+    min-width: 0;
+    transform: rotate(var(--tilt));
+    cursor: grab;
+    /* A sideways pull is the sticker's; up and down still scrolls the page. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stickers__one[data-lifted] {
+    cursor: grabbing;
+    will-change: transform;
+  }
+  .stickers__front {
+    display: block;
+  }
+  .stickers__front img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+  .stickers__back {
+    position: absolute;
+    inset: 0;
+    background: var(--color-fill-soft);
+    mask: var(--art) center / 100% 100% no-repeat;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { play } from "../../../lib/sound";
+
+  /* The Sticker Club's peel (src/pages/sticker-club.astro): how fast the fold crosses a
+     sticker as it is pulled, how far across before it comes off, what stays curled in the
+     hand, how much pull the glue takes up first, and the fastest the fold may cross. */
+  const PEEL_RATE = 0.9;
+  const PEEL_OFF = 0.8;
+  const PEEL_CURL = 0.14;
+  const PEEL_GRIP = 14;
+  const PEEL_SPEED = 4.5;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+  /* A fold is a straight line across the sticker. On one side it is still stuck down; the
+     other side has come up and lies folded back over the line, underside showing. */
+  type Pt = [number, number];
+  const cut = (pts: Pt[], ux: number, uy: number, s: number, sign: 1 | -1): Pt[] => {
+    const out: Pt[] = [];
+    const side = (q: Pt) => (q[0] * ux + q[1] * uy - s) * sign;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const da = side(a);
+      const db = side(b);
+      if (da >= 0) out.push(a);
+      if ((da > 0 && db < 0) || (da < 0 && db > 0)) {
+        const t = da / (da - db);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    });
+    return out;
+  };
+  const shape = (pts: Pt[]) =>
+    pts.length < 3
+      ? "inset(50%)"
+      : `polygon(${pts.map((q) => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(", ")})`;
+
+  let top = 1;
+
+  function wireSticker(el: HTMLElement) {
+    const front = el.querySelector<HTMLElement>(".stickers__front");
+    const back = el.querySelector<HTMLElement>(".stickers__back");
+    if (!front || !back) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ease = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "ease-out";
+    const tilt = parseFloat(el.style.getPropertyValue("--tilt")) || 0;
+    const turn = (tilt * Math.PI) / 180;
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+
+    /* f is how much has come up, 0…1, starting from the edge that faces away from (ux, uy). */
+    const setFold = (ux: number, uy: number, f: number) => {
+      if (f < 0.004 || (!ux && !uy)) {
+        front.style.clipPath = "";
+        back.hidden = true;
+        return;
+      }
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const box: Pt[] = [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ];
+      const along = box.map((q) => q[0] * ux + q[1] * uy);
+      const lo = Math.min(...along);
+      const s = lo + (Math.max(...along) - lo) * Math.min(f, 1);
+      front.style.clipPath = shape(cut(box, ux, uy, s, 1));
+      back.style.clipPath = shape(cut(box, ux, uy, s, -1));
+      /* The part that has come up, mirrored in the fold line. */
+      back.style.transform =
+        `matrix(${(1 - 2 * ux * ux).toFixed(4)}, ${(-2 * ux * uy).toFixed(4)}, ${(-2 * ux * uy).toFixed(4)}, ` +
+        `${(1 - 2 * uy * uy).toFixed(4)}, ${(2 * s * ux).toFixed(2)}, ${(2 * s * uy).toFixed(2)})`;
+      back.hidden = false;
+    };
+    let folding = 0;
+    /* Runs a fold from one amount to another. Down to nothing, it is the sticker being smoothed flat. */
+    const foldTo = (ux: number, uy: number, a: number, b: number, ms: number, delay = 0) => {
+      cancelAnimationFrame(folding);
+      const t0 = performance.now() + delay;
+      const step = (now: number) => {
+        if (!el.isConnected) return;
+        const t = clamp((now - t0) / ms, 0, 1);
+        setFold(ux, uy, a + (b - a) * (1 - (1 - t) ** 3));
+        if (t < 1) folding = requestAnimationFrame(step);
+      };
+      step(performance.now());
+    };
+
+    type Drag = {
+      pid: number;
+      rect: DOMRect;
+      /* Still stuck down with an edge coming up, or off and in the hand. */
+      phase: "peel" | "held";
+      /* The sticker's own middle, where it goes back to. */
+      cx: number;
+      cy: number;
+      x0: number;
+      y0: number;
+      px: number;
+      py: number;
+      /* The fold: which way it travels across the sticker, in the sticker's own axes, and how far it has got. */
+      ux: number;
+      uy: number;
+      f: number;
+      w: number;
+      h: number;
+      /* When it came off, and where it is drawn while it catches up with the hand. */
+      offAt: number;
+      sx: number;
+      sy: number;
+      /* Pointer offset from the sticker's centre, and where on it the grab is (−1…1). */
+      ox: number;
+      oy: number;
+      gx: number;
+      gy: number;
+      x: number;
+      y: number;
+      vx: number;
+      lastX: number;
+      lastT: number;
+      lift: number;
+      swing: number;
+      swingV: number;
+    };
+    let drag: Drag | null = null;
+    let raf = 0;
+
+    /* Peeled far enough: it comes off, and is held by wherever the hand has got to. */
+    const detach = (d: Drag, now: number) => {
+      d.phase = "held";
+      d.offAt = now;
+      d.ox = clamp(d.px - d.cx, -d.w * 0.4, d.w * 0.4);
+      d.oy = clamp(d.py - d.cy, -d.h * 0.4, d.h * 0.4);
+      d.gx = d.ox / (d.w / 2);
+      d.gy = d.oy / (d.h / 2);
+      d.x = d.px - d.ox;
+      d.y = d.py - d.oy;
+      el.setAttribute("data-lifted", "");
+      play("peel");
+    };
+
+    const draw = (now: number) => {
+      if (!drag) return;
+      const d = drag;
+      const dt = Math.min(0.032, (now - d.lastT) / 1000 || 0.016);
+      d.lastT = now;
+      raf = requestAnimationFrame(draw);
+
+      if (d.phase === "peel") {
+        /* How far the hand has pulled, turned into the sticker's own axes. */
+        const dx = d.px - d.x0;
+        const dy = d.py - d.y0;
+        const lx = dx * cos + dy * sin;
+        const ly = dy * cos - dx * sin;
+        const dist = Math.hypot(lx, ly);
+        if (reduce) {
+          if (dist > 4) detach(d, now);
+          return;
+        }
+        if (dist > 2) {
+          /* The fold runs across the pull, and turns with it without twitching. */
+          const k = d.ux || d.uy ? Math.min(1, dt * 24) : 1;
+          const ux = d.ux + (lx / dist - d.ux) * k;
+          const uy = d.uy + (ly / dist - d.uy) * k;
+          const len = Math.hypot(ux, uy) || 1;
+          d.ux = ux / len;
+          d.uy = uy / len;
+        }
+        const across = Math.abs(d.ux) * d.w + Math.abs(d.uy) * d.h || 1;
+        /* The glue gives slowly, then all at once: the first of the pull barely lifts the edge. */
+        const pulled = dist - PEEL_GRIP * (1 - Math.exp(-dist / PEEL_GRIP));
+        /* A hand that has left the sticker has pulled far enough: the rest of it comes up after it. */
+        const gone = d.px < d.rect.left || d.px > d.rect.right || d.py < d.rect.top || d.py > d.rect.bottom;
+        const want = gone ? 1 : dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
+        d.f = Math.min(want, d.f + PEEL_SPEED * dt);
+        setFold(d.ux, d.uy, d.f);
+        if (d.f >= PEEL_OFF) detach(d, now);
+        return;
+      }
+
+      d.lift += (1 - d.lift) * Math.min(1, dt * 18);
+      /* Off the page, most of the fold falls flat; a little stays curled. */
+      if (!reduce && Math.abs(d.f - PEEL_CURL) > 0.002) {
+        d.f += (PEEL_CURL - d.f) * Math.min(1, dt * 16);
+        setFold(d.ux, d.uy, d.f);
+      }
+      /* It jumps into the hand, then moves exactly with it. */
+      const caught = reduce ? 1 : clamp((now - d.offAt) / 140, 0, 1);
+      const eased = 1 - (1 - caught) ** 3;
+      d.sx = d.cx + (d.x - d.cx) * eased;
+      d.sy = d.cy + (d.y - d.cy) * eased;
+      /* Held by one point, it trails behind the hand and swings back. */
+      const target = reduce ? 0 : clamp(d.vx * 0.045, -22, 22);
+      d.swingV += ((target - d.swing) * 220 - d.swingV * 16) * dt;
+      d.swing += d.swingV * dt;
+      d.vx *= Math.max(0, 1 - dt * 8);
+      el.style.transform =
+        `translate3d(${(d.sx - d.cx).toFixed(1)}px, ${(d.sy - d.cy).toFixed(1)}px, 0) perspective(480px) ` +
+        `rotateX(${(d.gy * 16 * d.lift).toFixed(2)}deg) rotateY(${(-d.gx * 16 * d.lift).toFixed(2)}deg) ` +
+        `rotate(${(tilt + d.swing).toFixed(2)}deg) scale(${(1 + 0.14 * d.lift).toFixed(3)})`;
+    };
+
+    const drop = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.pid) return;
+      const d = drag;
+      drag = null;
+      cancelAnimationFrame(raf);
+      el.removeAttribute("data-lifted");
+      if (d.phase === "peel") {
+        /* Let go before it came off: the edge rolls back down where it was. */
+        if (d.f > 0) foldTo(d.ux, d.uy, d.f, 0, 180 + 220 * d.f);
+        return;
+      }
+      /* It only sticks in its own spot: let go anywhere, it goes back there, and the
+         curl is smoothed out last. */
+      const from = el.style.transform;
+      el.style.transform = "";
+      if (reduce) {
+        setFold(0, 0, 0);
+        play("stick");
+        return;
+      }
+      foldTo(d.ux, d.uy, d.f, 0, 240, 80);
+      setTimeout(() => play("stick"), 280);
+      el.animate([{ transform: from }, { transform: `rotate(${tilt}deg)` }], { duration: 320, easing: ease });
+    };
+
+    el.addEventListener("pointerdown", (event) => {
+      if (drag || event.button !== 0) return;
+      event.preventDefault();
+      el.getAnimations().forEach((animation) => animation.finish());
+      cancelAnimationFrame(folding);
+      setFold(0, 0, 0);
+      const rect = el.getBoundingClientRect();
+      drag = {
+        pid: event.pointerId,
+        rect,
+        phase: "peel",
+        cx: rect.left + rect.width / 2,
+        cy: rect.top + rect.height / 2,
+        x0: event.clientX,
+        y0: event.clientY,
+        px: event.clientX,
+        py: event.clientY,
+        ux: 0,
+        uy: 0,
+        f: 0,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+        offAt: 0,
+        sx: 0,
+        sy: 0,
+        ox: 0,
+        oy: 0,
+        gx: 0,
+        gy: 0,
+        x: 0,
+        y: 0,
+        vx: 0,
+        lastX: event.clientX,
+        lastT: performance.now(),
+        lift: 0,
+        swing: 0,
+        swingV: 0,
+      };
+      /* The one being held goes on top of the other. */
+      el.style.zIndex = String(++top);
+      el.setPointerCapture(event.pointerId);
+      raf = requestAnimationFrame(draw);
+    });
+    el.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.pid) return;
+      const d = drag;
+      d.px = event.clientX;
+      d.py = event.clientY;
+      if (d.phase === "held") {
+        d.x = event.clientX - d.ox;
+        d.y = event.clientY - d.oy;
+        d.vx = d.vx * 0.6 + (event.clientX - d.lastX) * 24;
+      }
+      d.lastX = event.clientX;
+    });
+    el.addEventListener("pointerup", drop);
+    el.addEventListener("pointercancel", drop);
+  }
+
+  function wireStickers() {
+    const toys = document.querySelectorAll<HTMLElement>("[data-gcal-stickers] [data-toy]:not([data-wired])");
+    for (const toy of toys) {
+      toy.dataset.wired = "";
+      wireSticker(toy);
+    }
+  }
+  document.addEventListener("astro:page-load", wireStickers);
+  wireStickers();
+</script>

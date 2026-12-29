@@ -1,0 +1,59 @@
+---
+/*
+  Columns — two, three or four equal columns on the Work grid's gutters. A
+  child with `data-span="2"` (a Figure with `span`) takes all but one of them:
+  two of three, or three of four where the picture wants more of the row.
+*/
+interface Props {
+  cols?: 2 | 3 | 4;
+}
+const { cols = 3 } = Astro.props;
+---
+
+<div class="columns" data-cols={cols}>
+  <slot />
+</div>
+
+<style>
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    row-gap: var(--grid-gap-y);
+    align-items: start;
+  }
+  .columns[data-cols="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .columns > :global(*) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  /* A label and the aside under it are one caption: nothing between their lines. */
+  .columns > :global(*) > :global(.t-body + .t-aside) {
+    margin-top: calc(var(--space-2) * -1);
+  }
+  .columns[data-cols="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .columns > :global([data-span="2"]) {
+    grid-column: span 2;
+  }
+  .columns[data-cols="4"] > :global([data-span="2"]) {
+    grid-column: span 3;
+  }
+
+  @media (max-width: 560px) {
+    .columns,
+    .columns[data-cols="2"],
+    .columns[data-cols="4"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .columns > :global([data-span="2"]),
+    .columns[data-cols="4"] > :global([data-span="2"]) {
+      grid-column: auto;
+    }
+  }
+</style>

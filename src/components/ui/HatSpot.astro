@@ -1,0 +1,107 @@
+---
+/*
+  HatSpot — a hat lying on the page. Click it and it floats over to the pet
+  and lands on his head. Once a hat has been picked up its spot stays empty.
+  Position it from the parent (absolute, inside a relative wrapper); it takes
+  no room of its own that way.
+*/
+import Hat from "./Hat.astro";
+import { HATS, type HatId } from "../../lib/club";
+
+interface Props {
+  hat: HatId;
+  class?: string;
+}
+const { hat, class: className } = Astro.props;
+const name = HATS.find((h) => h.id === hat)!.name.toLowerCase();
+---
+
+<button
+  class:list={["hat-spot", className]}
+  type="button"
+  data-hat-spot={hat}
+  data-cursor="grow"
+  aria-label={`Pick up the ${name}`}
+>
+  <Hat hat={hat} />
+</button>
+
+<style>
+  .hat-spot {
+    position: relative;
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--duration-base) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  /* A larger target than the hat itself. */
+  .hat-spot::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--space-2) * -1);
+  }
+  .hat-spot[data-ready] {
+    opacity: 1;
+    visibility: visible;
+  }
+  .hat-spot[hidden] {
+    display: none;
+  }
+  /* On its way to the pet: the spot is already empty. */
+  .hat-spot[data-taken] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hat-spot:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hat-spot:hover {
+      transform: translateY(calc(var(--space-1) * -0.5));
+    }
+    .hat-spot:hover:active {
+      transform: translateY(calc(var(--space-1) * -0.5)) scale(0.97);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hat-spot:active,
+    .hat-spot:hover,
+    .hat-spot:hover:active {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { getClub, collectHat, type HatId } from "../../lib/club";
+
+  /* Show the hats still lying around; hide the ones the pet already owns. */
+  function sync() {
+    const owned = getClub().hats;
+    document.querySelectorAll<HTMLButtonElement>("[data-hat-spot]").forEach((spot) => {
+      const id = spot.dataset.hatSpot as HatId;
+      const has = owned.includes(id);
+      spot.hidden = has;
+      spot.toggleAttribute("data-ready", !has);
+
+      if (spot.dataset.wired) return;
+      spot.dataset.wired = "1";
+      spot.addEventListener("click", () => {
+        if (spot.hasAttribute("data-taken")) return;
+        spot.setAttribute("data-taken", "");
+        // The pet flies it over and collects it. Without him, just keep it.
+        if (window.pet && document.querySelector("[data-site-pet]")) {
+          document.dispatchEvent(new CustomEvent("pet:hat", { detail: { hat: id, from: spot } }));
+        } else {
+          collectHat(id);
+        }
+      });
+    });
+  }
+
+  sync();
+  document.addEventListener("astro:page-load", sync);
+  document.addEventListener("club:change", sync);
+</script>

@@ -1,336 +1,150 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import Sidebar from "../components/home/Sidebar.astro";
-import Footer from "../components/home/Footer.astro";
-import CustomCursor from "../components/home/CustomCursor.astro";
-import CommunityCard from "../components/about/CommunityCard.astro";
-import FavoritesShelf from "../components/about/FavoritesShelf.astro";
-// import StickerStamp from "../components/about/StickerStamp.astro";
-import { getCurrentVisitor } from "../lib/visitor-server";
+/* About — photos with captions, bio, experience and appearances, ideas. */
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { aboutLd } from "../lib/seo";
+import ThumbStrip from "../components/ui/ThumbStrip.astro";
+import Timeline from "../components/ui/Timeline.astro";
+import HoverPreview from "../components/ui/HoverPreview.astro";
+import HatSpot from "../components/ui/HatSpot.astro";
+import { PHOTOS, EXPERIENCE, APPEARANCES, IDEAS } from "../lib/about";
+import { EMAIL } from "../lib/site";
 
 export const prerender = false;
-
-const visitor = await getCurrentVisitor(Astro);
-const cursorColor = visitor?.color ?? "pink";
 ---
 
-<BaseLayout
+<SiteLayout
   title="About — Megan Yap"
-  description="Grew up in sunny Malaysia, now exploring tech and design as an incoming senior at Cornell. Always happy to chat — on the lookout for good conversations :)"
+  description="Megan Yap is a product designer who studied Computer Science at Cornell. Builder of Skloňuj, GCal Wrapped and Lingofable."
+  active="about"
+  type="profile"
+  jsonLd={aboutLd()}
 >
-  <div class="flex items-stretch flex-1">
-    <Sidebar
-      active="about"
-      anon={!visitor}
-      visitorCard={visitor
-        ? {
-            name: visitor.name,
-            color: visitor.color,
-            number: visitor.number,
-            issuedAt: visitor.issuedAt,
-            signature: visitor.signature,
-          }
-        : null}
-    />
+  <article class="about t-body c-mute">
+    <h1 class="sr-only">About Megan</h1>
 
-    <main
-      class="flex flex-col gap-8 sm:gap-10 lg:gap-14 p-4 sm:p-6 md:p-10 min-w-0 flex-1 w-full max-w-[1100px] mx-auto"
-    >
-      <section class="flex flex-col gap-4 about-section" data-about-section>
-        <h1
-          class="font-[family-name:var(--font-display)] font-light text-[28px] sm:text-[32px] md:text-[36px] leading-tight text-[var(--color-ink)]"
-        >
-          Hi, I&rsquo;m Megan!
-        </h1>
-        <div
-          class="font-[family-name:var(--font-body)] text-base text-[var(--color-ink-dim)] leading-relaxed flex flex-col gap-4 max-w-[58rem]"
-        >
+    <div class="about__intro">
+      <ThumbStrip thumbs={PHOTOS} captionFor="about-caption" every={5} />
+      <HatSpot hat="bucket" class="about__hat" />
+      <div class="about__cols">
+        <div class="about__prose">
           <p>
-            I grew up in sunny Malaysia and am now exploring the magical world of tech and design as
-            a rising senior at Cornell. I started off with designing stickers and stationery
-            products, but now I spend most of my spare time in the digital world tinkering away!
+            As a product designer who studied Computer Science at Cornell, I feel that
+            <strong class="t-strong c-accent">builder</strong> is the word that most accurately describes me.
           </p>
-          <p>When I&rsquo;m not dreaming up product ideas, you can find me:</p>
-          <ul class="about-list list-none pl-0 flex flex-col gap-1">
-            <li data-about-li style="--li-emoji: '🌱';">
-              <span class="about-list__marker" aria-hidden="true">
-                <span class="about-list__dot">•</span>
-                <span class="about-list__emoji">🌱</span>
-              </span>
-              <span class="about-list__text"
-                >Terraforming worlds and building zoos in my favorite board games</span
-              >
-            </li>
-            <li data-about-li style="--li-emoji: '⚔️';">
-              <span class="about-list__marker" aria-hidden="true">
-                <span class="about-list__dot">•</span>
-                <span class="about-list__emoji">⚔️</span>
-              </span>
-              <span class="about-list__text">Learning a new language (again)</span>
-            </li>
-            <li data-about-li style="--li-emoji: '📖';">
-              <span class="about-list__marker" aria-hidden="true">
-                <span class="about-list__dot">•</span>
-                <span class="about-list__emoji">📖</span>
-              </span>
-              <span class="about-list__text">Lost in a Brandon Sanderson novel</span>
-            </li>
-          </ul>
           <p>
-            Always happy to chat! I&rsquo;m on the lookout for good conversations :)
+            I love building in gaps that haven’t been previously explored, and am constantly drawn to the puzzle
+            of solving product problems. Most recently, I shipped
+            <a
+              class="link-prose"
+              href="https://sklonuj.com"
+              target="_blank"
+              rel="noopener"
+              data-preview-image="/images/projects/sklonuj.png">Skloňuj</a
+            >, a Czech
+            practice site, with over 350k drills completed by learners!
+          </p>
+          <p>
+            Outside of designing, I adore language learning, reading, board games, and video games. Right now,
+            I’m loving GTA VI and Twilight Struggle.
           </p>
         </div>
-
-        <div
-          data-portraits
-          class="portrait-strip grid grid-cols-2 lg:grid-cols-[1fr_2fr_1fr] gap-4 lg:gap-8 mt-2 relative items-start lg:items-stretch"
-        >
-          <div
-            class="portrait-wrap justify-self-end lg:justify-self-stretch"
-            data-portrait
-            data-cursor="photo"
-            data-cursor-label="hi there!"
-            style="--base-rot: -2.5deg;"
-          >
-            <img
-              src="/images/about/portrait-1.jpg"
-              alt="Megan portrait"
-              class="portrait rounded-[10px] object-cover w-[140px] h-[230px] sm:w-[170px] sm:h-[280px] md:w-[200px] md:h-[320px] lg:w-full lg:h-[360px]"
-            />
-          </div>
-          <div
-            class="portrait-wrap col-span-2 lg:col-span-1 lg:order-none flex justify-center"
-            data-portrait
-            data-cursor="photo"
-            data-cursor-label="caught in the wild. photo by simon"
-            style="--base-rot: 1.5deg;"
-          >
-            <img
-              src="/images/about/portrait-2.webp"
-              alt="Megan candid"
-              class="portrait rounded-[10px] object-cover w-full max-w-[427px] h-[220px] sm:h-[300px] md:h-[340px] lg:max-w-none lg:w-full lg:h-[360px]"
-            />
-          </div>
-          <div
-            class="portrait-wrap justify-self-start lg:justify-self-stretch"
-            data-portrait
-            data-cursor="photo"
-            data-cursor-label="ipoh, malaysia"
-            style="--base-rot: -1.75deg;"
-          >
-            <img
-              src="/images/about/portrait-3.webp"
-              alt="Megan portrait"
-              class="portrait rounded-[12px] object-cover w-[140px] h-[230px] sm:w-[170px] sm:h-[280px] md:w-[200px] md:h-[320px] lg:w-full lg:h-[360px]"
-            />
-          </div>
+        <div class="about__caption" id="about-caption" role="tabpanel" aria-live="polite">
+          <p class="t-aside about__caption-text" data-caption-text>{PHOTOS[0]!.caption}</p>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section class="flex flex-col gap-4 about-section" data-about-section>
-        <h2
-          class="font-[family-name:var(--font-mono)] text-sm sm:text-base uppercase text-[var(--color-ink-dim)]"
-        >
-          My Communities
-        </h2>
-        <div class="flex flex-col md:flex-row gap-4 md:gap-6 items-stretch md:items-start">
-          <CommunityCard
-            icon="/images/communities/dti-icon.png"
-            iconWidth={24}
-            iconHeight={24}
-            title="Digital Tech & Innovation"
-            description="I've been on DTI since my freshman year and have been active as Product Lead, CU Reviews PM, and Incubator PM/Designer Engineer! I've grown so much on DTI, and am so happy to be giving back as a mentor and instructor now."
-            photo="/images/communities/dti-photo.png"
-          />
-          <CommunityCard
-            icon="/images/communities/dcc-icon.png"
-            iconWidth={13}
-            iconHeight={24}
-            iconRounded={false}
-            title="Design Consulting at Cornell"
-            description="DCC is where I first got into design — it was in this club that I learned Figma for the first time and truly understood the fundamentals of how to create good user experiences. Being in this community has been lovely!"
-            photo="/images/communities/dcc-photo.png"
-          />
-          <CommunityCard
-            icon="/images/communities/armada-icon.png"
-            iconWidth={36}
-            iconHeight={24}
-            iconRounded={false}
-            title="Armada"
-            description="I just joined Armada as a builder — it's an awesome club that is sponsored by Jared Friedman (YC) and Anthropic. Everyone in Armada is insanely cracked and I'm looking forward to getting to know the people here!"
-            photo="/images/communities/armada-photo.jpeg"
-          />
-        </div>
-      </section>
+    <div class="about__cols">
+      <Timeline label="Experience" items={EXPERIENCE} />
+      <Timeline label="Appearances" items={APPEARANCES} />
+    </div>
 
-      <FavoritesShelf />
-    </main>
-  </div>
+    <div class="about__ideas">
+      <p>
+        Right now, I want to improve my craft and be more intentional about what I spend my time on. I’m on the
+        lookout for big and exciting projects where I can re-discover what design and human creativity mean to
+        me. Here’s a short but incomplete list of ideas I have:
+      </p>
+      <ul class="list">
+        {IDEAS.map((idea) => <li>{idea}</li>)}
+      </ul>
+    </div>
 
-  <Footer color={cursorColor} active="about" />
-
-  <CustomCursor color={cursorColor} />
-
-  <!-- <StickerStamp /> -->
-</BaseLayout>
+    <p>
+      Feel free to reach out at <a class="link" href={`mailto:${EMAIL}`}>{EMAIL}</a> if you want to chat! I’m
+      always on the lookout for new friends and opportunities.
+    </p>
+  </article>
+  <HoverPreview slot="after" />
+</SiteLayout>
 
 <style>
-  /* ===========================================================
-     Section entry — soft fade + slide using IntersectionObserver.
-     =========================================================== */
-  .about-section {
-    opacity: 0;
-    transform: translateY(12px);
-    transition:
-      opacity 400ms var(--ease-out-soft),
-      transform 400ms var(--ease-out-soft);
-  }
-  .about-section[data-visible] {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* ===========================================================
-     Portraits — polaroid energy.
-     Each tile has a per-image base rotation via --base-rot.
-     On hover: lift, scale, straighten a hair, drop shadow.
-     Neighbors (strip:hover .portrait-wrap) dim + shrink a touch.
-     =========================================================== */
-  .portrait-strip {
-    perspective: 1200px;
-  }
-  .portrait-wrap {
-    transform-origin: center 90%;
-    transform: rotate(var(--base-rot, 0deg));
-    transition:
-      transform var(--duration-base) var(--ease-out-soft),
-      filter var(--duration-base) var(--ease-out-soft),
-      opacity var(--duration-base) var(--ease-out-soft);
-    will-change: transform;
-  }
-  .portrait {
-    display: block;
-    box-shadow: 0 2px 6px -2px rgba(36, 36, 36, 0.18);
-    transition: box-shadow var(--duration-base) var(--ease-out-soft);
-  }
-  /* When any portrait is hovered, others lean back + dim. */
-  .portrait-strip:hover .portrait-wrap:not(:hover) {
-    opacity: 0.72;
-    filter: saturate(0.9);
-    transform: rotate(calc(var(--base-rot, 0deg) * 0.4)) scale(0.985);
-  }
-  .portrait-wrap:hover {
-    transform: rotate(calc(var(--base-rot, 0deg) * 0.3)) translateY(-6px) scale(1.035);
-    z-index: 2;
-  }
-  .portrait-wrap:hover .portrait {
-    box-shadow: 0 18px 32px -16px rgba(36, 36, 36, 0.35);
-  }
-
-  /* ===========================================================
-     "When I'm not dreaming up product ideas" list.
-     =========================================================== */
-  .about-list li {
+  .about {
     display: flex;
-    gap: 0.625rem;
-    align-items: baseline;
+    flex-direction: column;
+    gap: var(--space-10);
+    max-width: var(--content-w);
   }
-  .about-list__marker {
-    display: inline-block;
-    width: 1.25rem;
-    flex-shrink: 0;
-    line-height: 1;
-    text-align: center;
+  .about__intro,
+  .about__ideas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
-  .about-list__dot {
-    color: var(--color-ink-mute);
-    font-size: 1.1rem;
-    line-height: 1;
+  /* A hat left on top of the first photo. */
+  .about__intro {
+    position: relative;
   }
-  .about-list__emoji {
-    display: none;
+  .about :global(.about__hat) {
+    position: absolute;
+    /* The first photo is the narrow portrait: the hat sits within its width. */
+    left: var(--space-3);
+    bottom: 100%;
+  }
+  /* Two columns, the same pair for the bio and for the timelines. The second is as wide as
+     the last two photos and the gap between them, so it starts on the fourth photo's edge;
+     the first keeps the measure it had as one of two equal columns. */
+  .about__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--thumb-w) * 2 + var(--space-6)));
+    column-gap: var(--space-6);
+    row-gap: var(--space-10);
+    align-items: start;
+  }
+  .about__cols > :global(:first-child) {
+    max-width: calc((var(--content-w) - var(--space-30)) / 2);
+  }
+  .about__prose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--text-body--line-height);
   }
 
-  /* ===========================================================
-     Reduced motion — keep things legible, kill the movement.
-     =========================================================== */
+  .about__caption {
+    position: relative;
+    min-height: var(--space-16);
+  }
+  .about__caption-text {
+    transition:
+      filter var(--duration-base) var(--ease-hover),
+      opacity var(--duration-base) var(--ease-hover);
+  }
+  .about__caption-text[data-swapping] {
+    filter: blur(var(--space-1));
+    opacity: 0;
+  }
+
+  @media (max-width: 720px) {
+    .about__cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .about__cols > :global(:first-child) {
+      max-width: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .about-section,
-    .portrait-wrap,
-    .portrait,
-    .about-list li,
-    .about-list__dot,
-    .about-list__emoji {
-      transition: none !important;
-      animation: none !important;
-    }
-    .about-section {
-      opacity: 1;
-      transform: none;
-    }
-    .portrait-wrap,
-    .portrait-strip:hover .portrait-wrap:not(:hover),
-    .portrait-wrap:hover {
-      transform: rotate(var(--base-rot, 0deg));
-      opacity: 1;
+    .about__caption-text[data-swapping] {
       filter: none;
-    }
-    .about-list li:hover {
-      transform: none;
     }
   }
 </style>
-
-<script>
-  /*
-    Section entry via IntersectionObserver. On initial page load, sections
-    fade+slide in as they enter the viewport. On SPA navigation (returning
-    to /about), sections are shown immediately — no re-animation.
-  */
-  let hasVisitedAbout = false;
-
-  function initAboutSections() {
-    const sections = document.querySelectorAll<HTMLElement>(
-      "[data-about-section]:not([data-about-io])",
-    );
-    if (sections.length === 0) return;
-
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    // On SPA re-visit or reduced motion: show immediately, no stagger.
-    if (reduced || hasVisitedAbout || !("IntersectionObserver" in window)) {
-      sections.forEach((s) => {
-        s.setAttribute("data-about-io", "1");
-        s.setAttribute("data-visible", "");
-      });
-      hasVisitedAbout = true;
-      return;
-    }
-
-    hasVisitedAbout = true;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            (entry.target as HTMLElement).setAttribute("data-visible", "");
-            io.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" },
-    );
-    sections.forEach((s) => {
-      s.setAttribute("data-about-io", "1");
-      io.observe(s);
-    });
-    // Safety: after 800ms, force any still-hidden sections visible.
-    window.setTimeout(() => {
-      document
-        .querySelectorAll<HTMLElement>("[data-about-section]:not([data-visible])")
-        .forEach((s) => s.setAttribute("data-visible", ""));
-    }, 800);
-  }
-  initAboutSections();
-  document.addEventListener("astro:page-load", initAboutSections);
-</script>

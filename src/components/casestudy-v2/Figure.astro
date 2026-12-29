@@ -1,0 +1,199 @@
+---
+/*
+  Figure — an image or a looping video as a plain rectangle, with an optional
+  caption. `size` holds it to a share of the column; `ratio` gives a set of
+  figures one shape ("wide" only caps the height, for a hero); `span` widens
+  it inside Columns.
+
+  Media drawn on white has no edge on a white page, so it sits on a `panel`:
+  a painted ground with its caption inside, at the top. That is the default
+  for the media listed in MEDIA_ON_WHITE and for a figure given a `ground`;
+  `panel` forces it on or off. With no `ground`, the panel takes the one that
+  goes with its `tone`.
+*/
+import { groundOfTone, type Ground } from "../../lib/grounds";
+import { MEDIA_CUTOUT, MEDIA_ON_WHITE, MEDIA_SIZES, MEDIA_WINDOW, toneOf, type CaseTone } from "./media-sizes";
+
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  /** Shown instead of `src` on narrow screens. */
+  smallSrc?: string;
+  poster?: string;
+  size?: "full" | "two-thirds" | "half" | "third";
+  ratio?: "tile" | "card" | "wide";
+  fit?: "cover" | "contain";
+  span?: 2;
+  eager?: boolean;
+  panel?: boolean;
+  tone?: CaseTone;
+  ground?: Ground;
+  /** Intrinsic size, for media that is not listed in MEDIA_SIZES (uploads). */
+  width?: number;
+  height?: number;
+}
+const {
+  src,
+  alt,
+  caption,
+  smallSrc,
+  poster,
+  size = "full",
+  ratio,
+  fit = "cover",
+  span,
+  eager = false,
+  panel = Boolean(Astro.props.ground) || MEDIA_ON_WHITE.has(Astro.props.src),
+  tone = toneOf(Astro.props.src),
+  ground = groundOfTone(tone),
+} = Astro.props;
+
+const isVideo = src.endsWith(".mp4");
+const [width, height] = MEDIA_SIZES[src] ?? [Astro.props.width, Astro.props.height];
+const hasCaption = Boolean(caption) || Astro.slots.has("default");
+---
+
+<figure
+  class="figure"
+  data-pet-ledge
+  data-size={size}
+  data-ratio={ratio}
+  data-fit={ratio && ratio !== "wide" ? fit : undefined}
+  data-span={span}
+  data-panel={panel ? "" : undefined}
+  data-cutout={panel && MEDIA_CUTOUT.has(src) ? "" : undefined}
+  data-window={panel && MEDIA_WINDOW.has(src) ? "" : undefined}
+  data-ground={panel ? ground : undefined}
+  data-ground-auto={panel && !Astro.props.ground ? "" : undefined}
+>
+  {
+    panel && hasCaption && (
+      <figcaption class="figure__title t-lead">
+        {caption && <span>{caption}</span>}
+        <slot />
+      </figcaption>
+    )
+  }
+  {
+    isVideo ? (
+      <video
+        src={src}
+        poster={poster}
+        width={width}
+        height={height}
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="metadata"
+        aria-label={alt}
+      />
+    ) : (
+      <picture>
+        {smallSrc && <source media="(max-width: 560px)" srcset={smallSrc} />}
+        <img
+          src={src}
+          alt={alt}
+          width={smallSrc ? undefined : width}
+          height={smallSrc ? undefined : height}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+        />
+      </picture>
+    )
+  }
+  {
+    !panel && hasCaption && (
+      <figcaption class="t-body c-mute">
+        {caption && <span>{caption}</span>}
+        <slot />
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    width: 100%;
+  }
+  /* Shares of the column, on the same thirds as the Work grid. */
+  .figure[data-size="two-thirds"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3 * 2 + var(--grid-gap-x));
+  }
+  .figure[data-size="half"] {
+    max-width: calc((100% - var(--grid-gap-x)) / 2);
+  }
+  .figure[data-size="third"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3);
+  }
+  .figure picture {
+    display: block;
+  }
+  .figure img,
+  .figure video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .figure[data-ratio="tile"] :is(img, video) {
+    aspect-ratio: var(--tile-ratio);
+  }
+  .figure[data-ratio="card"] :is(img, video) {
+    aspect-ratio: var(--card-ratio);
+  }
+  /* A hero: never taller than 16:9 of the column, cropped evenly if it is. */
+  .figure[data-ratio="wide"] :is(img, video) {
+    max-height: calc(var(--case-w) * 9 / 16);
+    object-fit: cover;
+  }
+  .figure[data-fit="cover"] :is(img, video) {
+    object-fit: cover;
+  }
+  .figure[data-fit="contain"] :is(img, video) {
+    object-fit: contain;
+    object-position: left center;
+  }
+  .figure figcaption {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* On a panel: a painted ground all round (data-ground, in global.css), the caption at
+     the top in the ground's own ink, and the picture as a white card with its corners
+     taken off. */
+  .figure[data-panel] {
+    /* In a row of columns, as tall as its neighbours. */
+    align-self: stretch;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+  .figure[data-panel] .figure__title {
+    color: var(--ground-ink);
+  }
+  .figure[data-panel] :is(img, video) {
+    border-radius: var(--space-3);
+    background: var(--color-paper);
+  }
+  /* A cut-out has no card: it sits on the ground as it is. */
+  .figure[data-panel][data-cutout] :is(img, video) {
+    border-radius: 0;
+    background: none;
+  }
+  .figure[data-panel][data-window] :is(img, video) {
+    border-radius: 0;
+  }
+  .figure[data-panel][data-fit="contain"] :is(img, video) {
+    object-position: center;
+  }
+
+  @media (max-width: 560px) {
+    .figure[data-size] {
+      max-width: none;
+    }
+  }
+</style>

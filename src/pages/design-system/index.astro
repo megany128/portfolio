@@ -1,0 +1,95 @@
+---
+/* Design system — introduction: every page as a card with a small preview. */
+import DsLayout from "../../layouts/DsLayout.astro";
+import Icon from "../../components/ui/Icon.astro";
+import PetSprite from "../../components/ui/PetSprite.astro";
+import { DS_ITEMS } from "../../lib/design-system";
+
+const neutrals = ["ink", "ink-soft", "mute", "fill", "fill-soft"];
+const accents = ["pink", "teal", "green", "orange"];
+---
+
+<DsLayout>
+  <section class="ds-section">
+        <ul class="ds-cards">
+          {DS_ITEMS.map((i) => (
+            <li>
+              <a class="ds-card" data-pet-ledge href={`/design-system/${i.slug}`}>
+                <span class="ds-card__preview" aria-hidden="true">
+                  {i.slug === "colour" && (
+                    <span class="pv-colours">
+                      {neutrals.map((n) => <span class="ds-square" style={`background: var(--color-${n});`} />)}
+                      {accents.map((n) => <span class="ds-square" style={`background: var(--color-${n}); border-color: var(--color-${n});`} />)}
+                    </span>
+                  )}
+                  {i.slug === "type" && (
+                    <span class="pv-type c-ink">
+                      <span class="t-title">Megan Yap</span>
+                      <span class="t-lead">Megan Yap</span>
+                      <span class="t-body">Megan Yap</span>
+                      <span class="t-body">Megan Yap</span>
+                    </span>
+                  )}
+                  {i.slug === "space" && (
+                    <span class="pv-space">
+                      {[1, 2, 4, 6, 10, 16].map((n) => <span style={`width: var(--space-${n});`} />)}
+                    </span>
+                  )}
+                  {i.slug === "motion" && <span class="pv-motion"><span class="ds-dot" /></span>}
+                  {i.slug === "icons" && (
+                    <span class="pv-icons c-mute">
+                      <Icon name="resume" /><Icon name="x" /><Icon name="linkedin" /><Icon name="github" />
+                    </span>
+                  )}
+                  {i.slug === "components" && (
+                    <span class="pv-parts">
+                      <span class="t-body c-ink">Work</span>
+                      <span class="ds-dot" />
+                      <PetSprite />
+                    </span>
+                  )}
+                </span>
+                <span class="ds-card__body">
+                  <span class="ds-card__title t-body t-strong c-ink">{i.title}</span>
+                  <span class="t-body c-mute">{i.description}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+  </section>
+</DsLayout>
+
+<style>
+  .pv-colours {
+    display: grid;
+    grid-template-columns: repeat(5, var(--space-4));
+    gap: var(--space-2);
+  }
+  .pv-type {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .pv-space {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: var(--space-16);
+  }
+  .pv-space span {
+    height: var(--space-1);
+    background: var(--accent);
+  }
+  .pv-motion {
+    display: flex;
+    width: var(--space-30);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .pv-icons,
+  .pv-parts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+</style>

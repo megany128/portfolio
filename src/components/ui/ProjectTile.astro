@@ -1,0 +1,134 @@
+---
+/*
+  ProjectTile — one cell of the Work grid: image, then the title. Hovering
+  adds " / metric" after it. Without hover (touch) the metric always shows.
+  With `video`, the tile plays a short silent loop while it is on screen and
+  `image` is its poster; under reduced motion the poster is the tile.
+
+  With `frame`, the tile is composed instead of being one picture: a painted
+  ground with the product's UI placed on it (TileStage).
+*/
+import Placeholder from "./Placeholder.astro";
+import TileStage from "./TileStage.astro";
+import type { TileArt } from "../../lib/work";
+
+interface Props extends TileArt {
+  title: string;
+  meta?: string;
+  href?: string;
+  external?: boolean;
+}
+const { title, meta, href, image, video, external = false, ground, frame, size, reveal, glow } = Astro.props;
+const Tag = href ? "a" : "div";
+const sources = !video
+  ? null
+  : typeof video === "string"
+    ? { webm: `${video}.webm`, mp4: `${video}.mp4` }
+    : video;
+---
+
+<Tag
+  class="tile"
+  href={href}
+  target={external ? "_blank" : undefined}
+  rel={external ? "noopener" : undefined}
+  data-pet-ledge
+>
+  {
+    frame ? (
+      <TileStage
+        class="tile__media"
+        image={image}
+        video={video}
+        ground={ground}
+        frame={frame}
+        size={size}
+        reveal={reveal}
+        glow={glow}
+      />
+    ) : sources ? (
+      <div class="tile__media tile__media--video">
+        {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+        <video
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={image}
+          aria-hidden="true"
+          tabindex="-1"
+          disablepictureinpicture
+          data-tile-video
+        >
+          {sources.webm && <source src={sources.webm} type="video/webm" />}
+          <source src={sources.mp4} type="video/mp4" />
+        </video>
+      </div>
+    ) : (
+      <Placeholder class="tile__media" src={image} alt="" />
+    )
+  }
+  <p class="tile__caption t-body">
+    <span class="tile__title">{title}</span>
+    {meta && <span class="tile__meta"> / {meta}</span>}
+  </p>
+</Tag>
+
+<style>
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .tile :global(.tile__media) {
+    width: 100%;
+    aspect-ratio: var(--tile-ratio);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .tile__media--video {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-fill);
+  }
+  .tile__media--video img,
+  .tile__media--video video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tile__media--video video {
+    pointer-events: none;
+  }
+
+  .tile__title {
+    color: var(--color-ink);
+  }
+  .tile__meta {
+    color: var(--color-mute);
+  }
+  a.tile:active :global(.tile__media) {
+    transform: scale(0.99);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile__meta {
+      opacity: 0;
+      transition: opacity var(--duration-fast) var(--ease-out);
+    }
+    .tile:hover .tile__meta,
+    a.tile:focus-visible .tile__meta {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a.tile:active :global(.tile__media) {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import "../../scripts/tile-video";
+</script>

@@ -1,0 +1,36 @@
+---
+/*
+  Arrow — a small arrow drawn by hand, for the diagrams: it swings over, swings
+  under, or wanders across. Decorative: the words either side carry the meaning.
+*/
+interface Props {
+  bend?: "over" | "under" | "across";
+  class?: string;
+}
+const { bend = "across", class: className } = Astro.props;
+const SHAPES = {
+  over: ["M4 26 C 16 6, 40 4, 58 18", "M54.3 9.8 L58 18 L49.2 16.5"],
+  under: ["M4 6 C 16 26, 40 28, 58 14", "M54.3 22.2 L58 14 L49.2 15.5"],
+  across: ["M4 18 C 14 8, 22 8, 28 16 S 44 26, 58 16", "M49.1 17.2 L58 16 L54 24"],
+} as const;
+const [line, head] = SHAPES[bend];
+---
+
+<svg class:list={["v-arrow", className]} viewBox="0 0 62 32" aria-hidden="true">
+  <path d={line}></path>
+  <path d={head}></path>
+</svg>
+
+<style>
+  .v-arrow {
+    flex: none;
+    width: calc(var(--space-16) - var(--space-1) / 2);
+    height: calc(var(--space-6) + var(--space-2));
+    overflow: visible;
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

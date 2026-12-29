@@ -1,750 +1,652 @@
 ---
+/*
+  Cards — the review queue, kept plain: one list of what is waiting, each row
+  showing only what the visitor made (the name, if they typed one; the
+  drawing, if they drew one) with Approve and Reject beside it.
+
+  Drawings that are only a plain mark (a dot, a tick, a straight line) are
+  approved without being shown: nothing can be said with them. So is an
+  approved card that has only had such a mark added. A line at the top says
+  how many, and can take that back.
+
+  Approve and reject act at once on screen and are sent a few seconds later,
+  which is what lets the last one be undone exactly.
+*/
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
 export const prerender = false;
 ---
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/png" href="/portfolio-logo.png" />
-  <title>Admin — Megan Yap</title>
-  <!-- is:global — most of this page is built with JS, and Astro's scoped
-       styles only match elements rendered in this template. -->
-  <style is:global>
-    * { margin: 0; box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; background: #fff; color: #1a1a1a; padding: 24px; }
-    h1 { font-size: 20px; font-weight: 500; margin-bottom: 8px; }
-    .login { max-width: 320px; margin: 80px auto; }
-    .login input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f5f5f5; color: #1a1a1a; font-size: 14px; margin-top: 8px; }
-    .login button { margin-top: 12px; width: 100%; padding: 10px; border-radius: 8px; border: none; background: #1a1a1a; color: #fff; font-weight: 600; cursor: pointer; }
 
-    /* Tabs */
-    .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e0e0e0; margin-bottom: 24px; }
-    .tab { padding: 10px 18px; border: none; background: none; font-size: 14px; font-weight: 600; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-    .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
-    .tab .tab-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 9999px; margin-left: 6px; vertical-align: 1px; }
+<AdminLayout title="Cards — Admin" current="cards">
+  <main class="q" data-q>
+    <header class="q-head">
+      <div>
+        <h1 class="t-title c-ink" data-q-title>Cards</h1>
+        <p class="t-body c-mute" data-q-count>&nbsp;</p>
+      </div>
+      <button class="button" type="button" data-q-approve-all hidden>Approve all</button>
+    </header>
 
-    /* Moderation queue */
-    .queue { display: flex; flex-direction: column; gap: 16px; margin-top: 20px; }
-    .card { background: #f9f9f9; border-radius: 12px; padding: 20px; display: flex; gap: 16px; align-items: center; border: 1px solid #e0e0e0; }
-    .card-info { flex: 1; min-width: 0; }
-    .card-name { font-size: 16px; font-weight: 600; }
-    .card-meta { font-size: 12px; color: #888; margin-top: 4px; }
-    .card-sig { border-radius: 8px; object-fit: contain; }
-    .card-actions { display: flex; gap: 8px; }
-    .card-actions button { padding: 8px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
-    .btn-approve { background: #22c55e; color: #fff; }
-    .btn-reject { background: #ef4444; color: #fff; }
-    .btn-approve:disabled, .btn-reject:disabled, .btn-approve-all:disabled { opacity: 0.4; cursor: default; }
-    .btn-approve-all { background: #22c55e; color: #fff; padding: 8px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
-    .empty { color: #999; font-style: italic; margin-top: 20px; }
-    .badge { display: inline-block; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 8px; }
-    .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
-    .count { font-size: 14px; color: #888; margin-bottom: 16px; }
-    .btn-top { display: none; margin-top: 24px; padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px; background: #f5f5f5; color: #1a1a1a; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .btn-top:hover { background: #eee; }
+    <p class="q-note t-body" role="status" data-q-note hidden>
+      <span data-q-note-text></span>
+      <button class="link-inline" type="button" data-q-note-undo hidden>Undo</button>
+    </p>
 
-    /* Logs tab */
-    .log-section { max-width: 720px; }
-    .log-label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
-    .log-section textarea { width: 100%; min-height: 96px; padding: 12px; border-radius: 8px; border: 1px solid #ddd; background: #f5f5f5; font-family: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
-    .log-hint { font-size: 12px; color: #999; margin-top: 6px; line-height: 1.6; }
-    .log-hint code { background: #f0f0f0; padding: 1px 4px; border-radius: 4px; }
-    .btn-publish { margin-top: 12px; padding: 9px 22px; border: none; border-radius: 8px; background: #1a1a1a; color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .btn-publish:disabled { opacity: 0.4; cursor: default; }
-    .btn-upload { padding: 6px 12px; border: 1px solid #ddd; border-radius: 8px; background: #f5f5f5; color: #1a1a1a; font-weight: 600; font-size: 12px; cursor: pointer; }
-    .btn-upload:hover { background: #eee; }
-    .btn-upload:disabled { opacity: 0.4; cursor: default; }
+    <ol class="q-list" data-q-list></ol>
 
-    /* Per-link thumbnail rows */
-    .log-link-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #e0e0e0; border-radius: 10px; background: #fafafa; margin-top: 8px; }
-    .log-link-thumb { width: 72px; height: 44px; border-radius: 6px; object-fit: cover; background: #eee; flex-shrink: 0; }
-    .log-link-thumb.is-empty { display: grid; place-items: center; color: #bbb; font-size: 10px; }
-    .log-link-info { flex: 1; min-width: 0; }
-    .log-link-text { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .log-link-host { font-size: 11px; color: #999; margin-top: 2px; }
-    .log-link-auto { display: inline-block; background: #e8f4ea; color: #22803c; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; }
-    .log-link-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .btn-thumb-remove { padding: 6px 10px; border: 1px solid #efc7c7; border-radius: 8px; background: #fff; color: #ef4444; font-weight: 600; font-size: 12px; cursor: pointer; }
-    .btn-thumb-remove:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
-    .log-status { display: inline-block; margin-left: 10px; font-size: 13px; color: #22c55e; }
-
-    /* Write / Preview toggle */
-    .mode-toggle { display: inline-flex; background: #f0f0f0; border-radius: 8px; padding: 2px; }
-    .mode-btn { padding: 5px 14px; border: none; border-radius: 6px; background: none; font-size: 12px; font-weight: 600; color: #888; cursor: pointer; }
-    .mode-btn.active { background: #fff; color: #1a1a1a; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-
-    /* Preview card — mirrors the LatestLog card on /home. */
-    .log-preview { background: #242424; color: #f5f0e8; border-radius: 12px; padding: 16px; }
-    .log-preview-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-    .log-preview-title { font-family: ui-monospace, "Source Code Pro", monospace; font-size: 14px; text-transform: uppercase; }
-    .log-preview-date { font-size: 12px; color: #b8b3aa; }
-    .log-preview-body { font-size: 15px; line-height: 1.55; color: #d8d3ca; }
-    .log-preview-body .latest-log__site-link { position: relative; color: #f5f0e8; text-decoration: underline; text-underline-offset: 2px; }
-    .log-preview-body .latest-log__site-link:visited { color: #f5f0e8; }
-    .log-preview-body .latest-log__preview { position: fixed; top: 0; left: 0; transform: translate(var(--preview-x, 0px), var(--preview-y, 0px)) scale(0.97); width: 240px; padding: 8px; border-radius: 10px; background: #faf6ef; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 18px 36px -16px rgba(36,36,36,0.55); pointer-events: none; opacity: 0; transition: opacity 0.2s, transform 0.2s; display: flex; flex-direction: column; gap: 6px; z-index: 50; }
-    .log-preview-body .latest-log__site-link:hover .latest-log__preview { opacity: 1; transform: translate(var(--preview-x, 0px), var(--preview-y, 0px)) scale(1); }
-    .log-preview-body .site-preview__chrome { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
-    .log-preview-body .site-preview__dots { display: inline-flex; gap: 3px; }
-    .log-preview-body .site-preview__dots i { display: block; width: 5px; height: 5px; border-radius: 9999px; background: rgba(0,0,0,0.3); }
-    .log-preview-body .site-preview__url { font-family: ui-monospace, monospace; font-size: 10px; color: #6a665f; }
-    .log-preview-body .site-preview__thumb { display: block; width: 100%; height: 120px; border-radius: 6px; background-size: cover; background-position: center top; background-color: #e8e2d6; }
-
-    /* Log history */
-    .log-history { margin-top: 32px; }
-    .log-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-    .log-item { background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 12px; padding: 14px 16px; display: flex; gap: 16px; align-items: flex-start; }
-    .log-item.is-latest { border-color: #22c55e; background: #f4faf6; }
-    .log-item-info { flex: 1; min-width: 0; }
-    .log-item-date { font-size: 12px; color: #888; margin-bottom: 4px; }
-    .log-item-date .latest-tag { display: inline-block; background: #22c55e; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: 1px; }
-    .log-item-body { font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-    .btn-delete { padding: 6px 12px; border: none; border-radius: 8px; background: #fff; color: #ef4444; border: 1px solid #efc7c7; font-weight: 600; font-size: 12px; cursor: pointer; flex-shrink: 0; }
-    .btn-delete:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
-    .btn-delete:disabled { opacity: 0.4; cursor: default; }
-  </style>
-</head>
-<body>
-  <div class="login" id="login">
-    <h1>Admin</h1>
-    <input type="password" id="token" placeholder="Admin token" autocomplete="off" />
-    <button type="button" id="login-btn">Enter</button>
-    <p id="login-error" style="color:#ef4444;font-size:13px;margin-top:8px;display:none;"></p>
-  </div>
-
-  <div id="app" style="display:none;">
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab active" id="tab-btn-queue" role="tab" aria-selected="true">
-        Moderation<span class="tab-badge" id="tab-queue-badge" style="display:none;"></span>
-      </button>
-      <button type="button" class="tab" id="tab-btn-logs" role="tab" aria-selected="false">
-        Logs
-      </button>
+    <p class="q-empty t-body c-mute" data-q-empty hidden></p>
+    <div class="q-end">
+      <button class="admin-btn" type="button" data-q-more hidden>Show more</button>
+      <button class="button" type="button" data-q-approve-all hidden>Approve all</button>
     </div>
 
-    <section id="tab-queue" role="tabpanel">
-      <h1>Moderation Queue</h1>
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-        <p class="count" id="count" style="margin:0;"></p>
-        <button type="button" class="btn-approve-all" id="approve-all-btn" style="display:none;">Approve All</button>
-      </div>
-      <div class="queue" id="queue"></div>
-      <button type="button" class="btn-top" id="scroll-top-btn">↑ Back to top</button>
-    </section>
+    <nav class="q-other t-body c-mute" aria-label="Other lists">
+      <button class="link-quiet" type="button" data-q-show="pending" hidden>Waiting</button>
+      <button class="link-quiet" type="button" data-q-show="approved">Approved</button>
+      <button class="link-quiet" type="button" data-q-show="rejected">Rejected</button>
+    </nav>
+  </main>
+</AdminLayout>
 
-    <section id="tab-logs" role="tabpanel" hidden>
-      <div class="log-section">
-        <h1>Latest Log</h1>
-        <p class="log-hint" style="margin-bottom:16px;">Publishing replaces the log on /home instantly. Older entries stay on /logs.</p>
+<style is:global>
+  .q {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: calc(var(--space-16) * 12);
+    min-width: 0;
+    margin-inline: auto;
+    padding: var(--space-10) var(--page-pad) var(--space-16);
+  }
+  .q-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .q-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-fill-soft);
+    color: var(--color-ink);
+  }
+  .q-note[hidden],
+  .q-empty[hidden] {
+    display: none;
+  }
+  /* The same button again where a long list ends. */
+  .q-end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .q-end > [data-q-approve-all] {
+    margin-left: auto;
+  }
 
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <p class="log-label" style="margin:0;">New entry</p>
-          <div class="mode-toggle" role="tablist">
-            <button type="button" class="mode-btn active" id="mode-write">Write</button>
-            <button type="button" class="mode-btn" id="mode-preview">Preview</button>
-          </div>
-        </div>
+  .q-list {
+    display: flex;
+    flex-direction: column;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .q-list:empty {
+    display: none;
+  }
+  .q-row {
+    display: grid;
+    grid-template-columns: calc(var(--space-16) * 3) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-6);
+    padding-block: var(--space-4);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  /* A name with no drawing needs no room for one. */
+  .q-row[data-plain] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* The drawing is white ink made for a card: it lies on the card's colour, nothing else. */
+  .q-draw {
+    position: relative;
+    aspect-ratio: var(--card-ratio);
+    background: var(--card-bg);
+  }
+  .q-draw img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .q-what {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .q-name {
+    overflow-wrap: anywhere;
+  }
+  .q-acts {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .q-other {
+    display: flex;
+    gap: var(--space-4);
+  }
 
-        <div id="composer-write">
-          <textarea id="log-body" placeholder="What's new?"></textarea>
-          <p class="log-hint">
-            Add a link with <code>[text](https://url)</code> — every link you write shows up
-            below, where you can attach a hover-preview thumbnail to it (or not — thumbnails
-            are optional).
-          </p>
-          <div class="log-links" id="log-links" style="display:none;">
-            <p class="log-label" style="margin-top:16px;">Links in this entry</p>
-            <div id="log-links-list"></div>
-          </div>
-          <input type="file" id="thumb-file" accept="image/*" style="display:none;" />
-        </div>
-
-        <div id="composer-preview" style="display:none;">
-          <div class="log-preview">
-            <div class="log-preview-header">
-              <span class="log-preview-title">Latest Log</span>
-              <span class="log-preview-date" id="log-preview-date"></span>
-            </div>
-            <p class="log-preview-body" id="log-preview-body"></p>
-          </div>
-          <p class="log-hint" style="margin-top:8px;">Exactly how it'll render on /home — hover links to check previews.</p>
-        </div>
-
-        <div style="margin-top:16px;">
-          <button type="button" class="btn-publish" id="publish-btn">Publish to /home</button>
-          <span class="log-status" id="log-status"></span>
-        </div>
-
-        <div class="log-history">
-          <p class="log-label">History</p>
-          <div class="log-list" id="log-list"></div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <script is:inline>
-    const COLORS = { pink: '#e8758a', teal: '#4a9ba5', green: '#4a8c5c', orange: '#d4874d', neutral: '#8a8a8a' };
-    let token = localStorage.getItem('admin_token') || '';
-
-    if (token) { tryLoad(); }
-
-    function doLogin() {
-      token = document.getElementById('token').value.trim();
-      if (!token) return;
-      localStorage.setItem('admin_token', token);
-      tryLoad(true);
+  @media (max-width: 640px) {
+    .q-row,
+    .q-row[data-plain] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
     }
+    .q-draw {
+      max-width: calc(var(--space-16) * 4);
+    }
+  }
+</style>
 
-    async function tryLoad(showError) {
-      const errEl = document.getElementById('login-error');
-      const res = await fetch('/api/admin/moderate', {
-        headers: { Authorization: 'Bearer ' + token },
-      });
-      if (!res.ok) {
-        localStorage.removeItem('admin_token');
-        document.getElementById('login').style.display = '';
-        document.getElementById('app').style.display = 'none';
-        if (showError && errEl) {
-          errEl.textContent = 'Invalid token';
-          errEl.style.display = '';
+<script>
+  import { api, setPendingCount, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
+  import type { AdminCard, AdminCounts, ClubStatus } from "../../lib/club-server";
+
+  type Action = "approve" | "reject" | "pending";
+  /** Something done on screen and not yet sent: Undo takes it back whole. */
+  interface Op {
+    action: Action;
+    cards: { card: AdminCard; index: number }[];
+    timer: number;
+    auto: boolean;
+  }
+
+  /* An old address of the location form. */
+  if (location.hash === "#location") location.replace("/admin/location");
+
+  const PAGE = 60;
+  const DRAWINGS_PER_ASK = 24;
+  /** How long an approval or rejection can be undone before it is sent. */
+  const UNDO_MS = 6000;
+  /** Plain marks approved unseen can be taken back for longer: nobody watched them go. */
+  const AUTO_UNDO_MS = 20000;
+  /** Cards she took back from an automatic approval: they are hers to judge from then on. */
+  const KEEP_KEY = "admin:cards-keep";
+
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const list = $("[data-q-list]");
+  const title = $("[data-q-title]");
+  const count = $("[data-q-count]");
+  const note = $("[data-q-note]");
+  const noteText = $("[data-q-note-text]");
+  const noteUndo = $<HTMLButtonElement>("[data-q-note-undo]");
+  const empty = $("[data-q-empty]");
+  const more = $<HTMLButtonElement>("[data-q-more]");
+  const approveAlls = [...document.querySelectorAll<HTMLButtonElement>("[data-q-approve-all]")];
+
+  let status: ClubStatus = "pending";
+  let cards: AdminCard[] = [];
+  let counts: AdminCounts | null = null;
+  let hasMore = false;
+  let op: Op | null = null;
+  const drawings = new Map<string, string>();
+  /** The approved drawing of a card that was changed afterwards. */
+  const approved = new Map<string, string>();
+  /** When the card each kept drawing belongs to was sent in: a card sent in again has a drawing nobody has looked at. */
+  const drawnAt = new Map<string, number>();
+
+  const keep = new Set<string>();
+  try {
+    for (const key of JSON.parse(sessionStorage.getItem(KEEP_KEY) ?? "[]") as string[]) keep.add(key);
+  } catch {
+    /* Nothing kept. */
+  }
+
+  /* ── Reading ─────────────────────────────────────────────────────── */
+
+  async function load(offset = 0) {
+    const res = await api(`/api/admin/club-cards?status=${status}&limit=${PAGE}&offset=${offset}`);
+    if (!res.ok) throw new Error("load");
+    const data = (await res.json()) as { cards: AdminCard[]; more: boolean; counts: AdminCounts };
+    counts = data.counts;
+    hasMore = data.more;
+    const fresh = data.cards.filter((c) => !cards.some((have) => have.key === c.key));
+    cards = offset ? [...cards, ...fresh] : data.cards;
+    /* A card sent in again since its drawing was fetched: what is kept here is no longer what
+       it shows, and must not be judged (or approved unseen) in its place. */
+    for (const card of offset ? fresh : cards) {
+      const had = drawnAt.get(card.key);
+      if (had !== undefined && had !== card.at) {
+        drawings.delete(card.key);
+        approved.delete(card.key);
+      }
+      drawnAt.set(card.key, card.at);
+    }
+    await fetchDrawings(offset ? fresh : cards);
+    if (status === "pending") await clearPlain();
+    draw();
+  }
+
+  async function fetchDrawings(of: AdminCard[]) {
+    const keys = of.filter((c) => c.hasDrawing && !drawings.has(c.key)).map((c) => c.key);
+    for (let i = 0; i < keys.length; i += DRAWINGS_PER_ASK) {
+      const res = await api(`/api/admin/club-cards?drawings=${encodeURIComponent(keys.slice(i, i + DRAWINGS_PER_ASK).join(","))}`);
+      if (!res.ok) continue;
+      const data = (await res.json()) as { drawings: Record<string, string> };
+      for (const [key, url] of Object.entries(data.drawings)) drawings.set(key, url);
+    }
+  }
+
+  /* ── Plain marks ─────────────────────────────────────────────────── */
+
+  const W = 496;
+  const H = 304;
+  /** Any pixel this opaque or more is ink: a faint picture is still a picture. */
+  const INK_ALPHA = 8;
+  /**
+   * The thickest a mark of the card's own pen can be on this grid, with room to spare (the pen
+   * is 3 across). Anything broader was not drawn on the card: a filled shape, or a whole
+   * picture sent in with no clear ground, which would otherwise read as one very thick line.
+   */
+  const PEN_MAX = 10;
+
+  /** Where a drawing has ink, on a grid a quarter the size of a card. */
+  async function inkOf(url: string): Promise<Uint8Array | null> {
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+    } catch {
+      return null;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, W, H);
+    const alpha = ctx.getImageData(0, 0, W, H).data;
+    const ink = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) if (alpha[i * 4 + 3]! > INK_ALPHA) ink[i] = 1;
+    return ink;
+  }
+
+  /** The ink of `now` that is not in `before`, give or take a pixel of smoothing at the edges. */
+  function added(now: Uint8Array, before: Uint8Array): Uint8Array {
+    const out = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!now[y * W + x]) continue;
+        let had = false;
+        for (let dy = -2; dy <= 2 && !had; dy++) {
+          for (let dx = -2; dx <= 2 && !had; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < W && ny < H && before[ny * W + nx]) had = true;
+          }
         }
-        return;
+        if (!had) out[y * W + x] = 1;
       }
-      if (errEl) errEl.style.display = 'none';
-      document.getElementById('login').style.display = 'none';
-      document.getElementById('app').style.display = '';
-      const { pending, total } = await res.json();
-      render(pending, total);
-      loadLogs();
-      if (location.hash === '#logs') switchTab('logs');
     }
+    return out;
+  }
 
-    // ---- Tabs ----
-
-    function switchTab(name) {
-      const isLogs = name === 'logs';
-      document.getElementById('tab-queue').hidden = isLogs;
-      document.getElementById('tab-logs').hidden = !isLogs;
-      document.getElementById('tab-btn-queue').classList.toggle('active', !isLogs);
-      document.getElementById('tab-btn-logs').classList.toggle('active', isLogs);
-      document.getElementById('tab-btn-queue').setAttribute('aria-selected', String(!isLogs));
-      document.getElementById('tab-btn-logs').setAttribute('aria-selected', String(isLogs));
-      history.replaceState(null, '', isLogs ? '#logs' : '#');
-    }
-    document.getElementById('tab-btn-queue').addEventListener('click', () => switchTab('queue'));
-    document.getElementById('tab-btn-logs').addEventListener('click', () => switchTab('logs'));
-
-    // ---- Moderation queue ----
-
-    function updateQueueBadge(count) {
-      const badge = document.getElementById('tab-queue-badge');
-      badge.textContent = count;
-      badge.style.display = count > 0 ? '' : 'none';
-    }
-
-    function updateApproveAllBtn(count) {
-      const btn = document.getElementById('approve-all-btn');
-      btn.style.display = count >= 2 ? '' : 'none';
-    }
-
-    // True backlog size from the server. The list itself is capped, so the
-    // number of cards on the page can be smaller than this.
-    let pendingTotal = 0;
-
-    function setPendingCount(total, shown) {
-      pendingTotal = Math.max(total, shown, 0);
-      const fmt = (n) => n.toLocaleString('en-US');
-      document.getElementById('count').textContent =
-        fmt(pendingTotal) + ' pending' +
-        (shown > 0 && shown < pendingTotal ?' · showing newest ' + fmt(shown) : '');
-      updateApproveAllBtn(pendingTotal);
-      updateQueueBadge(pendingTotal);
-    }
-
-    // Bumped whenever the queue is replaced wholesale, so a slower, older
-    // fetch can't repaint cards that Approve All has since cleared.
-    let queueGen = 0;
-
-    // Fetch the next batch once every loaded card has been handled.
-    async function reloadQueue() {
-      const gen = ++queueGen;
-      const q = document.getElementById('queue');
-      q.innerHTML = '<p class="empty">Loading more…</p>';
-      let data = null;
-      try {
-        const res = await fetch('/api/admin/moderate', {
-          headers: { Authorization: 'Bearer ' + token },
-        });
-        if (res.ok) data = await res.json();
-      } catch {
-        // Network error: fall through to the retry prompt.
-      }
-      if (gen !== queueGen) return;
-      if (!data) {
-        q.innerHTML = '';
-        const msg = document.createElement('p');
-        msg.className = 'empty';
-        msg.textContent = 'Couldn’t load the next cards. ';
-        const retry = document.createElement('button');
-        retry.type = 'button';
-        retry.textContent = 'Retry';
-        retry.addEventListener('click', reloadQueue);
-        msg.appendChild(retry);
-        q.appendChild(msg);
-        return;
-      }
-      render(data.pending, data.total);
-    }
-
-    function render(cards, total = cards.length) {
-      const q = document.getElementById('queue');
-      setPendingCount(total, cards.length);
-      if (!cards.length) {
-        q.innerHTML = '<p class="empty">Nothing to review.</p>';
-        requestAnimationFrame(updateTopBtn);
-        return;
-      }
-      q.innerHTML = '';
-      for (const c of cards) {
-        const row = document.createElement('div');
-        row.className = 'card';
-        row.dataset.id = c.id;
-
-        const sigBg = COLORS[c.color] || '#333';
-        if (c.signature) {
-          const img = document.createElement('img');
-          img.className = 'card-sig';
-          img.style.cssText = 'width:240px;height:150px;border-radius:8px;object-fit:contain;flex-shrink:0;background:' + sigBg;
-          img.src = c.signature;
-          img.alt = 'signature';
-          row.appendChild(img);
-        } else {
-          const placeholder = document.createElement('div');
-          placeholder.className = 'card-sig';
-          placeholder.style.cssText = 'width:240px;height:150px;border-radius:8px;display:grid;place-items:center;color:#999;font-size:11px;flex-shrink:0;background:#eee;';
-          placeholder.textContent = 'no sig';
-          row.appendChild(placeholder);
-        }
-
-        const info = document.createElement('div');
-        info.className = 'card-info';
-        const nameEl = document.createElement('div');
-        nameEl.className = 'card-name';
-        const dot = document.createElement('span');
-        dot.className = 'color-dot';
-        dot.style.background = COLORS[c.color] || '#888';
-        nameEl.appendChild(dot);
-        // A default generated name needs no review, so only edited names show.
-        if (c.nameEdited) nameEl.appendChild(document.createTextNode(c.name));
-        if (c.reportCount > 0) {
-          const badge = document.createElement('span');
-          badge.className = 'badge';
-          badge.textContent = c.reportCount + ' report' + (c.reportCount > 1 ? 's' : '');
-          nameEl.appendChild(badge);
-        }
-        info.appendChild(nameEl);
-        const meta = document.createElement('div');
-        meta.className = 'card-meta';
-        meta.textContent = '#' + c.number + ' · ' + (c.issuedAt?.slice(0, 10) || '?');
-        info.appendChild(meta);
-        row.appendChild(info);
-
-        const actions = document.createElement('div');
-        actions.className = 'card-actions';
-        const approveBtn = document.createElement('button');
-        approveBtn.className = 'btn-approve';
-        approveBtn.textContent = 'Approve';
-        approveBtn.addEventListener('click', () => act(c.id, 'approve', approveBtn));
-        const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'btn-reject';
-        rejectBtn.textContent = 'Reject';
-        rejectBtn.addEventListener('click', () => act(c.id, 'reject', rejectBtn));
-        actions.appendChild(approveBtn);
-        actions.appendChild(rejectBtn);
-        row.appendChild(actions);
-
-        q.appendChild(row);
-      }
-      requestAnimationFrame(updateTopBtn);
-    }
-
-    async function act(id, action, btn) {
-      const card = btn.closest('.card');
-      card.querySelectorAll('button').forEach(b => b.disabled = true);
-      const res = await fetch('/api/admin/moderate', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, action }),
-      });
-      if (res.ok) {
-        card.style.opacity = '0.3';
-        card.style.transition = 'opacity 0.3s';
-        setTimeout(() => {
-          card.remove();
-          const remaining = document.querySelectorAll('.card').length;
-          setPendingCount(pendingTotal - 1, remaining);
-          if (remaining <= 0) {
-            if (pendingTotal > 0) {
-              reloadQueue();
-            } else {
-              document.getElementById('queue').innerHTML = '<p class="empty">Nothing to review.</p>';
+  /**
+   * True when the ink is at most two marks and each is a dot or a straight
+   * line: nothing that could be a word or a picture. The ink's spread across
+   * its own long axis is measured against how thick the stroke is.
+   */
+  function isPlainMark(ink: Uint8Array): boolean {
+    // Each separate mark, by flood fill.
+    const stack: number[] = [];
+    let marks = 0;
+    for (let start = 0; start < W * H; start++) {
+      if (ink[start] !== 1) continue;
+      let n = 0;
+      let sx = 0;
+      let sy = 0;
+      let sxx = 0;
+      let syy = 0;
+      let sxy = 0;
+      let x1 = W;
+      let x2 = 0;
+      let y1 = H;
+      let y2 = 0;
+      stack.push(start);
+      ink[start] = 2;
+      while (stack.length) {
+        const at = stack.pop()!;
+        const x = at % W;
+        const y = (at - x) / W;
+        n++;
+        sx += x;
+        sy += y;
+        sxx += x * x;
+        syy += y * y;
+        sxy += x * y;
+        if (x < x1) x1 = x;
+        if (x > x2) x2 = x;
+        if (y < y1) y1 = y;
+        if (y > y2) y2 = y;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const next = ny * W + nx;
+            if (ink[next] === 1) {
+              ink[next] = 2;
+              stack.push(next);
             }
           }
-          updateTopBtn();
-        }, 350);
+        }
       }
+      // Specks of smoothing are not marks.
+      if (n < 6) continue;
+      if (++marks > 2) return false;
+      // A dot or a tick: too small to be anything.
+      if (Math.max(x2 - x1, y2 - y1) <= W * 0.03) continue;
+      // Otherwise it must be straight: its spread across its long axis is no more than its own thickness.
+      const mx = sx / n;
+      const my = sy / n;
+      const vxx = sxx / n - mx * mx;
+      const vyy = syy / n - my * my;
+      const vxy = sxy / n - mx * my;
+      const mid = (vxx + vyy) / 2;
+      const off = Math.sqrt(Math.max(0, ((vxx - vyy) / 2) ** 2 + vxy * vxy));
+      const along = Math.sqrt(12 * Math.max(0, mid + off));
+      const across = Math.sqrt(12 * Math.max(0, mid - off));
+      const thick = n / Math.max(1, along);
+      if (thick > PEN_MAX) return false;
+      if (across > thick * 1.6 + along * 0.03) return false;
     }
+    return true;
+  }
 
-    document.getElementById('approve-all-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('approve-all-btn');
-      btn.disabled = true;
-      btn.textContent = 'Approving…';
-      queueGen++; // drop any next-batch fetch still in flight
-      const res = await fetch('/api/admin/moderate', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'approve-all' }),
+  /**
+   * Whether a waiting card has nothing new on it worth a look. The name must be
+   * a generated one or the one already approved. The drawing must be a plain
+   * mark, or the approved drawing with no more than a plain mark added to it
+   * (or with some of it taken away).
+   */
+  async function nothingToSee(card: AdminCard): Promise<boolean> {
+    if (card.nameEdited && !(card.resubmitted && !card.nameChanged)) return false;
+    if (!card.hasDrawing) return card.resubmitted;
+    const url = drawings.get(card.key);
+    const now = url ? await inkOf(url) : null;
+    if (!now) return false;
+    if (isPlainMark(now)) return true;
+    if (!card.resubmitted || !card.liveHasDrawing) return false;
+    const liveUrl = approved.get(card.key);
+    const before = liveUrl ? await inkOf(liveUrl) : null;
+    return !!before && isPlainMark(added(now, before));
+  }
+
+  /** Approves, unseen, the waiting cards with nothing new on them worth a look. */
+  async function clearPlain() {
+    if (op) return;
+    const again = cards.filter((c) => c.resubmitted && c.liveHasDrawing && c.hasDrawing && !approved.has(c.key)).map((c) => c.key);
+    for (let i = 0; i < again.length; i += DRAWINGS_PER_ASK) {
+      const res = await api(`/api/admin/club-cards?live&drawings=${encodeURIComponent(again.slice(i, i + DRAWINGS_PER_ASK).join(","))}`);
+      if (!res.ok) continue;
+      const data = (await res.json()) as { drawings: Record<string, string> };
+      for (const [key, url] of Object.entries(data.drawings)) approved.set(key, url);
+    }
+    const plain: { card: AdminCard; index: number }[] = [];
+    for (const [index, card] of cards.entries()) {
+      if (keep.has(card.key)) continue;
+      if (await nothingToSee(card)) plain.push({ card, index });
+    }
+    if (!plain.length) return;
+    cards = cards.filter((c) => !plain.some((p) => p.card.key === c.key));
+    if (counts) counts = { ...counts, pending: Math.max(0, counts.pending - plain.length) };
+    queue({ action: "approve", cards: plain, auto: true });
+  }
+
+  /* ── Acting ──────────────────────────────────────────────────────── */
+
+  function queue(next: Omit<Op, "timer">) {
+    if (op) void send();
+    op = { ...next, timer: window.setTimeout(() => void send(), next.auto ? AUTO_UNDO_MS : UNDO_MS) };
+    say();
+  }
+
+  async function send(keepalive = false) {
+    const sending = op;
+    if (!sending) return;
+    op = null;
+    window.clearTimeout(sending.timer);
+    try {
+      const res = await api("/api/admin/club-cards", {
+        method: "POST",
+        body: JSON.stringify({
+          action: sending.action,
+          keys: sending.cards.map((c) => c.card.key),
+          // A card changed since it was seen here is not approved: it stays waiting.
+          seen: Object.fromEntries(sending.cards.map((c) => [c.card.key, c.card.at])),
+        }),
+        keepalive,
       });
-      if (res.ok) {
-        document.querySelectorAll('.card').forEach(c => {
-          c.style.opacity = '0.3';
-          c.style.transition = 'opacity 0.3s';
-        });
-        setTimeout(() => {
-          document.getElementById('queue').innerHTML = '<p class="empty">Nothing to review.</p>';
-          setPendingCount(0, 0);
-          updateTopBtn();
-        }, 350);
-      } else {
-        btn.disabled = false;
-        btn.textContent = 'Approve All';
-        // The dropped next-batch fetch still needs to happen.
-        if (!document.querySelector('.card') && pendingTotal > 0) reloadQueue();
-      }
-    });
-
-    // ---- Back to top (moderation queue) ----
-    // Only shown when the queue actually makes the page scroll.
-
-    function updateTopBtn() {
-      const btn = document.getElementById('scroll-top-btn');
-      btn.style.display =
-        document.documentElement.scrollHeight > window.innerHeight + 100 ? 'inline-block' : 'none';
-    }
-    document.getElementById('scroll-top-btn').addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    window.addEventListener('resize', updateTopBtn, { passive: true });
-
-    // ---- Latest Log ----
-
-    function fmtLogDate(iso) {
-      const d = new Date(iso);
-      if (isNaN(d)) return iso;
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    }
-
-    async function loadLogs() {
-      const res = await fetch('/api/admin/logs', {
-        headers: { Authorization: 'Bearer ' + token },
-      });
-      if (!res.ok) return;
-      const { logs } = await res.json();
-      renderLogs(logs);
-    }
-
-    function renderLogs(logs) {
-      const list = document.getElementById('log-list');
-      list.innerHTML = '';
-      if (!logs.length) {
-        list.innerHTML = '<p class="empty">No logs yet.</p>';
+      if (!res.ok) throw new Error("send");
+      const data = (await res.json()) as { done: string[]; counts: AdminCounts };
+      counts = data.counts;
+      if (!op) note.hidden = true;
+      if (data.done.length < sending.cards.length && status === "pending" && !keepalive) {
+        cards = [];
+        await load();
         return;
       }
-      logs.forEach((log, i) => {
-        const item = document.createElement('div');
-        item.className = 'log-item' + (i === 0 ? ' is-latest' : '');
-
-        const info = document.createElement('div');
-        info.className = 'log-item-info';
-        const date = document.createElement('div');
-        date.className = 'log-item-date';
-        date.textContent = fmtLogDate(log.createdAt);
-        if (i === 0) {
-          const tag = document.createElement('span');
-          tag.className = 'latest-tag';
-          tag.textContent = 'LIVE ON /home';
-          date.appendChild(tag);
-        }
-        const body = document.createElement('div');
-        body.className = 'log-item-body';
-        body.textContent = log.body;
-        info.appendChild(date);
-        info.appendChild(body);
-        item.appendChild(info);
-
-        const del = document.createElement('button');
-        del.className = 'btn-delete';
-        del.textContent = 'Delete';
-        del.addEventListener('click', async () => {
-          if (!confirm('Delete this log?')) return;
-          del.disabled = true;
-          const res = await fetch('/api/admin/logs', {
-            method: 'DELETE',
-            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: log.id }),
-          });
-          if (res.ok) { loadLogs(); } else { del.disabled = false; }
-        });
-        item.appendChild(del);
-
-        list.appendChild(item);
-      });
+      draw();
+    } catch (error) {
+      if (error instanceof Unauthorized) return;
+      // Not saved: the cards come back.
+      restore(sending);
+      noteText.textContent = "That couldn’t be saved. The cards are back in the list.";
+      noteUndo.hidden = true;
+      note.hidden = false;
     }
+  }
 
-    // ---- Write / Preview toggle ----
-
-    let previewSeq = 0;
-
-    async function refreshPreview() {
-      const body = document.getElementById('log-body').value.trim();
-      const bodyEl = document.getElementById('log-preview-body');
-      const dateEl = document.getElementById('log-preview-date');
-      if (!body) {
-        bodyEl.textContent = 'Nothing to preview yet — write something first.';
-        dateEl.textContent = '';
-        return;
-      }
-      const seq = ++previewSeq;
-      bodyEl.textContent = 'Rendering…';
-      const res = await fetch('/api/admin/logs', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body, preview: true }),
-      });
-      if (!res.ok || seq !== previewSeq) return;
-      const { html, date } = await res.json();
-      // Server-rendered by the same escaper /home uses — safe to inject.
-      bodyEl.innerHTML = html;
-      dateEl.textContent = date;
-      wirePreviewChips(bodyEl);
+  function restore(from: Op) {
+    for (const { card, index } of [...from.cards].sort((a, b) => a.index - b.index)) {
+      if (!cards.some((c) => c.key === card.key)) cards.splice(Math.min(index, cards.length), 0, card);
     }
+    if (counts && status === "pending") counts = { ...counts, pending: counts.pending + from.cards.length };
+    draw();
+  }
 
-    // Clamp hover chips to the viewport (mirrors wireSitePreviews on /home) —
-    // pure CSS centering pushed them off-screen near the window edges.
-    function wirePreviewChips(root) {
-      const W = 240, MARGIN = 12;
-      root.querySelectorAll('.latest-log__site-link').forEach((link) => {
-        const chip = link.querySelector('.latest-log__preview');
-        if (!chip) return;
-        link.addEventListener('pointerenter', () => {
-          const r = link.getBoundingClientRect();
-          const x = Math.max(MARGIN, Math.min(window.innerWidth - W - MARGIN, r.left + r.width / 2 - W / 2));
-          const h = chip.offsetHeight || 176;
-          let y = r.top - h - MARGIN;
-          if (y < MARGIN) y = r.bottom + MARGIN;
-          chip.style.setProperty('--preview-x', x + 'px');
-          chip.style.setProperty('--preview-y', y + 'px');
-        });
-      });
-    }
-
-    function setMode(mode) {
-      const isPreview = mode === 'preview';
-      document.getElementById('composer-write').style.display = isPreview ? 'none' : '';
-      document.getElementById('composer-preview').style.display = isPreview ? '' : 'none';
-      document.getElementById('mode-write').classList.toggle('active', !isPreview);
-      document.getElementById('mode-preview').classList.toggle('active', isPreview);
-      if (isPreview) refreshPreview();
-    }
-    document.getElementById('mode-write').addEventListener('click', () => setMode('write'));
-    document.getElementById('mode-preview').addEventListener('click', () => setMode('preview'));
-
-    document.getElementById('log-body').addEventListener('input', renderLinkPanel);
-
-    // ---- Per-link thumbnails ----
-    // Every [text](url) in the entry gets a row below the textarea with its
-    // own upload control. Uploading rewrites that link to the
-    // `[text](url | /api/log-thumb/…)` form; Remove strips it back.
-
-    // Keep in sync with PREVIEW_SITES in src/lib/logs-server.ts.
-    const AUTO_PREVIEW_IMAGES = {
-      'lingofable.com': '/images/projects/lingofable.png',
-      'sklonuj.com': '/images/projects/sklonuj.png',
-    };
-    // Keep in sync with renderLogHtml in src/lib/logs-server.ts — forgiving
-    // syntax: optional space before (, optional https:// scheme.
-    const LINK_RE = /\[([^\]]+)\]\s*\(\s*((?:https?:\/\/)?[^\s)|]+\.[^\s)|]+)(?:\s*\|\s*([^)]+?)\s*)?\)/g;
-    let pendingThumbIdx = null;
-
-    function linkHost(url) {
-      const full = /^https?:\/\//.test(url) ? url : 'https://' + url;
-      try { return new URL(full).hostname.replace(/^www\./, ''); } catch { return ''; }
-    }
-
-    function parseLinks(text) {
-      const out = [];
-      const re = new RegExp(LINK_RE.source, 'g');
-      let m;
-      while ((m = re.exec(text))) {
-        out.push({ text: m[1], url: m[2], thumb: m[3] || null, start: m.index, end: m.index + m[0].length });
-      }
-      return out;
-    }
-
-    function renderLinkPanel() {
-      const links = parseLinks(document.getElementById('log-body').value);
-      const wrap = document.getElementById('log-links');
-      const list = document.getElementById('log-links-list');
-      wrap.style.display = links.length ? '' : 'none';
-      list.innerHTML = '';
-      links.forEach((ln, idx) => {
-        const row = document.createElement('div');
-        row.className = 'log-link-row';
-
-        const host = linkHost(ln.url);
-        const autoImg = AUTO_PREVIEW_IMAGES[host];
-        const isAuto = !!autoImg;
-
-        const thumbSrc = ln.thumb || autoImg;
-        if (thumbSrc) {
-          const img = document.createElement('img');
-          img.className = 'log-link-thumb';
-          img.src = thumbSrc;
-          img.alt = '';
-          row.appendChild(img);
-        } else {
-          const ph = document.createElement('div');
-          ph.className = 'log-link-thumb is-empty';
-          ph.textContent = 'none';
-          row.appendChild(ph);
-        }
-
-        const info = document.createElement('div');
-        info.className = 'log-link-info';
-        const textEl = document.createElement('div');
-        textEl.className = 'log-link-text';
-        textEl.textContent = ln.text;
-        if (isAuto && !ln.thumb) {
-          const tag = document.createElement('span');
-          tag.className = 'log-link-auto';
-          tag.textContent = 'AUTO PREVIEW';
-          textEl.appendChild(tag);
-        }
-        const hostEl = document.createElement('div');
-        hostEl.className = 'log-link-host';
-        hostEl.textContent = host || ln.url;
-        info.appendChild(textEl);
-        info.appendChild(hostEl);
-        row.appendChild(info);
-
-        const actions = document.createElement('div');
-        actions.className = 'log-link-actions';
-        const upload = document.createElement('button');
-        upload.type = 'button';
-        upload.className = 'btn-upload';
-        upload.textContent = ln.thumb ? 'Replace thumbnail' : 'Upload thumbnail';
-        upload.addEventListener('click', () => {
-          pendingThumbIdx = idx;
-          document.getElementById('thumb-file').click();
-        });
-        actions.appendChild(upload);
-        if (ln.thumb) {
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.className = 'btn-thumb-remove';
-          remove.textContent = 'Remove';
-          remove.addEventListener('click', () => setLinkThumb(idx, null));
-          actions.appendChild(remove);
-        }
-        row.appendChild(actions);
-
-        list.appendChild(row);
-      });
-    }
-
-    function setLinkThumb(idx, path) {
-      const ta = document.getElementById('log-body');
-      const links = parseLinks(ta.value);
-      const ln = links[idx];
-      if (!ln) return;
-      const replacement = '[' + ln.text + '](' + ln.url + (path ? ' | ' + path : '') + ')';
-      ta.value = ta.value.slice(0, ln.start) + replacement + ta.value.slice(ln.end);
-      renderLinkPanel();
-    }
-
-    document.getElementById('thumb-file').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
-      const idx = pendingThumbIdx;
-      pendingThumbIdx = null;
-      if (!file || idx === null) return;
+  function undo() {
+    const last = op;
+    if (!last) return;
+    op = null;
+    window.clearTimeout(last.timer);
+    if (last.auto) {
+      for (const { card } of last.cards) keep.add(card.key);
       try {
-        const dataUrl = await resizeImage(file, 640);
-        const res = await fetch('/api/admin/log-thumbs', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dataUrl }),
-        });
-        if (!res.ok) throw new Error('upload failed');
-        const { path } = await res.json();
-        setLinkThumb(idx, path);
+        sessionStorage.setItem(KEEP_KEY, JSON.stringify([...keep]));
       } catch {
-        alert('Thumbnail upload failed');
+        /* They are kept for this page only. */
       }
-    });
+    }
+    restore(last);
+    note.hidden = true;
+  }
 
-    function resizeImage(file, maxW) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          const scale = Math.min(1, maxW / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.82));
-        };
-        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
-        img.src = url;
-      });
+  function act(action: Action, key: string) {
+    const index = cards.findIndex((c) => c.key === key);
+    if (index < 0) return;
+    const [card] = cards.splice(index, 1);
+    if (counts && status === "pending") counts = { ...counts, pending: Math.max(0, counts.pending - 1) };
+    queue({ action, cards: [{ card: card!, index }], auto: false });
+    draw();
+  }
+
+  /* ── Drawing the page ────────────────────────────────────────────── */
+
+  function say() {
+    if (!op) return;
+    const n = op.cards.length;
+    const who = n === 1 ? (op.cards[0]!.card.nameEdited ? `“${op.cards[0]!.card.name}”` : "The drawing") : `${n} cards`;
+    noteText.textContent = op.auto
+      ? `${n} ${n === 1 ? "card" : "cards"} with only a line or a dot approved without review.`
+      : `${who} ${op.action === "approve" ? "approved" : op.action === "reject" ? "rejected" : "sent back to waiting"}.`;
+    noteUndo.hidden = false;
+    note.hidden = false;
+  }
+
+  const ago = (at: number) => {
+    const min = Math.max(0, Math.round((Date.now() - at) / 60000));
+    if (min < 1) return "just now";
+    if (min < 60) return `${min} min ago`;
+    const hours = Math.round(min / 60);
+    if (hours < 24) return `${hours} h ago`;
+    const days = Math.round(hours / 24);
+    return `${days} ${days === 1 ? "day" : "days"} ago`;
+  };
+
+  const button = (label: string, action: Action, key: string, main = false) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = main ? "button" : "admin-btn";
+    el.textContent = label;
+    el.dataset.qAct = action;
+    el.dataset.qKey = key;
+    return el;
+  };
+
+  function row(card: AdminCard) {
+    const li = document.createElement("li");
+    li.className = "q-row";
+    const url = card.hasDrawing ? drawings.get(card.key) : undefined;
+    if (url) {
+      const ground = document.createElement("div");
+      ground.className = "q-draw";
+      ground.dataset.card = card.color;
+      const img = new Image();
+      img.src = url;
+      img.alt = "The drawing on this card";
+      ground.append(img);
+      li.append(ground);
+    } else {
+      li.dataset.plain = "";
     }
 
-    document.getElementById('publish-btn').addEventListener('click', async () => {
-      const ta = document.getElementById('log-body');
-      const body = ta.value.trim();
-      if (!body) return;
-      const btn = document.getElementById('publish-btn');
-      const status = document.getElementById('log-status');
-      btn.disabled = true;
-      btn.textContent = 'Publishing…';
-      const res = await fetch('/api/admin/logs', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body }),
-      });
-      btn.disabled = false;
-      btn.textContent = 'Publish to /home';
-      if (res.ok) {
-        status.textContent = 'Live!';
-        setTimeout(() => { status.textContent = ''; }, 2500);
-        ta.value = '';
-        renderLinkPanel();
-        setMode('write');
-        loadLogs();
-      } else {
-        status.textContent = 'Failed';
-        status.style.color = '#ef4444';
-        setTimeout(() => { status.textContent = ''; status.style.color = ''; }, 2500);
-      }
-    });
+    const what = document.createElement("div");
+    what.className = "q-what t-body";
+    if (card.nameEdited) {
+      const name = document.createElement("p");
+      name.className = "q-name t-lead c-ink";
+      name.textContent = card.name;
+      what.append(name);
+    }
+    const when = document.createElement("p");
+    when.className = "c-mute";
+    when.textContent = [card.nameEdited ? "" : "Drawing only", ago(card.at), card.source === "v1" ? "old site" : ""].filter(Boolean).join(" · ");
+    what.append(when);
+    li.append(what);
 
-    document.getElementById('login-btn').addEventListener('click', doLogin);
-    document.getElementById('token').addEventListener('keydown', e => {
-      if (e.key === 'Enter') doLogin();
+    const acts = document.createElement("div");
+    acts.className = "q-acts";
+    if (status !== "approved") acts.append(button("Approve", "approve", card.key, true));
+    if (status !== "rejected") acts.append(button("Reject", "reject", card.key));
+    li.append(acts);
+    return li;
+  }
+
+  function draw() {
+    const waiting = counts?.pending ?? 0;
+    setPendingCount(counts ? waiting : null);
+    title.textContent = status === "pending" ? "Cards" : status === "approved" ? "Approved cards" : "Rejected cards";
+    count.textContent =
+      status === "pending" ? (waiting ? `${waiting} waiting` : "Nothing waiting") : `${counts?.[status] ?? cards.length} in all`;
+    approveAlls.forEach((btn, i) => {
+      // The one at the end only where the list is long enough to have scrolled the first away.
+      btn.hidden = status !== "pending" || cards.length < (i ? 5 : 2);
+      btn.textContent = `Approve all ${waiting || ""}`.trim();
     });
-  </script>
-</body>
-</html>
+    list.replaceChildren(...cards.map(row));
+    empty.hidden = cards.length > 0;
+    empty.textContent =
+      status === "pending" ? "Every card has been looked at." : status === "approved" ? "No card has been approved yet." : "No card has been rejected.";
+    more.hidden = !hasMore;
+    document.querySelectorAll<HTMLElement>("[data-q-show]").forEach((link) => {
+      link.hidden = link.dataset.qShow === status;
+    });
+  }
+
+  async function show(next: ClubStatus) {
+    await send();
+    status = next;
+    cards = [];
+    note.hidden = true;
+    try {
+      await load();
+    } catch (error) {
+      if (!(error instanceof Unauthorized)) fail();
+    }
+  }
+
+  function fail() {
+    list.replaceChildren();
+    empty.hidden = false;
+    empty.textContent = "The cards can’t be read right now. Reload to try again.";
+  }
+
+  /* ── Wiring ──────────────────────────────────────────────────────── */
+
+  document.addEventListener("click", (event) => {
+    const el = event.target instanceof Element ? event.target : null;
+    if (!el) return;
+    const actBtn = el.closest<HTMLElement>("[data-q-act]");
+    if (actBtn) return act(actBtn.dataset.qAct as Action, actBtn.dataset.qKey!);
+    if (el.closest("[data-q-note-undo]")) return undo();
+    const to = el.closest<HTMLElement>("[data-q-show]")?.dataset.qShow as ClubStatus | undefined;
+    if (to) return void show(to);
+    if (el.closest("[data-q-more]")) {
+      /* The server counts Sticker Club cards only (the earlier site's all come with the first
+         page), and still holds the ones acted on here but not yet sent. */
+      const club = cards.filter((c) => c.source === "club").length;
+      const unsent = op ? op.cards.filter((c) => c.card.source === "club").length : 0;
+      return void load(club + unsent).catch((error) => {
+        if (!(error instanceof Unauthorized)) fail();
+      });
+    }
+    if (el.closest("[data-q-approve-all]")) {
+      const n = counts?.pending ?? cards.length;
+      if (!window.confirm(`Approve all ${n} waiting cards?`)) return;
+      void (async () => {
+        await send();
+        approveAlls.forEach((btn) => (btn.disabled = true));
+        try {
+          const res = await api("/api/admin/club-cards", { method: "POST", body: JSON.stringify({ action: "approve-all" }) });
+          if (!res.ok) throw new Error("approve-all");
+          cards = [];
+          await load();
+          noteText.textContent = `${n} cards approved.`;
+          noteUndo.hidden = true;
+          note.hidden = false;
+        } catch (error) {
+          if (!(error instanceof Unauthorized)) fail();
+        } finally {
+          approveAlls.forEach((btn) => (btn.disabled = false));
+        }
+      })();
+    }
+  });
+
+  // Anything not yet sent goes as the page is left.
+  window.addEventListener("pagehide", () => void send(true));
+
+  whenSignedIn(async () => {
+    try {
+      await load();
+    } catch (error) {
+      if (error instanceof Unauthorized) throw error;
+      fail();
+    }
+  });
+</script>

@@ -1,0 +1,91 @@
+---
+/*
+  FeatureRows — a product's features, one to a row: on the left a square painted
+  ground with the feature's screen standing whole in a phone, and beside it, at
+  the foot of the row, the feature's name over a line about it. Clips play while
+  their row is on screen (TileStage); `poster` is the still they start from.
+*/
+import TileStage from "../ui/TileStage.astro";
+import { MEDIA_SIZES, toneOf } from "./media-sizes";
+import { groundOfTone, type Ground } from "../../lib/grounds";
+
+interface Item {
+  label: string;
+  body?: string;
+  src: string;
+  alt: string;
+  poster?: string;
+}
+interface Props {
+  items: Item[];
+  /** Names the list for screen readers. */
+  name: string;
+  /** The painted ground of every row; unset is the one that goes with the study's colour. */
+  ground?: Ground;
+}
+const { items, name } = Astro.props;
+const ground = Astro.props.ground ?? (items[0] ? groundOfTone(toneOf(items[0].src)) : undefined);
+---
+
+<ul class="rows" aria-label={name}>
+  {
+    items.map((item) => {
+      const clip = item.src.endsWith(".mp4");
+      const still = clip ? (item.poster ?? item.src.replace(/\.mp4$/, ".webp")) : item.src;
+      return (
+        <li class="row">
+          <TileStage
+            class="row__stage"
+            frame="phone-whole"
+            ground={ground}
+            image={still}
+            video={clip ? { mp4: item.src } : undefined}
+            size={MEDIA_SIZES[item.src]}
+            label={item.alt}
+            data-pet-ledge
+          />
+          <div class="row__text t-lead">
+            <h3 class="c-ink">{item.label}</h3>
+            {item.body && <p class="c-mute">{item.body}</p>}
+          </div>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+  }
+  /* The picture takes two of the page's three columns, the words the third. */
+  .row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    align-items: end;
+  }
+  .row :global(.row__stage) {
+    grid-column: 1 / span 2;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .row__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  @media (max-width: 560px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-4);
+    }
+    .row :global(.row__stage) {
+      grid-column: auto;
+    }
+  }
+</style>

@@ -1,0 +1,53 @@
+---
+import DsLayout from "../../layouts/DsLayout.astro";
+
+const spaces = [
+  ["space-1", 4, "Bubble padding, icon to text"],
+  ["space-2", 8, "Image to caption, icon gaps, stacked links"],
+  ["space-3", 12, "Pet to bubble, preview image to text"],
+  ["space-4", 16, "Stack gap, timeline rows, preview padding"],
+  ["space-5", 20, "Header padding"],
+  ["space-6", 24, "Page margin, nav gap, grid gutter, footer padding"],
+  ["space-10", 40, "Between sections, year to role"],
+  ["space-16", 64, "Headline to card"],
+  ["space-30", 120, "Between the two text columns on About"],
+];
+---
+
+<DsLayout slug="space">
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Scale</h2>
+      <p class="t-body c-mute">Multiples of 8. 4, 12 and 20 only where 8 is too coarse. Sizes sit on the same grid.</p>
+    </div>
+    <ul class="ds-rows">
+      {
+        spaces.map(([name, px, use]) => (
+          <li class="ds-row ds-row--center">
+            <div class="ds-row__meta">
+              <span class="t-body t-strong c-ink">{name}</span>
+              <span class="t-body c-mute">{px}</span>
+            </div>
+            <div class="space">
+              <span class="space__bar" style={`width: var(--${name});`}></span>
+              <span class="t-body c-mute">{use}</span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</DsLayout>
+
+<style>
+  .space {
+    display: grid;
+    grid-template-columns: var(--space-30) minmax(0, 1fr);
+    column-gap: var(--space-6);
+    align-items: center;
+  }
+  .space__bar {
+    height: var(--space-3);
+    background: var(--accent);
+  }
+</style>

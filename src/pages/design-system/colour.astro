@@ -1,0 +1,146 @@
+---
+import DsLayout from "../../layouts/DsLayout.astro";
+import Icon from "../../components/ui/Icon.astro";
+import Bubble from "../../components/ui/Bubble.astro";
+import HatSpot from "../../components/ui/HatSpot.astro";
+
+const neutrals = [
+  ["paper", "#ffffff", "Page. Text on ink and on accent."],
+  ["ink", "#2f2f2f", "Primary text, pet, dark card, hover preview."],
+  ["ink-soft", "#626262", "Hovered ink link. Bubble text on paper."],
+  ["mute", "#8e8e8e", "Secondary text, inactive nav, icons."],
+  ["mute-on-ink", "#a0a0a0", "Secondary text on ink."],
+  ["fill", "#b7b7b7", "Image placeholder. Selected photo."],
+  ["fill-soft", "#e4e4e4", "Unselected photo."],
+  ["line", "#e9e9e9", "Hairlines."],
+];
+const accents = [
+  ["pink", "Raspberry", "#bf5a7a", "#eda9bf", "#8b2a49"],
+  ["teal", "Lagoon", "#168b9d", "#b3d0d5", "#0a4a55"],
+  ["green", "Fern", "#1a7b3f", "#7db592", "#09411f"],
+  ["orange", "Rust", "#b5583a", "#f2bfa8", "#6e2c17"],
+];
+---
+
+<DsLayout slug="colour">
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Neutrals</h2>
+      <p class="t-body c-mute">Paper, ink and the greys between them.</p>
+    </div>
+    <ul class="ds-cards">
+      {
+        neutrals.map(([name, hex, use]) => (
+          <li class="ds-card" data-pet-ledge data-swatch={name}>
+            <span class="ds-card__preview" style={`background: var(--color-${name});`}>
+              {name === "ink" && <HatSpot hat="wizard" class="ds-secret" />}
+            </span>
+            <div class="ds-card__body">
+              <span class="t-body t-strong c-ink">{name}</span>
+              <div class="ds-card__meta">
+                <span class="t-body c-mute" data-copy-label data-idle={hex} data-done="Copied!">{hex}</span>
+                <button class="icon-link" type="button" data-copy={hex} aria-label={`Copy ${hex}`}><Icon name="copy" /></button>
+              </div>
+              <p class="t-body c-mute">{use}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Accent</h2>
+      <p class="t-body c-mute">
+        Each visitor is dealt one accent at random and keeps it. It colours the footer, the cursor, the
+        highlighted word, the notification dot, selected text and their visitor card. Pick one to see the
+        whole site change.
+      </p>
+    </div>
+    <ul class="ds-cards ds-cards--2">
+      {
+        accents.map(([key, label, base, soft, deep]) => (
+          <li>
+            <button class="ds-card ds-accent" type="button" data-set-accent={key} aria-pressed="false">
+              <span class="ds-card__preview">
+                <span class="ds-thirds">
+                  <span style={`background: var(--color-${key});`} />
+                  <span style={`background: var(--color-${key}-soft);`} />
+                  <span style={`background: var(--color-${key}-deep);`} />
+                </span>
+              </span>
+              <span class="ds-card__body">
+                <span class="t-body t-strong c-ink">{label}</span>
+                <span class="t-body c-mute">{base} · {soft} · {deep}</span>
+                <span class="t-body c-mute">Base, soft, deep.</span>
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="t-body c-mute ds-note">
+      Base for surfaces and highlights, soft for quiet text on the base, deep for the date on a card of that
+      colour.
+    </p>
+  </section>
+
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Veils</h2>
+      <p class="t-body c-mute">Translucent fills behind the pet’s speech bubble.</p>
+    </div>
+    <ul class="ds-cards ds-cards--2">
+      <li class="ds-card" data-pet-ledge>
+        <span class="ds-card__preview"><Bubble tone="on-paper">I’m free!!!</Bubble></span>
+        <div class="ds-card__body">
+          <span class="t-body t-strong c-ink">veil</span>
+          <span class="t-body c-mute">rgb(177 177 177 / 25%)</span>
+          <p class="t-body c-mute">On paper.</p>
+        </div>
+      </li>
+      <li class="ds-card" data-pet-ledge>
+        <span class="ds-card__preview ds-card__preview--accent" data-surface="accent"><Bubble tone="on-accent">You found me!</Bubble></span>
+        <div class="ds-card__body">
+          <span class="t-body t-strong c-ink">veil-on-accent</span>
+          <span class="t-body c-mute">rgb(0 0 0 / 25%)</span>
+          <p class="t-body c-mute">On the accent.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Selected text</h2>
+      <p class="t-body c-mute">Selected text takes the accent over a 16% tint of it. Select the line below.</p>
+    </div>
+    <p class="t-lead c-ink">Discoveries are out there, waiting to be made.</p>
+  </section>
+</DsLayout>
+
+<style>
+  /* Ink on ink: unseen until the swatch is hovered or the hat is focused. */
+  :global(.ds-secret) {
+    --hat-ink: var(--color-ink);
+    --hat-detail: var(--color-ink);
+  }
+  :global(.ds-secret .hat) {
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  :global(.ds-secret:focus-visible),
+  :global(.ds-secret:active) {
+    --hat-ink: var(--color-paper);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-swatch="ink"]:hover :global(.ds-secret) {
+      --hat-ink: var(--color-paper);
+    }
+  }
+  .ds-accent {
+    width: 100%;
+    text-align: left;
+    transition: border-color var(--duration-fast) var(--ease-hover);
+  }
+</style>

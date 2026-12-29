@@ -1,0 +1,32 @@
+---
+/*
+  Bubble — the pet's speech pill. Two tones: on the accent footer (dark veil,
+  paper text) and on the paper page (grey veil, soft ink text).
+*/
+interface Props {
+  tone?: "on-accent" | "on-paper";
+  class?: string;
+}
+const { tone = "on-accent", class: className } = Astro.props;
+---
+
+<span class:list={["bubble t-body", className]} data-tone={tone}><slot /></span>
+
+<style>
+  .bubble {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+  }
+  .bubble[data-tone="on-accent"] {
+    background: var(--color-veil-on-accent);
+    color: var(--color-paper);
+  }
+  .bubble[data-tone="on-paper"] {
+    background: var(--color-veil);
+    color: var(--color-ink-soft);
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+/*
+  LongLatencyTable — a small alerts table. Three rows are on screen; under a dashed
+  fold the table carries on, and that is where the one alert whose investigation is
+  still running has ended up.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+import Arrow from "./Arrow.astro";
+
+/* Widths of the placeholder alert names, as a share of their column. */
+const onScreen = [72, 54, 64];
+---
+
+<VisualFigure
+  tone="orange"
+  ground={ground}
+  label="The alerts table"
+  alt="A table of alerts. Three rows are on screen; further down the page, out of sight, is the row whose investigation is still running."
+>
+  <div class="tbl">
+    <div class="tbl__row tbl__row--head v-kicker">
+      <span>Alert</span>
+      <span>Status</span>
+      <span>Investigation</span>
+    </div>
+    {
+      onScreen.map((w) => (
+        <div class="tbl__row">
+          <span><i class="tbl__bar" style={`width:${w}%`} /></span>
+          <span><b class="v-pill">Triggered</b></span>
+          <span />
+        </div>
+      ))
+    }
+
+    <p class="tbl__fold v-kicker"><span>Further down the page</span></p>
+
+    <div class="tbl__row" data-live>
+      <span><i class="tbl__bar" style="width:62%" /></span>
+      <span><b class="v-pill">Triggered</b></span>
+      <span>
+        <b class="v-pill tbl__live"><i class="tbl__dot" />Investigating</b>
+      </span>
+    </div>
+    <p class="tbl__note">
+      <Arrow bend="under" />
+      <span class="v-say">Still running, out of sight</span>
+    </p>
+  </div>
+</VisualFigure>
+
+<style>
+  .tbl {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: calc(var(--space-16) * 8);
+    text-align: left;
+  }
+  .tbl__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    column-gap: var(--space-4);
+    min-height: calc(var(--space-10) + var(--space-2));
+    border-top: var(--border-hairline) solid var(--v-rule);
+  }
+  .tbl__row--head {
+    min-height: var(--space-6);
+    border-top: 0;
+  }
+  .tbl__row > span {
+    display: flex;
+    min-width: 0;
+  }
+  .tbl__bar {
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--v-rule);
+  }
+  .tbl :global(.v-pill) {
+    padding: var(--space-1) var(--space-3);
+    font-weight: inherit;
+  }
+  /* Where the screen ends. */
+  .tbl__fold {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block: var(--space-2);
+  }
+  .tbl__fold::before,
+  .tbl__fold::after {
+    content: "";
+    flex: 1;
+    border-top: var(--border-hairline) dashed var(--color-mute);
+  }
+  .tbl__row[data-live] {
+    border-top: 0;
+  }
+  .tbl .tbl__live {
+    gap: var(--space-2);
+    background: var(--v-soft);
+  }
+  .tbl__dot {
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: 50%;
+    background: var(--v-base);
+  }
+  .tbl__note {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+  .tbl__note :global(.v-arrow) {
+    transform: scaleX(-1) rotate(-20deg);
+  }
+
+  @media (max-width: 560px) {
+    .tbl__row {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      column-gap: var(--space-2);
+    }
+  }
+</style>

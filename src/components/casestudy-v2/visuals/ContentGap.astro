@@ -1,0 +1,108 @@
+---
+/*
+  ContentGap — the two things a learner could pick up, drawn as two plain pages side
+  by side: a wall of small text and a picture book.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+/* Line widths, as a share of the page. */
+const dense = [100, 96, 100, 92, 100, 98, 88, 100, 94, 100, 97, 100, 90, 100, 60];
+const simple = [80, 56];
+---
+
+<VisualFigure
+  tone="green"
+  ground={ground}
+  compact
+  label="What there is to read"
+  alt="Two pages side by side. A page of dense text, written for native speakers: interesting, but complex. A picture book, written for children: boring, but simple."
+>
+  <ul class="shelf">
+    <li class="book">
+      <div class="page" aria-hidden="true">
+        {dense.map((w) => <i style={`width:${w}%`} />)}
+      </div>
+      <p class="book__text">
+        <span class="v-kicker">Written for native speakers</span>
+        <span class="v-say">Interesting, but complex</span>
+      </p>
+    </li>
+    <li class="book">
+      <div class="page page--simple" aria-hidden="true">
+        <b></b>
+        {simple.map((w) => <i style={`width:${w}%`} />)}
+      </div>
+      <p class="book__text">
+        <span class="v-kicker">Written for children</span>
+        <span class="v-say">Boring, but simple</span>
+      </p>
+    </li>
+  </ul>
+</VisualFigure>
+
+<style>
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+    width: 100%;
+  }
+  .book {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .book__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  /* A page: white, outlined so it stands off the pale panel, with grey bars for its lines. */
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    flex: none;
+    width: calc(var(--space-16) + var(--space-4));
+    height: calc(var(--space-16) + var(--space-10));
+    overflow: hidden;
+    padding: var(--space-2);
+    border: var(--border-hairline) solid var(--v-rule);
+    border-radius: var(--space-1);
+    background: var(--color-paper);
+  }
+  .page i {
+    flex: none;
+    height: calc(var(--space-1) / 2);
+    border-radius: var(--radius-pill);
+    background: var(--v-rule);
+  }
+  .page--simple i {
+    height: calc(var(--space-1) - 1px);
+  }
+  /* The picture on the page. */
+  .page b {
+    flex: none;
+    border-radius: var(--v-radius-small);
+    background: var(--v-chip);
+  }
+  .page--simple b {
+    height: calc(var(--space-10) + var(--space-4));
+  }
+
+  @media (max-width: 560px) {
+    .shelf {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+  }
+</style>

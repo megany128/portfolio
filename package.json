@@ -14,6 +14,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.1.7",
     "@astrojs/tailwind": "^6.0.2",
+    "@fontsource-variable/dm-sans": "^6.0.1",
+    "@fontsource/fragment-mono": "^6.0.0",
     "@tailwindcss/vite": "^4.1.18",
     "astro": "^7.1.6",
     "gsap": "^3.14.2",

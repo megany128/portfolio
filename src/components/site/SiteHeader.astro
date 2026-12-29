@@ -1,0 +1,239 @@
+---
+/*
+  SiteHeader — wordmark, the three sections, and at the right the switch for
+  party mode (locked until every sticker is found) and a link to the resume.
+  The Sticker Club link turns accent and gains a dot when a sticker has been
+  found but not yet seen (html[data-club-unseen], set by the sticker store).
+*/
+import Icon from "../ui/Icon.astro";
+import { NAV, RESUME_URL, type NavKey } from "../../lib/site";
+
+interface Props {
+  active?: NavKey | null;
+  /** Force the unseen-sticker state (design-system specimens only). */
+  notify?: boolean;
+  /** Render as a static specimen: no landmark, no transition name. */
+  specimen?: boolean;
+}
+const { active = null, notify = false, specimen = false } = Astro.props;
+const Tag = specimen ? "div" : "header";
+---
+
+<Tag class="site-header" data-notify={notify ? "" : undefined}>
+  <a class="site-header__mark link t-body" href="/">Megan Yap</a>
+
+  <nav class="site-header__nav" aria-label={specimen ? undefined : "Primary"}>
+    {
+      NAV.map((item) => (
+        <a
+          class="site-header__link nav-link t-body"
+          href={item.href}
+          aria-current={active === item.key ? "page" : undefined}
+          data-nav={item.key}
+        >
+          {item.label}
+          {item.key === "club" && <span class="site-header__dot" aria-hidden="true" />}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="site-header__icons">
+    {
+      !specimen && (
+        <button
+          class="party-toggle t-body"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-disabled="true"
+          aria-label="Party mode"
+          data-party-toggle
+          data-cursor="grow"
+        >
+          <svg class="party-toggle__icon" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="2.5" r="2" />
+            <path d="M8 3.5 13 13H3z" />
+            <rect x="2" y="13" width="12" height="2" rx="1" />
+          </svg>
+          <span class="party-toggle__track" aria-hidden="true">
+            <span class="party-toggle__thumb" />
+          </span>
+        </button>
+      )
+    }
+    <a class="icon-link" href={RESUME_URL} target="_blank" rel="noopener" aria-label="Resume">
+      <Icon name="resume" />
+    </a>
+  </div>
+</Tag>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: var(--space-5) var(--page-pad);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    background: var(--color-paper);
+  }
+
+  .site-header__mark {
+    justify-self: start;
+  }
+
+  .site-header__nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .site-header__link {
+    position: relative;
+  }
+
+  /* Unseen sticker: the link goes accent and a dot sits off its top-right. */
+  .site-header__dot {
+    position: absolute;
+    top: 0;
+    right: calc(var(--dot-size) * -1);
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    transform: scale(0.5);
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+  }
+  :global(html[data-club-unseen]) .site-header__link[data-nav="club"],
+  :global(html[data-party-hint]) .site-header__link[data-nav="club"],
+  .site-header[data-notify] .site-header__link[data-nav="club"] {
+    color: var(--accent);
+  }
+  /* (data-party-hint: the locked party switch was tried, and this is where to go.) */
+  :global(html[data-club-unseen]) .site-header__dot,
+  :global(html[data-party-hint]) .site-header__dot,
+  .site-header[data-notify] .site-header__dot {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .site-header__icons {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  /* Party mode: a small switch, always there. Until every sticker is found it is grey and
+     does nothing but say so (Party.astro); found, it takes the visitor's colour and works. */
+  .party-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-mute);
+    transition:
+      color var(--duration-base) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  :global(html[data-party-unlocked]) .party-toggle {
+    color: var(--accent);
+  }
+  /* The pet's party hat, in the visitor's colour. */
+  .party-toggle__icon {
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    fill: currentColor;
+    transform-origin: 50% 100%;
+    transition: transform var(--duration-base) var(--ease-bounce);
+  }
+  .party-toggle[aria-checked="true"] .party-toggle__icon {
+    transform: rotate(-12deg);
+  }
+  .party-toggle__track {
+    position: relative;
+    width: calc(var(--space-6) + var(--space-2));
+    height: var(--space-4);
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 var(--border-hairline) currentColor;
+    transition: background-color var(--duration-fast) var(--ease-hover);
+  }
+  .party-toggle__thumb {
+    position: absolute;
+    top: var(--space-1);
+    left: var(--space-1);
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: 50%;
+    background: currentColor;
+    transition:
+      transform var(--duration-base) var(--ease-bounce),
+      background-color var(--duration-fast) var(--ease-hover);
+  }
+  .party-toggle[aria-checked="true"] .party-toggle__track {
+    background: currentColor;
+  }
+  .party-toggle[aria-checked="true"] .party-toggle__thumb {
+    background: var(--color-paper);
+    transform: translateX(var(--space-4));
+  }
+  :global(html[data-party-unlocked]) .party-toggle:active {
+    transform: scale(0.97);
+  }
+  /* Just unlocked: the switch asks to be noticed. */
+  :global(html[data-party-new]) .party-toggle {
+    animation: party-toggle-hop var(--duration-reveal) var(--ease-bounce) 3;
+  }
+  @keyframes party-toggle-hop {
+    30% {
+      transform: translateY(calc(var(--space-1) * -1));
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(html[data-party-unlocked]) .party-toggle:hover .party-toggle__icon {
+      transform: rotate(-12deg);
+    }
+    :global(html[data-club-unseen]) .site-header__link[data-nav="club"]:hover,
+    .site-header[data-notify] .site-header__link[data-nav="club"]:hover {
+      color: var(--accent);
+    }
+  }
+  :global(html[data-club-unseen]) .site-header__link[data-nav="club"]:active,
+  .site-header[data-notify] .site-header__link[data-nav="club"]:active {
+    color: var(--accent);
+  }
+
+  @media (max-width: 640px) {
+    .site-header {
+      grid-template-columns: 1fr auto;
+      row-gap: var(--space-4);
+    }
+    .site-header__nav {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html[data-party-unlocked]) .party-toggle:active {
+      transform: none;
+    }
+    .party-toggle__thumb,
+    .party-toggle__icon {
+      transition: none;
+    }
+    :global(html[data-party-new]) .party-toggle {
+      animation: none;
+    }
+    .site-header__dot {
+      transform: none;
+      transition: opacity var(--duration-base) var(--ease-out);
+    }
+  }
+</style>

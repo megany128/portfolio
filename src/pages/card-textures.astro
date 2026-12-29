@@ -1,0 +1,95 @@
+---
+/* Card textures — the visitor card in each colour, on each stock, side by side. */
+import SiteLayout from "../layouts/SiteLayout.astro";
+import StickerCard from "../components/club/StickerCard.astro";
+import type { StickerId } from "../lib/stickers";
+
+export const prerender = false;
+
+const STOCKS = [
+  { key: "none", title: "Flat", note: "As the cards were" },
+  { key: "grain", title: "Grain", note: "Fine specks, light and dark" },
+  { key: "paper", title: "Paper", note: "Soft clouding under a finer grain" },
+  { key: "linen", title: "Linen", note: "Threads across and down" },
+  { key: "fleck", title: "Fleck", note: "A few flecks, as on recycled board" },
+];
+const CARDS: { name: string; color: "ink" | "pink" | "teal" | "green" | "orange"; found: StickerId[] }[] = [
+  { name: "Quiet Heron", color: "ink", found: ["pet", "invaders"] },
+  { name: "Lucky Fern", color: "pink", found: ["pet"] },
+  { name: "Brave Otter", color: "teal", found: ["pet", "pong", "maze"] },
+  { name: "Sunny Moth", color: "green", found: [] },
+  { name: "Gentle Comet", color: "orange", found: ["pet", "invaders", "pong", "maze"] },
+];
+---
+
+<SiteLayout title="Card textures — Megan Yap" rail={false} noindex>
+  <h1 class="t-title">Card textures</h1>
+  {
+    STOCKS.map((s) => (
+      <section class="stock" data-stock={s.key}>
+        <div class="stock__head">
+          <h2 class="t-heading">{s.title}</h2>
+          <p class="t-body c-mute">{s.note}</p>
+        </div>
+        <ul class="stock__cards">
+          {CARDS.map((c) => (
+            <li>
+              <StickerCard name={c.name} date="12/29/26" color={c.color} found={c.found} />
+            </li>
+          ))}
+        </ul>
+        <div class="stock__close">
+          <StickerCard name={CARDS[2].name} date="12/29/26" color="teal" found={CARDS[2].found} />
+          <StickerCard name={CARDS[0].name} date="12/29/26" color="ink" found={CARDS[0].found} />
+        </div>
+      </section>
+    ))
+  }
+</SiteLayout>
+
+<style>
+  .stock {
+    margin-top: var(--space-16);
+  }
+  .stock__head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  /* The five colours at the size the cards are in the row of earlier visitors. */
+  .stock__cards {
+    --card-w: 100%;
+
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--grid-gap-x);
+  }
+  /* Two at the size of the visitor's own card. */
+  .stock__close {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--grid-gap-x);
+    margin-top: var(--grid-gap-x);
+  }
+  [data-stock="none"] {
+    --card-texture: none;
+  }
+  [data-stock="grain"] {
+    --card-texture: var(--texture-card-grain);
+  }
+  [data-stock="paper"] {
+    --card-texture: var(--texture-card-paper);
+  }
+  [data-stock="linen"] {
+    --card-texture: var(--texture-card-linen);
+  }
+  [data-stock="fleck"] {
+    --card-texture: var(--texture-card-fleck);
+  }
+  @media (max-width: 720px) {
+    .stock__cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
