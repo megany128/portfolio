@@ -6,7 +6,12 @@ export interface Project {
   href?: string;
   external?: boolean;
   image?: string;
+  /** A short silent loop for the tile; `image` is its poster. */
+  video?: TileVideo;
 }
+
+/** A base path ("/images/x" → x.webm + x.mp4) or the files themselves. */
+export type TileVideo = string | { mp4: string; webm?: string };
 
 export const PROJECTS: Project[] = [
   {
@@ -34,6 +39,7 @@ export const PROJECTS: Project[] = [
     external: true,
     image: "/images/work/tiles/sklonuj.webp",
   },
-  { title: "Google" },
-  { title: "RxPost" },
+  /* Not written up yet: no page to go to. */
+  { title: "Google", meta: "Coming soon", image: "/images/work/tiles/google.svg" },
+  { title: "RxPost", meta: "Coming soon" },
 ];

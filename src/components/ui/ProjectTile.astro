@@ -2,18 +2,27 @@
 /*
   ProjectTile — one cell of the Work grid: image, then the title. Hovering
   adds " / metric" after it. Without hover (touch) the metric always shows.
+  With `video`, the tile plays a short silent loop while it is on screen and
+  `image` is its poster; under reduced motion the poster is the tile.
 */
 import Placeholder from "./Placeholder.astro";
+import type { TileVideo } from "../../lib/work";
 
 interface Props {
   title: string;
   meta?: string;
   href?: string;
   image?: string;
+  video?: TileVideo;
   external?: boolean;
 }
-const { title, meta, href, image, external = false } = Astro.props;
+const { title, meta, href, image, video, external = false } = Astro.props;
 const Tag = href ? "a" : "div";
+const sources = !video
+  ? null
+  : typeof video === "string"
+    ? { webm: `${video}.webm`, mp4: `${video}.mp4` }
+    : video;
 ---
 
 <Tag
@@ -23,7 +32,29 @@ const Tag = href ? "a" : "div";
   rel={external ? "noopener" : undefined}
   data-pet-ledge
 >
-  <Placeholder class="tile__media" src={image} alt="" />
+  {
+    sources ? (
+      <div class="tile__media tile__media--video">
+        {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+        <video
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={image}
+          aria-hidden="true"
+          tabindex="-1"
+          disablepictureinpicture
+          data-tile-video
+        >
+          {sources.webm && <source src={sources.webm} type="video/webm" />}
+          <source src={sources.mp4} type="video/mp4" />
+        </video>
+      </div>
+    ) : (
+      <Placeholder class="tile__media" src={image} alt="" />
+    )
+  }
   <p class="tile__caption t-body">
     <span class="tile__title">{title}</span>
     {meta && <span class="tile__meta"> / {meta}</span>}
@@ -42,6 +73,22 @@ const Tag = href ? "a" : "div";
     aspect-ratio: var(--tile-ratio);
     transition: transform var(--duration-press) var(--ease-out);
   }
+  .tile__media--video {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-fill);
+  }
+  .tile__media--video img,
+  .tile__media--video video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tile__media--video video {
+    pointer-events: none;
+  }
   .tile__title {
     color: var(--color-ink);
   }
@@ -56,7 +103,7 @@ const Tag = href ? "a" : "div";
       opacity: 0;
       transition: opacity var(--duration-fast) var(--ease-out);
     }
-    a.tile:hover .tile__meta,
+    .tile:hover .tile__meta,
     a.tile:focus-visible .tile__meta {
       opacity: 1;
     }
@@ -67,3 +114,40 @@ const Tag = href ? "a" : "div";
     }
   }
 </style>
+
+<script>
+  /* Tile loops play only while their tile is on screen, and never under
+     reduced motion. Set up again after each view transition. */
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let observer: IntersectionObserver | null = null;
+
+  function stop() {
+    observer?.disconnect();
+    observer = null;
+    document.querySelectorAll<HTMLVideoElement>("video[data-tile-video]").forEach((v) => v.pause());
+  }
+
+  function start() {
+    stop();
+    const videos = document.querySelectorAll<HTMLVideoElement>("video[data-tile-video]");
+    if (!videos.length || reduce.matches) return;
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        }
+      },
+      { threshold: 0.25 },
+    );
+    videos.forEach((v) => observer!.observe(v));
+  }
+
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:before-swap", stop);
+  reduce.addEventListener("change", start);
+</script>

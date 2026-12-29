@@ -31,6 +31,13 @@ const PAST = await getPastCards(Astro);
       </p>
     </header>
 
+    {/* Before a visitor has a card: earlier visitors' cards adrift (the script hangs them), and the one that could be theirs. */}
+    <div class="club__field" data-club-field aria-hidden="true">
+      <div class="club__drift club__drift--yours" data-drift data-cursor="grow">
+        <StickerCard name="This could be yours" date="" />
+      </div>
+    </div>
+
     <div class="club__stage" data-club-stage tabindex="0" role="group" aria-label="Visitor cards">
       <ul class="club__ring" aria-label="Cards from earlier visitors">
         {
@@ -179,18 +186,16 @@ const PAST = await getPastCards(Astro);
   .club__main:not([data-centred]) :global(.sticker) {
     pointer-events: none;
   }
-  /* With no card yet, the drifting cards have the whole section. */
+  /* With no card yet, earlier visitors' cards have the whole section: the window, less the top
+     of the footer, where the pet is to be found. */
   .club[data-mode="empty"] {
-    min-height: var(--card-w);
+    min-height: max(var(--card-w), 100svh - var(--header-h) - var(--space-16) - var(--space-10));
   }
   .club[data-mode="empty"] .club__stage {
-    position: absolute;
-    inset: 0;
-  }
-  .club[data-mode="empty"] .club__main {
     display: none;
   }
-  /* With no card yet, the words sit where the card will be. */
+  /* The words sit in the middle of them. They do not get in the way of a drag; the hint
+     under them still takes a click. The script fades them, so they are not eased twice. */
   .club[data-mode="empty"] .club__copy {
     position: absolute;
     top: 50%;
@@ -198,6 +203,61 @@ const PAST = await getPastCards(Astro);
     z-index: 5;
     width: min(100% - var(--page-pad) * 2, var(--footer-quote-w));
     translate: -50% -50%;
+    text-wrap: balance;
+    pointer-events: none;
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+  .club[data-mode="empty"] .club__copy button {
+    pointer-events: auto;
+  }
+
+  /* The cards adrift (src/lib/club-field.ts moves them). */
+  .club__field {
+    --card-w: 280px;
+
+    display: none;
+    position: absolute;
+    inset: 0;
+    perspective: 1200px;
+    isolation: isolate;
+    /* A finger across drags the cards; a finger up or down still scrolls the page. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .club[data-mode="empty"] .club__field {
+    display: block;
+  }
+  /* A card brought up to the middle is in front of the words. */
+  .club__field[data-lifted] {
+    z-index: 6;
+  }
+  .club__field :global(.club__drift) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  /* None of these cards is the visitor's: nothing on them is to be picked up. */
+  .club__field :global(.card) {
+    pointer-events: none;
+  }
+  /* The card that is not there yet: an outline, its slots, and whose it could be. It is paper,
+     so the cards behind do not show through it. */
+  .club__drift--yours :global(.card) {
+    --card-bg: var(--color-paper);
+    color: var(--color-mute);
+    outline: calc(var(--border-hairline) * 2) dashed var(--color-mute-on-ink);
+    outline-offset: calc(var(--border-hairline) * -2);
+  }
+  .club__drift--yours :global(.card__ring circle) {
+    stroke: var(--color-mute-on-ink);
+  }
+  @media (max-width: 720px) {
+    .club__field {
+      --card-w: 180px;
+    }
   }
 
   .club__ink {
@@ -382,6 +442,7 @@ const PAST = await getPastCards(Astro);
   import type {} from "../lib/pet-api";
   import { play } from "../lib/sound";
   import { petLine } from "../lib/pet-lines";
+  import { startField } from "../lib/club-field";
 
   /* Slot centres on the card, as fractions of its width and height. */
   /** How much of the foot of the section fades out, in px (the mask on .club). */
@@ -411,23 +472,8 @@ const PAST = await getPastCards(Astro);
   const FAN_TIP = 5.3;
   const FAN_DROP = 2 / 3;
   const FAN_COS = Math.cos((FAN_TURN * Math.PI) / 180);
-  /* Cards with nothing found yet drift around the words. x, y from the stage centre. */
-  const SCATTER: [number, number, number, number][] = [
-    [-520, -24, -1, 0.62],
-    [-296, 168, -1, 0.48],
-    [-256, -120, -1, 0.4],
-    [520, 32, 1, 0.62],
-    [304, -112, 1, 0.48],
-    [264, 176, 1, 0.4],
-  ];
-
-  /* The same on a narrow screen, where they keep above and below the words. In px. */
-  const SCATTER_NARROW: [number, number, number, number][] = [
-    [-104, -168, -1, 0.5],
-    [72, -184, 1, 0.42],
-    [-64, 176, -1, 0.42],
-    [104, 168, 1, 0.5],
-  ];
+  /* How many cards hang in the space a visitor with no card yet looks into. */
+  const FIELD_CARDS = 48;
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
   const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -512,12 +558,32 @@ const PAST = await getPastCards(Astro);
     park();
 
     hintBtn.hidden = mode !== "count" && mode !== "empty";
-    /* With no card yet there is no row to steer: the stage is not a stop for the keyboard. */
-    if (mode === "empty") stage.removeAttribute("tabindex");
+    /* With no card yet there is no row: earlier visitors' cards hang in a space to look around in,
+       as many as it takes to fill it, going round the ones there are. */
+    const field = root.querySelector<HTMLElement>("[data-club-field]");
+    let stopField: (() => void) | null = null;
+    if (mode === "empty" && field) {
+      const yours = field.querySelector<HTMLElement>("[data-drift]");
+      const cards = past.map((el) => el.firstElementChild).filter((el): el is Element => !!el);
+      for (let i = field.childElementCount; cards.length && i < FIELD_CARDS; i++) {
+        const drift = document.createElement("div");
+        drift.className = "club__drift";
+        drift.setAttribute("data-drift", "");
+        drift.setAttribute("data-cursor", "grow");
+        drift.setAttribute("data-cursor-on", "accent");
+        drift.append(cards[i % cards.length]!.cloneNode(true));
+        /* The empty one keeps a place a few cards in, not the very back. */
+        field.insertBefore(drift, i < 4 ? yours : null);
+      }
+      stopField = startField(field, root.querySelector<HTMLElement>("[data-club-copy]")!);
+    } else if (field) {
+      /* A first sticker found with the page open: the copies hung there are done with. */
+      field.querySelectorAll("[data-drift][data-cursor-on]").forEach((el) => el.remove());
+    }
     /* What the page says for so many stickers found, so many of them new. */
     const headline = (found: number, news: number): [string, string] =>
       found === 0
-        ? ["Find a hidden sticker to unlock your visitor card", "Poke around Megan’s portfolio to find one :)"]
+        ? ["Find a hidden sticker to unlock your visitor card", ""]
         : found === total
           ? ["Congrats, you’ve found them all!", "There’s one more surprise for you :)"]
           : news
@@ -1281,10 +1347,8 @@ const PAST = await getPastCards(Astro);
     let last = performance.now();
     let x1 = 456; // how far the card next to the middle one sits from the centre
     let step = 300; // how far a drag goes to bring the next card in
-    let narrow = false;
     const measure = () => {
       const w = stage.clientWidth;
-      narrow = w < 720;
       k = Math.min(1, w / 1280);
       /* On a narrow screen the nearest card tucks against the middle one and peeks in from the edge. */
       const mainW = main.offsetWidth || past[0]?.offsetWidth || 0;
@@ -1344,26 +1408,10 @@ const PAST = await getPastCards(Astro);
       { signal, passive: true },
     );
 
-    const layout = (now: number) => {
+    const layout = () => {
       const party = document.documentElement.hasAttribute("data-party");
-      if (mode === "empty") {
-        past.forEach((el, i) => {
-          const s = (narrow ? SCATTER_NARROW : SCATTER)[i];
-          if (!s) return show(el, 0, 0, "translate(-50%, -50%)");
-          const unit = narrow ? 1 : k;
-          const t = reduce ? 0 : now / 1000;
-          const bob = Math.sin(t * 0.6 + i * 1.7) * 10;
-          const turn = Math.sin(t * 0.4 + i * 2.3) * 2;
-          show(
-            el,
-            1,
-            i,
-            `translate(-50%, -50%) translate3d(${(s[0] * unit).toFixed(1)}px, ${(s[1] * unit + bob).toFixed(1)}px, 0) ` +
-              `rotateX(-8deg) rotateY(${45 * s[2]}deg) rotate(${turn.toFixed(2)}deg) scale(${s[3]})`,
-          );
-        });
-        return;
-      }
+      /* With no card yet the row is not shown at all. */
+      if (mode === "empty") return;
       items.forEach((el, i) => {
         const u = away(i, p);
         const a = Math.abs(u);
@@ -1467,7 +1515,7 @@ const PAST = await getPastCards(Astro);
         p = target;
         pv = 0;
       }
-      layout(now);
+      layout();
       follow();
       if (mode !== "empty") setPerch(still && rise >= 1 ? (items[(((Math.round(target) % M) + M) % M)] ?? null) : null);
       /* Only once their card is clearly no longer the middle one, and until it clearly is again. */
@@ -1482,8 +1530,7 @@ const PAST = await getPastCards(Astro);
           !pull?.moved && rise >= 1 && Math.abs(away(0, target)) < 0.001 && Math.abs(away(0, p)) < 0.01 && Math.abs(pv) < 0.2,
         );
       const settled = still && rise >= 1 && Math.abs(spreadTo - spread) < 0.001 && Math.abs(sv) < 0.001;
-      /* With no card yet the cards drift for as long as they can be seen. */
-      if ((mode === "empty" && !reduce && onScreen) || !settled) wake();
+      if (!settled && mode !== "empty") wake();
     };
     /* The dial under the row. It has no ends: its ticks go by for as long as it is dragged. */
     const dial = root.querySelector<HTMLElement>("[data-club-dial]");
@@ -1944,7 +1991,7 @@ const PAST = await getPastCards(Astro);
         rest(el, placed(id));
       }
     });
-    layout(performance.now());
+    layout();
     requestAnimationFrame(() => {
       root.setAttribute("data-ready", "");
       nudge();
@@ -2004,11 +2051,21 @@ const PAST = await getPastCards(Astro);
       if (mode === "all") later(celebrate, fresh.length ? pastedBy - 200 : landed + 200);
     }
 
-    /* A sticker found while this page is open: start over with it. */
-    document.addEventListener("club:found", () => later(init, 600), { signal, once: true });
+    /* A sticker found while this page is open: start over with it. The first one makes the
+       visitor's card, so a page scrolled down to the pet goes back up to show it. */
+    document.addEventListener(
+      "club:found",
+      () =>
+        later(() => {
+          init();
+          if (mode === "empty") window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        }, 600),
+      { signal, once: true },
+    );
 
     teardown = () => {
       alive = false;
+      stopField?.();
       ac.abort();
       timers.forEach(clearTimeout);
       cancelAnimationFrame(raf);
