@@ -1,6 +1,6 @@
 {
   "slug": "splunk",
-  "title": "Splunk — Megan Yap",
+  "title": "Splunk self-healing pipeline — Megan Yap",
   "description": "Designed AI-powered root cause analysis and remediation for data ingestion alerts. Showcased to 6,000+ Splunk users during .conf25.",
   "blocks": [
     {

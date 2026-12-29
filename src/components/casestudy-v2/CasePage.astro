@@ -9,6 +9,7 @@ import { artOf } from "../../lib/work";
 import BlockRenderer from "./BlockRenderer.astro";
 import { tocOf, type CaseDoc } from "../../lib/case-blocks";
 import type { Ground } from "../../lib/grounds";
+import { caseImage, caseLd } from "../../lib/seo";
 
 interface Props {
   doc: CaseDoc;
@@ -17,9 +18,20 @@ interface Props {
   grounds?: Record<string, Ground | undefined>;
 }
 const { doc, noindex = false, grounds } = Astro.props;
+const share = caseImage(doc.slug);
 ---
 
-<SiteLayout title={doc.title} description={doc.description} active="work" toc={tocOf(doc)} noindex={noindex}>
+<SiteLayout
+  title={doc.title}
+  description={doc.description}
+  image={share.src}
+  imageAlt={share.alt}
+  type="article"
+  jsonLd={noindex ? undefined : caseLd(doc)}
+  active="work"
+  toc={tocOf(doc)}
+  noindex={noindex}
+>
   <CaseStudy ground={artOf(doc.slug, grounds)?.ground}>
     <BlockRenderer blocks={doc.blocks} slug={doc.slug} grounds={grounds} />
   </CaseStudy>

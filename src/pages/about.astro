@@ -1,6 +1,7 @@
 ---
 /* About — photos with captions, bio, experience and appearances, ideas. */
 import SiteLayout from "../layouts/SiteLayout.astro";
+import { aboutLd } from "../lib/seo";
 import ThumbStrip from "../components/ui/ThumbStrip.astro";
 import Timeline from "../components/ui/Timeline.astro";
 import HoverPreview from "../components/ui/HoverPreview.astro";
@@ -15,6 +16,8 @@ export const prerender = false;
   title="About — Megan Yap"
   description="Megan Yap is a product designer who studied Computer Science at Cornell. Builder of Skloňuj, GCal Wrapped and Lingofable."
   active="about"
+  type="profile"
+  jsonLd={aboutLd()}
 >
   <article class="about t-body c-mute">
     <h1 class="sr-only">About Megan</h1>

@@ -6,6 +6,7 @@ import HatSpot from "../components/ui/HatSpot.astro";
 import { KINDS, inOrder } from "../lib/work";
 import { getTileGrounds, getWorkOrder } from "../lib/case-server";
 import type { Ground } from "../lib/grounds";
+import { homeLd } from "../lib/seo";
 
 export const prerender = false;
 
@@ -20,8 +21,9 @@ const slugOf = (href?: string) => href?.match(/^\/work\/([^/]+)$/)?.[1] ?? "";
   title="Megan Yap — Product Designer"
   description="Megan Yap is a designer and builder who loves tinkering with delightful software. Work includes GCal Wrapped, Splunk, Lingofable and Skloňuj."
   active="work"
+  jsonLd={homeLd()}
 >
-  <h1 class="sr-only">Work</h1>
+  <h1 class="sr-only">Megan Yap’s work</h1>
   <div class="work-filter t-body" role="group" aria-label="Show" data-work-filter>
     <button type="button" class="link-quiet" aria-pressed="true" data-show="all">All</button>
     {
