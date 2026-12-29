@@ -19,13 +19,13 @@ export type SoundName =
   | "power" // invaders: a power-up collected
   | "hurt" // invaders: a life lost
   | "over" // a game ending
-  | "paddle" // ping pong: off a paddle
-  | "wall" // ping pong: off the top or bottom
-  | "point" // ping pong: a point scored
-  | "miss" // ping pong: the ball got past your paddle
-  | "return" // ping pong: the other paddle sends it back
-  | "serve" // ping pong: the ball is let go
-  | "win" // ping pong: the game is yours
+  | "paddle" // sprout pong: off a paddle
+  | "wall" // sprout pong: off the top or bottom
+  | "point" // sprout pong: a point scored
+  | "miss" // sprout pong: the ball got past your paddle
+  | "return" // sprout pong: the other paddle sends it back
+  | "serve" // sprout pong: the ball is let go
+  | "win" // sprout pong: the game is yours
   | "lamp" // the 404 maze: a sprout widens his light
   | "skitter" // the 404 maze: a bug close by, and after him
   | "locked"; // the party switch tried before every sticker is found
@@ -245,8 +245,8 @@ const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) =>
   over: (c, d, t) => {
     [392, 329.63, 261.63].forEach((f, i) => tone(c, d, t, { from: f, at: i * 0.16, for: 0.4, gain: 0.4, type: "triangle" }));
   },
-  // Ping pong: a higher blip off a paddle, a lower one off the top or bottom.
-  // Ping pong is heard as much as seen: a bright knock off your paddle, a duller one off
+  // Sprout pong: a higher blip off a paddle, a lower one off the top or bottom.
+  // Sprout pong is heard as much as seen: a bright knock off your paddle, a duller one off
   // the other, and a low one off the top and bottom.
   paddle: (c, d, t) => {
     tone(c, d, t, { from: 740, to: 587.33, for: 0.08, gain: 0.5, type: "triangle" });

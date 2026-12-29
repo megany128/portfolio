@@ -196,7 +196,7 @@ import { HATS } from "../../lib/club";
     }
   }
 
-  /* Ping pong: legs and hat tucked away, he is a square that spins about its middle. */
+  /* Sprout pong: legs and hat tucked away, he is a square that spins about its middle. */
   .pet[data-mode="pong"] .pet__hat,
   .pet[data-mode="pong"] .pet__wand {
     visibility: hidden;
@@ -710,7 +710,7 @@ import { HATS } from "../../lib/club";
   const HAT_HINT_TOUCH = petLine("hat-hint-touch");
   /** How long a press is held, without moving, before the wardrobe opens. */
   const HOLD_MS = 480;
-  /** How fast (px/s) a thrown pet must meet the side of the screen to start ping pong. */
+  /** How fast (px/s) a thrown pet must meet the side of the screen to start sprout pong. */
   const WALL_SPEED = 420;
   const HAT_SWAP = petLines("hat-swap");
   const HAT_OFF = petLines("hat-off");
@@ -1334,11 +1334,11 @@ import { HATS } from "../../lib/club";
         const speed = Math.abs(vx);
         x = x < 0 ? 0 : docW - W;
         vx = -vx * 0.3;
-        // Thrown hard at the side of the screen: that starts a game of ping pong.
+        // Thrown hard at the side of the screen: that starts a game of sprout pong.
         if (tossed && mode === "roam" && freed && speed > WALL_SPEED && !wallLock) {
           wallLock = true;
           window.setTimeout(() => (wallLock = false), 1500);
-          // Ping pong has been found: he stops hinting at it.
+          // Sprout pong has been found: he stops hinting at it.
           if (!memory().pong) remember({ pong: true });
           document.dispatchEvent(
             new CustomEvent("pet:walled", { detail: { side, y: y - H / 2 - window.scrollY, speed, vy } }),
@@ -2296,7 +2296,7 @@ import { HATS } from "../../lib/club";
       render();
     }
 
-    /** Ping pong: he is the ball. Puts the centre of his body at a point on screen, turned by `deg`. */
+    /** Sprout pong: he is the ball. Puts the centre of his body at a point on screen, turned by `deg`. */
     function ball(cx: number, cy: number, deg: number) {
       if (!bound || mode !== "pong") return;
       x = cx - W / 2;

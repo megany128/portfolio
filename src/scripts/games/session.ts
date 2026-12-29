@@ -8,8 +8,8 @@ import type { PetApi } from "../../lib/pet-api";
 export type GameId = "invaders" | "pong" | "maze";
 
 export const GAME_NAMES: Record<GameId, string> = {
-  invaders: "Invaders",
-  pong: "Ping pong",
+  invaders: "Sprout invaders",
+  pong: "Sprout pong",
   maze: "404",
 };
 

@@ -1,5 +1,5 @@
 /*
-  Ping pong — the pet is thrown hard at the side of the screen and comes back
+  Sprout pong — the pet is thrown hard at the side of the screen and comes back
   as the ball: legs in, a square that spins. The side he hit belongs to the
   wall, which plays by itself; the other paddle is the visitor's, a slider that
   follows the pointer, a finger, or the arrow keys. First to three.
@@ -46,7 +46,7 @@ const SERVE_HOLD = 0.45;
 /** He speaks at most this often, seconds. */
 const SAY_EVERY = 3;
 
-const START = ["ping pong!!", "not the wall—", "oh. we're doing this"];
+const START = ["sprout pong!!", "not the wall—", "oh. we're doing this"];
 const RALLY = petLines("pong-rally");
 const WON_POINT = petLines("pong-won-point");
 const LOST_POINT = petLines("pong-lost-point");
@@ -558,7 +558,7 @@ export function startPong(hit: { side: Side; y: number; speed: number; vy?: numb
     measure();
     pad_.left.y = pad_.right.y = aim = target = (top + H) / 2;
     showScore();
-    live.textContent = "Ping pong. First to three. Move your paddle with the pointer or the arrow keys.";
+    live.textContent = "Sprout pong. First to three. Move your paddle with the pointer or the arrow keys.";
 
     if (first) returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     paddleEls[you].focus({ preventScroll: true });

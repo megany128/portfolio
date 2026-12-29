@@ -658,7 +658,7 @@
   let petTrail = 0;
   let petTrailAt = 0;
   function petTail(dt: number) {
-    // Thrown about the page, or batted back and forth in ping pong.
+    // Thrown about the page, or batted back and forth in sprout pong.
     const pet = document.querySelector<HTMLElement>(".pet:is([data-mode='roam'], [data-mode='pong'])");
     const r = pet && !pet.hasAttribute("data-dragging") ? window.pet?.rect() : null;
     if (!r) {

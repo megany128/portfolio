@@ -248,7 +248,7 @@ export const PET_LINES = {
   "maze-found": ["found it!!", "got it!!"],
   "maze-again": ["another one? ok", "come on, i just only solved the last one"],
 
-  /* ── Ping pong ───────────────────────────────────────────────────── */
+  /* ── Sprout pong ───────────────────────────────────────────────────── */
   "pong-how": ["move your paddle to hit"],
   "pong-rally": ["wheee", "i'm getting dizzy", "keep it going!", "faster!!"],
   "pong-won-point": ["ha!", "nice one", "yes!"],
@@ -256,7 +256,7 @@ export const PET_LINES = {
   "pong-won-game": ["we won!!", "yesss"],
   "pong-lost-game": ["aw. again?", "so close"],
 
-  /* ── Invaders ────────────────────────────────────────────────────── */
+  /* ── Sprout invaders ────────────────────────────────────────────────────── */
   "invaders-start": ["here they come!"],
   "invaders-wave": ["wave {n}!"],
   "invaders-spread": ["triple shot!"],
@@ -334,8 +334,8 @@ export const PET_SECTIONS = [
   { id: "hats", title: "Hats" },
   { id: "party", title: "Party mode" },
   { id: "maze", title: "The maze" },
-  { id: "pong", title: "Ping pong" },
-  { id: "invaders", title: "Invaders" },
+  { id: "pong", title: "Sprout pong" },
+  { id: "invaders", title: "Sprout invaders" },
 ] as const;
 
 export type PetSectionId = (typeof PET_SECTIONS)[number]["id"];
@@ -413,7 +413,7 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   idle: { section: "idle", title: "Walking about", when: "Now and then on any page, once he is out." },
   "idle-home": { section: "idle", title: "Back in the footer", when: "Now and then when he has gone back into the footer." },
   "idle-ledges": { section: "idle", title: "Things to stand on", when: "Now and then on a page with something he could stand on." },
-  "idle-pong": { section: "idle", title: "Hinting at ping pong", when: "Now and then until the ping pong sticker is found." },
+  "idle-pong": { section: "idle", title: "Hinting at sprout pong", when: "Now and then until the sprout pong sticker is found." },
 
   "time-night": { section: "where", title: "Middle of the night", when: "On pages that show her time and weather, now and then when it is between midnight and 6am where Megan is." },
   "time-early": { section: "where", title: "Early morning", when: "On pages that show her time and weather, now and then when it is between 6 and 9am where Megan is." },
@@ -481,14 +481,14 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   },
   "sticker-hint-pong": {
     section: "hints",
-    title: "The ping pong",
+    title: "The sprout pong",
     when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
     how: "single",
     max: HINT_MAX,
   },
   "sticker-hint-invaders": {
     section: "hints",
-    title: "The invaders",
+    title: "The sprout invaders",
     when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
     how: "single",
     max: HINT_MAX,
@@ -570,7 +570,7 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "maze-found": { section: "maze", title: "Sticker found", when: "He reaches the sticker." },
   "maze-again": { section: "maze", title: "Another maze", when: "A new maze starts after one is finished." },
 
-  "pong-how": { section: "pong", title: "How to play", when: "A game of ping pong starts.", how: "single" },
+  "pong-how": { section: "pong", title: "How to play", when: "A game of sprout pong starts.", how: "single" },
   "pong-rally": { section: "pong", title: "Long rally", when: "A rally reaches 6, 12 and 20 hits." },
   "pong-won-point": { section: "pong", title: "Point won", when: "The visitor wins a point." },
   "pong-lost-point": { section: "pong", title: "Point lost", when: "The visitor loses a point." },

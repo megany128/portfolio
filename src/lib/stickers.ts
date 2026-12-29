@@ -16,13 +16,13 @@ export const STICKERS = [
   },
   {
     id: "pong",
-    name: "The ping pong",
-    how: "Fling the pet at the side of the screen and win a game of ping pong.",
+    name: "The sprout pong",
+    how: "Fling the pet at the side of the screen and win a game of sprout pong.",
     art: "/images/stickers-club/pong.svg",
   },
   {
     id: "invaders",
-    name: "The invaders",
+    name: "The sprout invaders",
     how: "Shake the pet until he's dizzy, then fend off the spaceships.",
     art: "/images/stickers-club/rocket.svg",
   },

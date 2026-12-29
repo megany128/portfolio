@@ -1,9 +1,9 @@
 ---
 /*
   Games — the stage for the pet's hidden games.
-  Invaders (shake the pet) plays on a full-viewport pixel canvas above the
+  Sprout invaders (shake the pet) plays on a full-viewport pixel canvas above the
   page, and ends on the results panel.
-  Ping pong (throw the pet at the side of the screen) has a court of its own
+  Sprout pong (throw the pet at the side of the screen) has a court of its own
   over the page, and its own small result.
   The game code loads only when the pet starts a game.
 */
@@ -39,7 +39,7 @@
   <div class="game-pong__paddle" data-pong-paddle="left"></div>
   <div class="game-pong__paddle" data-pong-paddle="right"></div>
   <div class="game-pong__hud t-body" data-pong-hud>
-    <p>Ping pong <span class="game-pong__rule">· First to 3</span></p>
+    <p>Sprout pong <span class="game-pong__rule">· First to 3</span></p>
     <button class="game-action link-quiet t-body" type="button" data-pong-quit data-cursor="grow">
       <span class="game-pong__quit-key">Esc to quit</span>
       <span class="game-pong__quit-tap">Quit</span>
@@ -58,7 +58,7 @@
   >
     <button class="game-results__close" type="button" data-pong-close data-cursor="grow" aria-label="Close"></button>
     <header class="game-pong__end-head">
-      <p class="t-body c-mute">Ping pong</p>
+      <p class="t-body c-mute">Sprout pong</p>
       <p class="t-title" id="game-pong-end-title" data-pong-end-title></p>
     </header>
     <p class="t-aside c-mute" id="game-pong-end-note" data-pong-end-note hidden>
@@ -121,7 +121,7 @@
 </div>
 
 <style is:global>
-  /* ── Invaders: a pixel canvas over the page, the page still showing ──── */
+  /* ── Sprout invaders: a pixel canvas over the page, the page still showing ──── */
   .game-invaders {
     position: fixed;
     inset: 0;
@@ -194,7 +194,7 @@
     }
   }
 
-  /* ── Ping pong: played on top of the page, which shows through ──────── */
+  /* ── Sprout pong: played on top of the page, which shows through ──────── */
   .game-pong {
     --pong-top: 0px; /* the bottom of the bar across the top; set when a game starts */
     position: fixed;

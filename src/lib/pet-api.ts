@@ -68,7 +68,7 @@ declare global {
     "pet:layout": CustomEvent<void>;
     /**
      * The pet was thrown hard into the left or right edge of the screen. `y` is
-     * the viewport height of his middle when he hit. Ping pong starts on this.
+     * the viewport height of his middle when he hit. Sprout pong starts on this.
      */
     "pet:walled": CustomEvent<{ side: "left" | "right"; y: number; speed: number; vy: number }>;
     /** A game finished and handed the pet back. */
