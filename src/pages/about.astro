@@ -23,7 +23,7 @@ export const prerender = false;
     <h1 class="sr-only">About Megan</h1>
 
     <div class="about__intro">
-      <ThumbStrip thumbs={PHOTOS} captionFor="about-caption" />
+      <ThumbStrip thumbs={PHOTOS} captionFor="about-caption" every={5} />
       <HatSpot hat="bucket" class="about__hat" />
       <div class="about__cols">
         <div class="about__prose">
@@ -97,7 +97,8 @@ export const prerender = false;
   }
   .about :global(.about__hat) {
     position: absolute;
-    left: calc(var(--thumb-w) - var(--space-16));
+    /* The first photo is the narrow portrait: the hat sits within its width. */
+    left: var(--space-3);
     bottom: 100%;
   }
   /* Two columns, the same pair for the bio and for the timelines. The second is as wide as

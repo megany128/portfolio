@@ -2,7 +2,9 @@
 /*
   ThumbStrip — the row of photos on About. Click one to read its caption in
   the slot to the right of the bio. The selected photo is full strength, the
-  rest sit back.
+  rest sit back. The photos are one height; each may have its own width.
+  With `every`, the strip steps through its photos by itself until the visitor
+  picks one.
 */
 import Placeholder from "./Placeholder.astro";
 
@@ -10,6 +12,8 @@ export interface Thumb {
   src?: string;
   alt?: string;
   caption: string;
+  /** Width ÷ height of this thumbnail, when it is not the usual shape (0.75 is a portrait). */
+  ratio?: number;
   /** Marks the thumbnail whose caption is something other than text. */
   special?: string;
 }
@@ -19,11 +23,13 @@ interface Props {
   captionFor: string;
   /** Index selected at first; -1 for none. */
   selected?: number;
+  /** Seconds each photo is shown before the next is selected by itself. Left out: it stays put. */
+  every?: number;
 }
-const { thumbs, captionFor, selected = 0 } = Astro.props;
+const { thumbs, captionFor, selected = 0, every } = Astro.props;
 ---
 
-<div class="thumbs" role="tablist" aria-label="Photos" data-thumbs data-caption-for={captionFor}>
+<div class="thumbs" role="tablist" aria-label="Photos" data-thumbs data-caption-for={captionFor} data-every={every}>
   {
     thumbs.map((t, i) => (
       <button
@@ -37,6 +43,7 @@ const { thumbs, captionFor, selected = 0 } = Astro.props;
         data-special={t.special}
         data-pet-ledge
         tabindex={i === Math.max(selected, 0) ? 0 : -1}
+        style={t.ratio ? `width: calc(var(--thumb-h) * ${t.ratio})` : undefined}
       >
         <Placeholder class="thumbs__media" src={t.src} alt="" />
       </button>
@@ -104,9 +111,11 @@ const { thumbs, captionFor, selected = 0 } = Astro.props;
       const text = panel?.querySelector<HTMLElement>("[data-caption-text]") ?? null;
       let timer = 0;
 
-      const select = (btn: HTMLButtonElement, focus = false) => {
+      /* `byItself`: the strip moved on unasked, which a screen reader is not told about. */
+      const select = (btn: HTMLButtonElement, focus = false, byItself = false) => {
         // The photo already showing: its caption stays as it is.
         if (btn.getAttribute("aria-selected") === "true") return;
+        panel?.setAttribute("aria-live", byItself ? "off" : "polite");
         items.forEach((b) => {
           const on = b === btn;
           b.setAttribute("aria-selected", on ? "true" : "false");
@@ -132,13 +141,43 @@ const { thumbs, captionFor, selected = 0 } = Astro.props;
         );
       };
 
+      /* Stepping through by itself: on to the next photo every few seconds, round to the
+         first again. It waits while the pointer or the keyboard is on the strip or the page
+         is out of sight, and stops for good once the visitor picks a photo. Not with
+         reduced motion. */
+      const every = Number(strip.dataset.every) * 1000;
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let stepping = 0;
+      let over = false;
+      const stop = () => window.clearInterval(stepping);
+      if (every > 0 && items.length > 1) {
+        strip.addEventListener("pointerenter", () => (over = true));
+        strip.addEventListener("pointerleave", () => (over = false));
+        stepping = window.setInterval(() => {
+          if (!strip.isConnected) return stop();
+          if (over || document.hidden || still.matches || strip.contains(document.activeElement)) return;
+          const at = items.findIndex((b) => b.getAttribute("aria-selected") === "true");
+          const next = items[(at + 1) % items.length]!;
+          select(next, false, true);
+          // On a narrow screen the strip scrolls sideways: bring the photo into it, without moving the page.
+          if (strip.scrollWidth > strip.clientWidth) {
+            const left = strip.scrollLeft + next.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+            strip.scrollTo({ left: left - (strip.clientWidth - next.offsetWidth) / 2, behavior: "smooth" });
+          }
+        }, every);
+      }
+
       items.forEach((btn, i) => {
-        btn.addEventListener("click", () => select(btn));
+        btn.addEventListener("click", () => {
+          stop();
+          select(btn);
+        });
         // Arrow keys move the selection; no animation delay on keyboard.
         btn.addEventListener("keydown", (e) => {
           const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
           if (!dir) return;
           e.preventDefault();
+          stop();
           select(items[(i + dir + items.length) % items.length]!, true);
         });
       });

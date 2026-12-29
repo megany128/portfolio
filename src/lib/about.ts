@@ -2,13 +2,39 @@
 import type { TimelineItem } from "../components/ui/Timeline.astro";
 import type { Thumb } from "../components/ui/ThumbStrip.astro";
 
-/** The five photos. `src` is added as each photo is supplied. */
+/** The five photos, all one height. `ratio` is each one's width to its height: together
+    they fill the strip, and the first three end where the caption's column begins. */
 export const PHOTOS: Thumb[] = [
-  { caption: "Image 1: description", alt: "Photo 1" },
-  { caption: "Image 2: description", alt: "Photo 2" },
-  { caption: "Image 3: description", alt: "Photo 3" },
-  { caption: "Image 4: description", alt: "Photo 4" },
-  { caption: "Image 5: description", alt: "Photo 5" },
+  {
+    src: "/images/about/megan.jpg",
+    ratio: 0.76,
+    alt: "Megan smiling at the camera, her laptop open behind her",
+    caption: "Image 1: That’s me!",
+  },
+  {
+    src: "/images/about/hats.jpg",
+    ratio: 1.8,
+    alt: "Painted conical hats and red lanterns hung on a sunlit, weathered wall beside a doorway",
+    caption: "Image 2: My home, Malaysia",
+  },
+  {
+    src: "/images/about/theatre.jpg",
+    ratio: 2,
+    alt: "The stage and chandelier at the Orpheum Theatre in San Francisco, seen over the audience",
+    caption: "Image 3: The Phantom of the Opera at the Orpheum in San Francisco",
+  },
+  {
+    src: "/images/about/mountain.jpg",
+    ratio: 1.76,
+    alt: "A snow-covered mountain beyond green fields and a red barn",
+    caption: "Image 4: A view of Vancouver by train",
+  },
+  {
+    src: "/images/about/arcs.jpg",
+    ratio: 1.28,
+    alt: "The board game Arcs mid-game, the board covered in coloured pieces",
+    caption: "Image 5: One of my favorite board games, Arcs",
+  },
 ];
 
 export const EXPERIENCE: TimelineItem[] = [
