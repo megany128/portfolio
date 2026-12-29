@@ -387,6 +387,7 @@
           "type": "statement",
           "id": "b48",
           "label": "My goal",
+          "note": true,
           "html": "Deliver exactly the right amount of context and supporting data for users to have trust in the AI diagnosis, without including irrelevant details"
         },
         {
