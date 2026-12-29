@@ -27,6 +27,7 @@ export const VISUALS = [
   "IdeaMessage",
   "IdeaOverlap",
   "IdeaPare",
+  "ViralSpread",
   "LongLatencyTable",
   "RootCauseTree",
   "SchemaDrift",
@@ -35,7 +36,7 @@ export const VISUALS = [
   "TestProgress",
 ] as const;
 /** Parts that stay in code: one-offs with their own markup and behaviour. */
-export const CUSTOM_PARTS = ["gcal-pare"] as const;
+export const CUSTOM_PARTS = ["gcal-pare", "gcal-stickers"] as const;
 
 export type Tone = (typeof TONES)[number];
 export type FigureSize = (typeof FIGURE_SIZES)[number];
@@ -47,6 +48,7 @@ export type CustomPart = (typeof CUSTOM_PARTS)[number];
 /** A special part is built for one case study and belongs to no other. */
 export const CUSTOM_PART_OF: Record<CustomPart, (typeof CASE_SLUGS)[number]> = {
   "gcal-pare": "gcal-wrapped",
+  "gcal-stickers": "gcal-wrapped",
 };
 
 /** Sanitised rich text: text, <strong>, <em>, <a href="…">. */
@@ -99,7 +101,7 @@ export interface FigureBlock extends Base {
   size?: FigureSize;
   ratio?: FigureRatio;
   fit?: FigureFit;
-  /** Takes two of three columns inside Columns. */
+  /** Takes all but one column inside Columns: two of three, three of four. */
   wide?: boolean;
   /** Forces the tinted panel on or off; unset follows the media. */
   panel?: boolean;
@@ -113,7 +115,7 @@ export interface FigureBlock extends Base {
 }
 export interface ColumnsBlock extends Base {
   type: "columns";
-  cols: 2 | 3;
+  cols: 2 | 3 | 4;
   children: Block[];
 }
 /** One cell of Columns holding several blocks. */
@@ -137,6 +139,8 @@ export interface StatementBlock extends Base {
   label?: string;
   accent?: boolean;
   quote?: boolean;
+  /** An aside on a small panel of the study's own ground. */
+  note?: boolean;
   /** A painted ground to set the sentence in the middle of; unset is plain. */
   ground?: Ground;
   html: Rich;
@@ -605,7 +609,7 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
       return {
         type,
         id,
-        cols: raw.cols === 2 || raw.cols === 3 ? raw.cols : fail(`${at} must be two or three across`),
+        cols: raw.cols === 2 || raw.cols === 3 || raw.cols === 4 ? raw.cols : fail(`${at} must be two, three or four across`),
         children: cleanBlocks(raw.children ?? [], type, depth + 1, seen, at),
       };
     case "group":
@@ -645,6 +649,7 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
         label: optStr(raw.label, `${at} label`, 80),
         accent: bool(raw.accent, `${at} accent`) || undefined,
         quote: bool(raw.quote, `${at} quote`) || undefined,
+        note: bool(raw.note, `${at} note`) || undefined,
         ground: oneOf(raw.ground, GROUNDS, `${at} background`),
         html: rich(raw.html, `${at} text`, false),
       });

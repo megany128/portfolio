@@ -17,12 +17,6 @@
       },
       "facts": [
         {
-          "label": "Role",
-          "lines": [
-            "Sole Product Designer"
-          ]
-        },
-        {
           "label": "Team",
           "lines": [
             "2 PMs",
@@ -470,6 +464,11 @@
               "html": "With these initial insights, the next step was exploring how I could communicate all of this in a structured, easy-to-read way."
             },
             {
+              "type": "text",
+              "id": "b120",
+              "html": "I first tried having a dual pane page."
+            },
+            {
               "type": "figure",
               "id": "b59",
               "src": "/images/work/splunk/content-layout-overload.png",
@@ -484,6 +483,11 @@
                 "There’s so much going on",
                 "Not all of this content is equally important"
               ]
+            },
+            {
+              "type": "text",
+              "id": "b121",
+              "html": "Then, I tried splitting the information into two tabs: Diagnosis and Remediation."
             },
             {
               "type": "figure",
@@ -507,6 +511,11 @@
               "label": "Final pick",
               "heading": "Linear structure with collapsible sections",
               "children": [
+                {
+                  "type": "text",
+                  "id": "b122",
+                  "html": "I settled on something a lot more digestible, while still allowing users to show the right amount of information needed."
+                },
                 {
                   "type": "figure",
                   "id": "b62",
@@ -655,7 +664,8 @@
           "type": "statement",
           "id": "b86",
           "label": "Design consideration",
-          "html": "Adding indicators to the rest of the interface once a solution had been applied. Users need to be able to track changes they have made."
+          "note": true,
+          "html": "I also added indicators to the rest of the interface once a specific solution has been applied by the user. This is so users can track changes they have made."
         }
       ]
     },

@@ -9,11 +9,14 @@ import Bubble from "../../components/ui/Bubble.astro";
 import Hat from "../../components/ui/Hat.astro";
 import { HATS } from "../../lib/club";
 import SiteHeader from "../../components/site/SiteHeader.astro";
+import Statement from "../../components/casestudy-v2/Statement.astro";
 
 const cols = ["Rest", "Hover", "Pressed", "Selected"];
 const states = ["", "hover", "hover active"];
 const photo = [{ caption: "", alt: "Photo" }];
 const hats = HATS.filter((h) => !h.secret);
+/* A note takes the colour of the case study it is in. */
+const noteGrounds = ["lilac", "rose", "sage"];
 const hatNotes: Record<string, string> = {
   sprout: "Two leaves on a stem.",
   party: "A cone with a pom on top.",
@@ -162,6 +165,26 @@ const hatNotes: Record<string, string> = {
       </div>
     </div>
   </section>
+<section class="ds-section" id="note">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Note</h2>
+      <p class="t-body c-mute">
+        A side note in a case study: a small bold label over body text, on a flat tint of the study&rsquo;s
+        colour, with a bar of that colour down the left.
+      </p>
+    </div>
+    <div class="ds-notes">
+      {
+        noteGrounds.map((ground) => (
+          <div data-case-ground={ground}>
+            <Statement note label="Looking back">
+              A thought added after the fact, set apart from the story around it.
+            </Statement>
+          </div>
+        ))
+      }
+    </div>
+  </section>
 <section class="ds-section" id="cursor">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Cursor</h2>
@@ -288,6 +311,10 @@ const hatNotes: Record<string, string> = {
     width: var(--cursor-bar-w);
     height: var(--text-lead--line-height);
     background: var(--accent);
+  }
+  .ds-notes {
+    display: grid;
+    gap: var(--space-4);
   }
   .spec {
     border: var(--border-hairline) solid var(--color-line);

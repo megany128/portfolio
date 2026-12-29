@@ -1,0 +1,164 @@
+---
+/*
+  ViralSpread — how GCal Wrapped travelled: one new Wrapped is shared with a group
+  of friends, and each of them shares theirs with a group of their own. The
+  referral program asked for friends outside Cornell, so some of the dots are at
+  other universities, and theirs carry on there.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+type Dot = { x: number; y: number; r: number; away: boolean; wave: number };
+/* Where each friend studies: at Cornell, or away at another university. */
+const friends = [
+  { x: 120, away: false, theirs: [false, false, true] },
+  { x: 320, away: false, theirs: [false, true, false] },
+  { x: 520, away: true, theirs: [true, true, true] },
+];
+const root: Dot = { x: 320, y: 28, r: 16, away: false, wave: 0 };
+const second: Dot[] = friends.map((f) => ({ x: f.x, y: 128, r: 13, away: f.away, wave: 1 }));
+const third: Dot[] = friends.flatMap((f) =>
+  f.theirs.map((away, i) => ({ x: f.x + (i - 1) * 60, y: 228, r: 10, away, wave: 2 }))
+);
+const link = (from: Dot, to: Dot) => {
+  const y1 = from.y + from.r;
+  const y2 = to.y - to.r;
+  const mid = (y1 + y2) / 2;
+  return `M${from.x} ${y1} C ${from.x} ${mid}, ${to.x} ${mid}, ${to.x} ${y2}`;
+};
+const links = [
+  ...second.map((dot) => ({ d: link(root, dot), wave: 1 })),
+  ...third.map((dot, i) => ({ d: link(second[Math.floor(i / 3)], dot), wave: 2 })),
+];
+const dots = [root, ...second, ...third];
+---
+
+<VisualFigure
+  tone="teal"
+  ground={ground}
+  label="Every new Wrapped opened up a new group of friends"
+  alt="A tree of dots. One new Wrapped at the top is shared with three friends, and each of them shares theirs with three more. Some of the friends are at other universities, and everyone they share with is there too."
+>
+  <div class="spread" data-viral-spread>
+    <svg viewBox="0 0 640 248" aria-hidden="true">
+      {links.map((line) => <path class="spread__link" d={line.d} style={`--wave: ${line.wave}`} />)}
+      {
+        dots.map((dot) => (
+          <circle
+            class="spread__dot"
+            data-away={dot.away ? "" : undefined}
+            cx={dot.x}
+            cy={dot.y}
+            r={dot.r}
+            style={`--wave: ${dot.wave}`}
+          />
+        ))
+      }
+    </svg>
+    <ul class="spread__key">
+      <li><span class="spread__swatch"></span>At Cornell</li>
+      <li><span class="spread__swatch" data-away></span>At another university</li>
+    </ul>
+  </div>
+</VisualFigure>
+
+<style>
+  .spread {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: calc(var(--space-16) * 9);
+  }
+  .spread svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .spread__link {
+    fill: none;
+    stroke: var(--v-rule);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .spread__dot {
+    fill: var(--color-pink);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .spread__dot[data-away] {
+    fill: var(--color-teal);
+  }
+  .spread__key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-6);
+    color: var(--color-ink);
+  }
+  .spread__key li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .spread__swatch {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: 50%;
+    background: var(--color-pink);
+  }
+  .spread__swatch[data-away] {
+    background: var(--color-teal);
+  }
+
+  /* It spreads a ring at a time once it comes into view: armed by the script, so
+     without it everything is simply there. */
+  .spread[data-armed] .spread__dot,
+  .spread[data-armed] .spread__link {
+    opacity: 0;
+  }
+  .spread[data-armed] .spread__dot {
+    transform: scale(0.6);
+  }
+  .spread[data-armed][data-seen] .spread__dot,
+  .spread[data-armed][data-seen] .spread__link {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-slow) var(--ease-out);
+    transition-delay: calc(var(--wave) * 450ms);
+  }
+  .spread[data-armed][data-seen] .spread__link {
+    transition-delay: calc(var(--wave) * 450ms - 200ms);
+  }
+</style>
+
+<script>
+  function wireSpread() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const roots = document.querySelectorAll<HTMLElement>("[data-viral-spread]:not([data-armed])");
+    for (const root of roots) {
+      root.dataset.armed = "";
+      const seen = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          seen.disconnect();
+          root.dataset.seen = "";
+        },
+        { threshold: 0.5 }
+      );
+      seen.observe(root);
+    }
+  }
+  document.addEventListener("astro:page-load", wireSpread);
+  wireSpread();
+</script>

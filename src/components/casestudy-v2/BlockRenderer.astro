@@ -32,11 +32,13 @@ import RootCauseTree from "./visuals/RootCauseTree.astro";
 import SmeFindings from "./visuals/SmeFindings.astro";
 import IdeaOverlap from "./visuals/IdeaOverlap.astro";
 import IdeaPare from "./visuals/IdeaPare.astro";
+import ViralSpread from "./visuals/ViralSpread.astro";
 import LongLatencyTable from "./visuals/LongLatencyTable.astro";
 import SchemaDrift from "./visuals/SchemaDrift.astro";
 import SentimentMismatch from "./visuals/SentimentMismatch.astro";
 import TestProgress from "./visuals/TestProgress.astro";
 import GcalPare from "./custom/GcalPare.astro";
+import GcalStickers from "./custom/GcalStickers.astro";
 
 import { artOf } from "../../lib/work";
 import type { Ground } from "../../lib/grounds";
@@ -59,6 +61,7 @@ const VISUAL: Record<VisualName, typeof CalendarSpread> = {
   IdeaMessage,
   IdeaOverlap,
   IdeaPare,
+  ViralSpread,
   LongLatencyTable,
   RootCauseTree,
   SchemaDrift,
@@ -68,6 +71,7 @@ const VISUAL: Record<VisualName, typeof CalendarSpread> = {
 };
 const CUSTOM: Record<CustomPart, typeof GcalPare> = {
   "gcal-pare": GcalPare,
+  "gcal-stickers": GcalStickers,
 };
 
 /** Nothing a reader would see: left out of the page, kept in the editor. */
@@ -208,7 +212,7 @@ const HOLD = "\u200b";
         )}
 
         {block.type === "statement" && (
-          <Statement label={block.label} accent={block.accent} quote={block.quote} ground={block.ground}>
+          <Statement label={block.label} accent={block.accent} quote={block.quote} note={block.note} ground={block.ground}>
             <Fragment set:html={renderRich(block.html)} />
           </Statement>
         )}
@@ -221,7 +225,7 @@ const HOLD = "\u200b";
 
         {block.type === "link" && (
           <p>
-            <a class="link" href={block.href} target="_blank" rel="noopener noreferrer">
+            <a class="button" href={block.href} target="_blank" rel="noopener noreferrer" data-cursor="grow">
               {block.label} <span aria-hidden="true">→</span>
             </a>
           </p>

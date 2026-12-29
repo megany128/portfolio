@@ -21,14 +21,6 @@
       },
       "facts": [
         {
-          "label": "Role",
-          "lines": [
-            "Founder",
-            "Design Engineer",
-            "Marketing"
-          ]
-        },
-        {
           "label": "Team",
           "lines": [
             "Simon Ilincev (Co-Founder & Software Engineer)"
@@ -218,20 +210,20 @@
             {
               "type": "figure",
               "id": "b22",
-              "src": "/images/work/lingofable/onboarding-genres.png",
-              "alt": "Onboarding screen: choose the genres you like to read"
+              "src": "/images/work/lingofable/onboarding-social-proof.png",
+              "alt": "Onboarding screen: With Lingofable, learners have read thousands of stories, and kept coming back"
+            },
+            {
+              "type": "figure",
+              "id": "b24",
+              "src": "/images/work/lingofable/onboarding-payoff.png",
+              "alt": "Onboarding screen: four kinds of story you’ll get to read about"
             },
             {
               "type": "figure",
               "id": "b23",
               "src": "/images/work/lingofable/onboarding-try-it.png",
               "alt": "Onboarding screen: a first story to try, with a sentence translated"
-            },
-            {
-              "type": "figure",
-              "id": "b24",
-              "src": "/images/work/lingofable/onboarding-library-ready.png",
-              "alt": "Onboarding screen: your library is ready"
             }
           ]
         }
@@ -294,31 +286,80 @@
           "html": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
         },
         {
-          "type": "figure",
-          "id": "b52",
-          "src": "/images/work/lingofable/admin-stories.mp4",
-          "poster": "/images/work/lingofable/admin-stories.webp",
-          "alt": "The Lingofable admin: the list of published stories with language, level, genre, word count and AI score, then one story opened, its cover and scores above the text beside its translation, sentence by sentence",
-          "caption": "From the story library to reviewing a story"
+          "type": "columns",
+          "id": "b57",
+          "cols": 4,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b52",
+              "src": "/images/work/lingofable/admin-stories.mp4",
+              "poster": "/images/work/lingofable/admin-stories.webp",
+              "alt": "The Lingofable admin: the list of published stories with language, level, genre, word count and AI score, then one story opened, its cover and scores above the text beside its translation, sentence by sentence",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b58",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b59",
+                  "html": "From the story library to reviewing a story"
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "text",
-          "id": "b54",
-          "html": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+          "type": "columns",
+          "id": "b60",
+          "cols": 4,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b55",
+              "src": "/images/work/lingofable/admin-levels.webp",
+              "alt": "The admin's Levels page: how many published stories sit at each vocabulary level, and genres by level",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b61",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b62",
+                  "html": "Stories at every level"
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "figure",
-          "id": "b55",
-          "src": "/images/work/lingofable/admin-levels.webp",
-          "alt": "The admin's Levels page: how many published stories sit at each vocabulary level, and genres by level",
-          "caption": "Stories at every level"
-        },
-        {
-          "type": "figure",
-          "id": "b56",
-          "src": "/images/work/lingofable/admin-image-lab.webp",
-          "alt": "The admin's Image Lab: a story picked, its image hint, palette, lighting and model controls, the current cover beside an empty preview, and the parts of the prompt",
-          "caption": "Trying cover prompts in Image Lab"
+          "type": "columns",
+          "id": "b63",
+          "cols": 4,
+          "children": [
+            {
+              "type": "figure",
+              "id": "b56",
+              "src": "/images/work/lingofable/admin-image-lab.webp",
+              "alt": "The admin's Image Lab: a story picked, its image hint, palette, lighting and model controls, the current cover beside an empty preview, and the parts of the prompt",
+              "wide": true
+            },
+            {
+              "type": "group",
+              "id": "b64",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "b65",
+                  "html": "Trying cover prompts in Image Lab"
+                }
+              ]
+            }
+          ]
         }
       ]
     },

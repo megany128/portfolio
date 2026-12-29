@@ -30,12 +30,6 @@
           ]
         },
         {
-          "label": "Role",
-          "lines": [
-            "Product Strategist/Designer"
-          ]
-        },
-        {
           "label": "Timeline",
           "lines": [
             "April 2025 – May 2025",
@@ -120,10 +114,10 @@
                   "poster": "/images/work/gcal-wrapped/preview-unusual-event-poster.jpg"
                 },
                 {
-                  "label": "Hell week",
-                  "src": "/images/work/gcal-wrapped/preview-hell-week.mp4",
-                  "alt": "Hell week screen — craziest week with 30 events, Mar 9-15",
-                  "poster": "/images/work/gcal-wrapped/preview-hell-week-poster.jpg"
+                  "label": "Dooglers",
+                  "src": "/images/work/gcal-wrapped/preview-dooglers.mp4",
+                  "alt": "Calendar printed screen — a stack of calendar events counted up to 550 dooglers stacked",
+                  "poster": "/images/work/gcal-wrapped/preview-dooglers-poster.jpg"
                 }
               ]
             }
@@ -221,14 +215,8 @@
         {
           "type": "section",
           "id": "b27",
-          "label": "Crisis averted",
-          "heading": "Solving our first dilemma through user analysis.",
+          "heading": "That’s when it struck me — if someone barely used their GCal, would they really be using a website called GCal Wrapped?",
           "children": [
-            {
-              "type": "text",
-              "id": "b24",
-              "html": "That’s when it struck us — if someone barely used their GCal, would they really be using a website called GCal Wrapped?"
-            },
             {
               "type": "text",
               "id": "b25",
@@ -325,7 +313,7 @@
             {
               "type": "columns",
               "id": "b50",
-              "cols": 3,
+              "cols": 2,
               "children": [
                 {
                   "type": "group",
@@ -334,8 +322,8 @@
                     {
                       "type": "figure",
                       "id": "b42",
-                      "src": "/images/work/gcal-wrapped/iter-too-complex.png",
-                      "alt": "Too complex"
+                      "src": "/images/work/gcal-wrapped/iter-sheet.webp",
+                      "alt": "A long sheet of paper listing calendar events, scrolling past a ruler"
                     },
                     {
                       "type": "text",
@@ -358,8 +346,9 @@
                     {
                       "type": "figure",
                       "id": "b46",
-                      "src": "/images/work/gcal-wrapped/iter-doable.png",
-                      "alt": "Doable"
+                      "src": "/images/work/gcal-wrapped/iter-dooglers.mp4",
+                      "alt": "A stack of calendar event cards beside a stack of dooglers",
+                      "poster": "/images/work/gcal-wrapped/iter-dooglers.webp"
                     },
                     {
                       "type": "text",
@@ -376,6 +365,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "statement",
+              "id": "b92",
+              "label": "Looking back",
+              "note": true,
+              "html": "Now, AI has improved so much that I believe nearly anything is possible in design &amp; software."
             }
           ]
         }
@@ -405,12 +401,9 @@
           "html": "In addition to that, I figured, why not create some limited-edition stickers as a throwback to my sticker design days? Everyone loves laptop stickers, after all!"
         },
         {
-          "type": "figure",
+          "type": "custom",
           "id": "b56",
-          "src": "/images/work/gcal-wrapped/stickers.png",
-          "alt": "Locked-in and need-a-nap GCal mascot stickers",
-          "caption": "Locked-in and need-a-nap stickers",
-          "size": "two-thirds"
+          "name": "gcal-stickers"
         },
         {
           "type": "text",
@@ -469,6 +462,11 @@
               "type": "text",
               "id": "b65",
               "html": "To boost our reach, we also introduced a referral program to the beginning of the flow, promising our exclusive stickers to anyone who referred a certain number of friends to our website. But there was a catch: they had to refer the website to non-Cornellians."
+            },
+            {
+              "type": "visual",
+              "id": "b93",
+              "name": "ViralSpread"
             },
             {
               "type": "text",

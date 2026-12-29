@@ -55,7 +55,7 @@ const everythingElse: Span[] = [
 
 const calendars = [
   { kicker: "One student", title: "Every waking minute", other: everythingElse },
-  { kicker: "Another", title: "Only the weekly class schedule", other: [] as Span[] },
+  { kicker: "Another", title: "Only scheduled classes", other: [] as Span[] },
 ];
 const place = ([day, start, end]: Span) => `grid-column:${day};grid-row:${start}/${end}`;
 ---
@@ -63,7 +63,7 @@ const place = ([day, start, end]: Span) => `grid-column:${day};grid-row:${start}
 <VisualFigure
   tone="teal"
   ground={ground}
-  label="Two students, one week"
+  label="Calendars can look very different between students"
   alt="Two week calendars side by side. One is filled from morning to night, showers and lunches included; the other holds only classes. The classes are in the same places in both."
   caption="Classes were about the only thing every calendar had in common."
 >

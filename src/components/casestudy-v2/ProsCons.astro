@@ -31,6 +31,15 @@ const rows = [
     flex-direction: column;
     gap: var(--space-1);
   }
+  /* Under a picture the list is that picture's: it sits close beneath it, and whatever
+     comes next stands well clear, so nobody reads it as belonging to the one below. */
+  :global(.figure) + .proscons,
+  :global(.visual) + .proscons {
+    margin-top: calc(var(--space-2) * -1);
+  }
+  :global(:is(.figure, .visual)) + .proscons + :global(:is(p, .figure, .visual)) {
+    margin-top: var(--space-10);
+  }
   .proscons li {
     display: grid;
     grid-template-columns: var(--space-3) 1fr;

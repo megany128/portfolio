@@ -22,7 +22,6 @@ const grounds = await getTileGrounds();
 const IMG = "/images/work/lingofable";
 
 const facts = [
-  { label: "Role", lines: ["Founder", "Design Engineer", "Marketing"] },
   { label: "Team", lines: ["Simon Ilincev (Co-Founder & Software Engineer)"] },
   { label: "Timeline", lines: ["Oct 2025 – Apr 2026"] },
   { label: "Skills", lines: ["Vibe coding", "Interaction design", "Motion design"] },
@@ -75,15 +74,35 @@ const interactions = [
 ];
 
 const onboarding = [
-  { src: `${IMG}/onboarding-genres.png`, alt: "Onboarding screen: choose the genres you like to read" },
+  { src: `${IMG}/onboarding-social-proof.png`, alt: "Onboarding screen: With Lingofable, learners have read thousands of stories, and kept coming back" },
+  { src: `${IMG}/onboarding-payoff.png`, alt: "Onboarding screen: four kinds of story you’ll get to read about" },
   { src: `${IMG}/onboarding-try-it.png`, alt: "Onboarding screen: a first story to try, with a sentence translated" },
-  { src: `${IMG}/onboarding-library-ready.png`, alt: "Onboarding screen: your library is ready" },
 ];
 
 const comprehensionTest = [
   { src: `${IMG}/level-test-intro.png`, alt: "Comprehension test screen 1" },
   { src: `${IMG}/level-test-words.png`, alt: "Comprehension test screen 2" },
   { src: `${IMG}/level-test-end-early.png`, alt: "Level test: the prompt asking whether to finish early" },
+];
+
+/* The admin, a screen to a row: the picture takes three of four columns, a line about it the fourth. */
+const adminTools = [
+  {
+    src: `${IMG}/admin-stories.mp4`,
+    poster: `${IMG}/admin-stories.webp`,
+    alt: "The Lingofable admin: the list of published stories with language, level, genre, word count and AI score, then one story opened, its cover and scores above the text beside its translation, sentence by sentence",
+    note: "From the story library to reviewing a story",
+  },
+  {
+    src: `${IMG}/admin-levels.webp`,
+    alt: "The admin's Levels page: how many published stories sit at each vocabulary level, and genres by level",
+    note: "Stories at every level",
+  },
+  {
+    src: `${IMG}/admin-image-lab.webp`,
+    alt: "The admin's Image Lab: a story picked, its image hint, palette, lighting and model controls, the current cover beside an empty preview, and the parts of the prompt",
+    note: "Trying cover prompts in Image Lab",
+  },
 ];
 
 const reflections = [
@@ -236,27 +255,16 @@ const toc = [
         Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
       </p>
 
-      <Figure
-        src={`${IMG}/admin-stories.mp4`}
-        poster={`${IMG}/admin-stories.webp`}
-        alt="The Lingofable admin: the list of published stories with language, level, genre, word count and AI score, then one story opened, its cover and scores above the text beside its translation, sentence by sentence"
-        caption="From the story library to reviewing a story"
-      />
-
-      <p>
-        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-      </p>
-
-      <Figure
-        src={`${IMG}/admin-levels.webp`}
-        alt="The admin's Levels page: how many published stories sit at each vocabulary level, and genres by level"
-        caption="Stories at every level"
-      />
-      <Figure
-        src={`${IMG}/admin-image-lab.webp`}
-        alt="The admin's Image Lab: a story picked, its image hint, palette, lighting and model controls, the current cover beside an empty preview, and the parts of the prompt"
-        caption="Trying cover prompts in Image Lab"
-      />
+      {
+        adminTools.map((tool) => (
+          <Columns cols={4}>
+            <Figure src={tool.src} poster={tool.poster} alt={tool.alt} span={2} />
+            <div>
+              <p>{tool.note}</p>
+            </div>
+          </Columns>
+        ))
+      }
     </CaseSection>
 
     <!-- 08. Reflection -->

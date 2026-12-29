@@ -57,15 +57,17 @@ const left = `${kept} of ${ideas.length} made the cut`;
 >
   <div class="pare" data-idea-pare>
     <div class="overlap">
-      <svg viewBox="0 0 440 240" aria-hidden="true">
-        <clipPath id="pare-a"><circle cx="150" cy="120" r="110"></circle></clipPath>
-        <circle class="overlap__both" cx="290" cy="120" r="110" clip-path="url(#pare-a)"></circle>
-        <circle cx="150" cy="120" r="110"></circle>
-        <circle cx="290" cy="120" r="110"></circle>
+      <svg viewBox="0 0 290 220" aria-hidden="true">
+        <clipPath id="pare-a"><circle cx="110" cy="110" r="110"></circle></clipPath>
+        <circle class="overlap__a" cx="110" cy="110" r="110"></circle>
+        <circle class="overlap__b" cx="180" cy="110" r="110"></circle>
+        <circle class="overlap__both" cx="180" cy="110" r="110" clip-path="url(#pare-a)"></circle>
       </svg>
-      <p class="overlap__text overlap__text--a v-kicker">Relatable and funny</p>
-      <p class="overlap__text overlap__text--both">Made the cut</p>
-      <p class="overlap__text overlap__text--b v-kicker">Technically feasible</p>
+      <p class="overlap__made">Made the cut</p>
+      <p class="overlap__names">
+        <span>Relatable and funny</span>
+        <span>Technically feasible</span>
+      </p>
     </div>
 
     <div class="pare__switch" role="group" aria-label="Show">
@@ -95,50 +97,46 @@ const left = `${kept} of ${ideas.length} made the cut`;
     width: 100%;
   }
 
-  /* The two circles, as IdeaOverlap draws them, a size smaller. */
+  /* Two whole discs in two of the accents; what they share is in ink, and so is
+     every idea that made the cut. Each disc's name stands under its own part. */
   .overlap {
     position: relative;
     width: 100%;
-    max-width: calc(var(--space-16) * 5);
+    max-width: calc(var(--space-16) * 4.5);
   }
   .overlap svg {
     display: block;
     width: 100%;
     height: auto;
-    overflow: visible;
   }
-  .overlap circle {
-    fill: none;
-    stroke: var(--color-ink);
-    stroke-width: 1.5;
-    vector-effect: non-scaling-stroke;
+  .overlap__a {
+    fill: var(--color-pink);
   }
-  .overlap .overlap__both {
-    fill: var(--v-soft);
-    stroke: none;
-    opacity: 0;
-    transition: opacity var(--duration-slow) var(--ease-out);
+  .overlap__b {
+    fill: var(--color-teal);
   }
-  .pare[data-pared] .overlap__both {
-    opacity: 1;
+  .overlap__both {
+    fill: var(--color-ink);
   }
-  .overlap__text {
+  /* In the middle of the part they share. */
+  .overlap__made {
     position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-  }
-  /* The middle of each circle's own part, and of what they share. */
-  .overlap__text--a {
-    left: 21.5%;
-    width: 24%;
-  }
-  .overlap__text--both {
+    top: 0;
     left: 50%;
-    width: 16%;
+    display: grid;
+    place-items: center;
+    width: 36%;
+    aspect-ratio: 104.4 / 220;
+    color: var(--color-paper);
+    translate: -50% 0;
   }
-  .overlap__text--b {
-    left: 78.5%;
-    width: 24%;
+  .overlap__names {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    margin-top: var(--space-2);
+    /* Wider than the discs, so each name stays on one line. */
+    margin-inline: calc(var(--space-10) * -1);
   }
 
   /* Brain dump or pared down: two words on a track, the one showing on paper. */
@@ -185,6 +183,7 @@ const left = `${kept} of ${ideas.length} made the cut`;
     text-decoration: line-through transparent;
     transition:
       background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out),
       opacity var(--duration-base) var(--ease-out),
       text-decoration-color var(--duration-base) var(--ease-out);
   }
@@ -197,29 +196,23 @@ const left = `${kept} of ${ideas.length} made the cut`;
     text-decoration-color: currentcolor;
   }
   .pare[data-pared] .pare__ideas li[data-keep] {
-    background: var(--v-soft);
+    background: var(--color-ink);
+    color: var(--color-paper);
   }
 
   @media (max-width: 560px) {
     .pare__ideas li {
       white-space: normal;
     }
-    /* Smaller words, each in the widest part of its circle. */
-    .overlap__text {
+    .overlap__made {
       font-size: var(--text-label);
       line-height: var(--text-label--line-height);
     }
-    .overlap__text--a {
-      left: 24.5%;
-      width: 30%;
-    }
-    .overlap__text--b {
-      left: 75.5%;
-      width: 30%;
+    .overlap__names {
+      margin-inline: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .overlap .overlap__both,
     .pare__ideas li,
     .pare__switch button {
       transition: none;

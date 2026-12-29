@@ -4,7 +4,8 @@
   ground, as on the Work grid; `hero` is the picture for a project with none, and
   the words read aloud for either), then tags over the title
   (the same label-over-heading pair every section uses), a short introduction
-  (the slot), an optional link out, and the facts of the project in a row.
+  (the slot), an optional link out, and the facts of the project as a ruled
+  list: label on the left, what it is on the right.
 */
 import Figure from "./Figure.astro";
 import TileStage from "../ui/TileStage.astro";
@@ -23,6 +24,10 @@ interface Props {
   facts?: Fact[];
 }
 const { title, tags = [], hero, banner, link, facts = [] } = Astro.props;
+
+/* A fact's lines run on as one: commas between them, a bracketed aside just follows. */
+const inline = (lines: string[]) =>
+  lines.reduce((text, line) => (text ? text + (line.startsWith("(") ? " " : ", ") + line : line), "");
 ---
 
 <header class="head" id="overview">
@@ -57,13 +62,11 @@ const { title, tags = [], hero, banner, link, facts = [] } = Astro.props;
 
   {
     facts.length > 0 && (
-      <dl class="head__facts" style={`--facts: ${Math.min(facts.length, 4)}`}>
+      <dl class="head__facts">
         {facts.map((fact) => (
           <div class="head__fact">
             <dt class="t-body c-mute">{fact.label}</dt>
-            <dd class="c-ink">
-              {fact.lines.map((line) => <span>{line}</span>)}
-            </dd>
+            <dd class="c-ink">{inline(fact.lines)}</dd>
           </div>
         ))}
       </dl>
@@ -102,29 +105,23 @@ const { title, tags = [], hero, banner, link, facts = [] } = Astro.props;
     content: "·";
     margin-right: var(--space-2);
   }
-  /* The facts sit side by side, on the same gutters as everything below. */
+  /* The facts are a ruled list on the page's three columns: the label takes the
+     first, what it is the other two, so it starts where the second column below does. */
   .head__facts {
-    display: grid;
-    grid-template-columns: repeat(var(--facts), minmax(0, 1fr));
-    column-gap: var(--grid-gap-x);
-    row-gap: var(--space-6);
     padding-top: var(--space-4);
   }
   .head__fact {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    padding-block: var(--space-3);
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .head__fact:last-child {
+    border-bottom: var(--border-hairline) solid var(--color-line);
   }
   .head__fact dd {
-    display: flex;
-    flex-direction: column;
+    grid-column: span 2;
     min-width: 0;
-  }
-
-  @media (max-width: 560px) {
-    .head__facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 </style>

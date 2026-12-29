@@ -27,7 +27,6 @@ const IMG = "/images/work/splunk";
 const poster = (src: string) => (src.endsWith(".mp4") ? src.replace(/\.mp4$/, ".webp") : undefined);
 
 const facts = [
-  { label: "Role", lines: ["Sole Product Designer"] },
   { label: "Team", lines: ["2 PMs", "5 Developers", "1 Designer (me!)"] },
   { label: "Timeline", lines: ["Jul 2025 – Aug 2025", "(2 months)"] },
   { label: "Skills", lines: ["Product Strategy", "Demo Prototyping", "Web Design"] },
@@ -93,12 +92,14 @@ const handoffCritique = {
 const contentExplorations = [
   {
     img: `${IMG}/content-layout-overload.png`,
+    lead: "I first tried having a dual pane page.",
     title: "Information overload",
     alt: "A layout with the root cause analysis, checks and timeline on the left and the recommendations and configuration files on the right",
     cons: ["There\u2019s so much going on", "Not all of this content is equally important"],
   },
   {
     img: `${IMG}/content-layout-tabs.png`,
+    lead: "Then, I tried splitting the information into two tabs: Diagnosis and Remediation.",
     title: "Too many tabs",
     alt: "A layout that splits the diagnosis and the remediation into tabs",
     cons: ["Too little content", "A lot of clicking necessary"],
@@ -347,6 +348,7 @@ const toc = [
         {
           contentExplorations.map((exp) => (
             <>
+              <p>{exp.lead}</p>
               <Figure src={exp.img} alt={exp.alt} caption={exp.title} />
               <ProsCons cons={exp.cons} />
             </>
@@ -354,6 +356,10 @@ const toc = [
         }
 
         <CaseSection sub label="Final pick" heading="Linear structure with collapsible sections">
+          <p>
+            I settled on something a lot more digestible, while still allowing users to show the right amount
+            of information needed.
+          </p>
           <Figure
             src={`${IMG}/content-layout-final.png`}
             alt="Final content layout: linear structure with collapsible sections"
@@ -415,9 +421,9 @@ const toc = [
         />
       </CaseSection>
 
-      <Statement label="Design consideration">
-        Adding indicators to the rest of the interface once a solution had been applied. Users need to be
-        able to track changes they have made.
+      <Statement note label="Design consideration">
+        I also added indicators to the rest of the interface once a specific solution has been applied by the
+        user. This is so users can track changes they have made.
       </Statement>
     </CaseSection>
 

@@ -17,12 +17,6 @@
       },
       "facts": [
         {
-          "label": "Role",
-          "lines": [
-            "Product Manager & Product Designer"
-          ]
-        },
-        {
           "label": "Team",
           "lines": [
             "1 PM, 1 TPM, 1 PMM",

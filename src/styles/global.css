@@ -354,7 +354,8 @@
 [data-case-ground="lilac"] [data-ground-auto] {
   --ground: url("/images/grounds/lilac.webp");
   --ground-flat: #cbc5e1;
-  --ground-ink: var(--color-ink);
+  /* Lilac has no accent of its own: a deep violet, 5.6:1 on the painting's darkest strokes. */
+  --ground-ink: #3b2a6b;
 }
 [data-ground="paper"],
 [data-case-ground="paper"] [data-ground-auto] {

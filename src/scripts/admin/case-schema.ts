@@ -64,6 +64,7 @@ const VISUAL_LABELS: Record<(typeof VISUALS)[number], string> = {
   IdeaMessage: "Idea message",
   IdeaOverlap: "Idea overlap",
   IdeaPare: "Idea pare-down",
+  ViralSpread: "Viral spread",
   LongLatencyTable: "Long-latency table",
   RootCauseTree: "Root-cause tree",
   SchemaDrift: "Schema drift",
@@ -73,6 +74,7 @@ const VISUAL_LABELS: Record<(typeof VISUALS)[number], string> = {
 };
 const CUSTOM_LABELS: Record<(typeof CUSTOM_PARTS)[number], string> = {
   "gcal-pare": "Pare-down image swap",
+  "gcal-stickers": "Stickers to play with",
 };
 /** A custom part belongs to one case study. */
 export const customPartsFor = (slug: CaseSlug) => CUSTOM_PARTS.filter((name) => CUSTOM_PART_OF[name] === slug);
@@ -140,7 +142,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
     { kind: "text", key: "note", label: "Second caption line", when: (b) => Boolean(b.caption) },
     { kind: "text", key: "alt", label: "Description, for screen readers", multiline: true },
     { ...SIZE, when: (_b, parent) => parent !== "columns" && parent !== "group" },
-    { kind: "toggle", key: "wide", label: "Two columns wide", when: (_b, parent) => parent === "columns" },
+    { kind: "toggle", key: "wide", label: "All but one column wide", when: (_b, parent) => parent === "columns" },
     {
       kind: "choice",
       key: "ratio",
@@ -193,6 +195,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
       options: [
         { value: 2, label: "Two" },
         { value: 3, label: "Three" },
+        { value: 4, label: "Four" },
       ],
     },
   ],
@@ -240,6 +243,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
     { kind: "text", key: "label", label: "Label" },
     { kind: "toggle", key: "accent", label: "Bold" },
     { kind: "toggle", key: "quote", label: "Set as a quotation" },
+    { kind: "toggle", key: "note", label: "A coloured note" },
     { kind: "ground", key: "ground", label: "Background", auto: "None" },
   ],
   prosCons: [

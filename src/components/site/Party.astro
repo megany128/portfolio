@@ -468,16 +468,16 @@
      copy of the keyframes, so the move starts again each time. Pictures bob, the line under
      the header flashes, the clock and the weather hop. Nothing there is to click moves its
      words: a tile's picture bobs, its title stays put. */
-  html[data-party-beat="a"] :is(a.tile .tile__media, .next__media, .thumbs__media) {
+  html[data-party-beat="a"] :is(.tile .tile__media, .next__media, .thumbs__media) {
     animation: party-bob-a var(--party-beat, 500ms) var(--ease-out);
   }
-  html[data-party-beat="b"] :is(a.tile .tile__media, .next__media, .thumbs__media) {
+  html[data-party-beat="b"] :is(.tile .tile__media, .next__media, .thumbs__media) {
     animation: party-bob-b var(--party-beat, 500ms) var(--ease-out);
   }
-  html[data-party-beat="a"] :is(li:nth-child(even) > a.tile .tile__media, .thumbs__item:nth-child(even) .thumbs__media) {
+  html[data-party-beat="a"] :is(li:nth-child(even) > .tile .tile__media, .thumbs__item:nth-child(even) .thumbs__media) {
     animation-name: party-bob-b;
   }
-  html[data-party-beat="b"] :is(li:nth-child(even) > a.tile .tile__media, .thumbs__item:nth-child(even) .thumbs__media) {
+  html[data-party-beat="b"] :is(li:nth-child(even) > .tile .tile__media, .thumbs__item:nth-child(even) .thumbs__media) {
     animation-name: party-bob-a;
   }
   @keyframes party-bob-a {
@@ -490,7 +490,7 @@
       transform: translate3d(0, calc(var(--space-1) * -1.5), 0) rotate(0.6deg);
     }
   }
-  html[data-party-drop][data-party-beat] :is(a.tile .tile__media, .next__media, .thumbs__media) {
+  html[data-party-drop][data-party-beat] :is(.tile .tile__media, .next__media, .thumbs__media) {
     animation-timing-function: var(--ease-bounce);
     scale: 1.02;
   }
@@ -559,7 +559,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .party-player__bars i,
-    html[data-party-beat] :is(a.tile .tile__media, .next__media, .thumbs__media, .rail__weather, [data-rail-clock], .site-header) {
+    html[data-party-beat] :is(.tile .tile__media, .next__media, .thumbs__media, .rail__weather, [data-rail-clock], .site-header) {
       animation: none;
     }
     .party-lights__glow,

@@ -262,31 +262,41 @@ const uiStyle = [
     translate: -50% 0;
     border-radius: 2cqh 2cqh 0 0;
   }
+  /* Phones are set out for a banner twice as wide as it is tall, in hundredths of that
+     banner's height (--u). In a squarer picture the same arrangement is scaled to the
+     width and stands on the bottom edge, so the phones are cut at the same place and
+     the extra room is ground above them. */
+  [data-shape="banner"]:is([data-frame="phone"], [data-frame="phone-low"]) {
+    --u: min(1cqh, 0.56cqw);
+  }
   [data-shape="banner"]:is([data-frame="phone"], [data-frame="phone-low"]) .tile__ui {
-    width: min(60cqh, 30cqw);
-    border-width: min(0.7cqh, 0.35cqw);
+    top: calc(100cqh - var(--u) * 87.5);
+    width: calc(var(--u) * 60);
+    border-width: calc(var(--u) * 0.7);
     border-bottom: 0;
     /* A phone's corners: about an eighth of its width. */
-    border-radius: min(7.8cqh, 3.9cqw) min(7.8cqh, 3.9cqw) 0 0;
+    border-radius: calc(var(--u) * 7.8) calc(var(--u) * 7.8) 0 0;
+  }
+  [data-shape="banner"][data-frame="phone-low"] .tile__ui {
+    top: calc(100cqh - var(--u) * 80);
   }
   /* The two smaller phones: three quarters of the first one's size, a fifth of the
-     banner lower, a little apart from it on either side. Sized by the narrower of
-     height and width, so all three stand clear of the edges in a squarer picture too. */
+     banner lower, a little apart from it on either side. */
   [data-shape="banner"]:is([data-frame="phone"], [data-frame="phone-low"]) .tile__side {
-    top: 34%;
-    width: min(44cqh, 22cqw);
-    border-width: min(0.6cqh, 0.3cqw);
+    top: calc(100cqh - var(--u) * 66);
+    width: calc(var(--u) * 44);
+    border-width: calc(var(--u) * 0.6);
     border-bottom: 0;
-    border-radius: min(5.8cqh, 2.9cqw) min(5.8cqh, 2.9cqw) 0 0;
+    border-radius: calc(var(--u) * 5.8) calc(var(--u) * 5.8) 0 0;
   }
   [data-shape="banner"][data-frame="phone-low"] .tile__side {
-    top: 42%;
+    top: calc(100cqh - var(--u) * 58);
   }
   [data-shape="banner"] .tile__side[data-side="left"] {
-    translate: calc(-50% - min(58cqh, 29cqw)) 0;
+    translate: calc(-50% - var(--u) * 58) 0;
   }
   [data-shape="banner"] .tile__side[data-side="right"] {
-    translate: calc(-50% + min(58cqh, 29cqw)) 0;
+    translate: calc(-50% + var(--u) * 58) 0;
   }
   [data-shape="banner"][data-frame="card"] .tile__ui {
     width: 68cqh;
