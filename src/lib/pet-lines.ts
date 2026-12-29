@@ -190,10 +190,10 @@ export const PET_LINES = {
   "club-complete": ["you found them all!!"],
 
   /* ── Sticker hints (the Sticker Club page shows these; he does not say them) ── */
-  "sticker-hint-pet": ["Someone in the footer wants out."],
-  "sticker-hint-pong": ["He bounces. Try throwing him at the side of the screen."],
-  "sticker-hint-invaders": ["Shake him up and see what falls from the sky."],
-  "sticker-hint-maze": ["Not every address leads somewhere. Try one that doesn't."],
+  "sticker-hint-pet": ["Someone is trapped underground!"],
+  "sticker-hint-pong": ["He's full of energy! Always bouncing off the walls."],
+  "sticker-hint-invaders": ["Sproutie might have been a pepper shaker in a past life."],
+  "sticker-hint-maze": ["Not every page can be found."],
 
   /* ── Hats ────────────────────────────────────────────────────────── */
   "hat-thanks": ["ooh, for me?", "thanks!", "how do i look?", "fits great"],
