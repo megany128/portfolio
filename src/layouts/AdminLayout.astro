@@ -1,0 +1,336 @@
+---
+/*
+  AdminLayout — the shell every admin page shares: the site's tokens and
+  type in ink on paper (no pet, no cursor, no accent colour), one sign-in
+  (the admin token, kept in this browser, so signing in on any admin page
+  covers them all) and one navigation: Cards, Location, Case studies, Pet,
+  with the number of cards waiting beside Cards. The page shows once the token is
+  good (see scripts/admin/auth.ts).
+*/
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  /** The section this page belongs to. Worked out from the address when left out. */
+  current?: "cards" | "location" | "cases" | "pet";
+}
+const { title = "Admin — Megan Yap" } = Astro.props;
+const path = Astro.url.pathname;
+const current =
+  Astro.props.current ??
+  (path.startsWith("/admin/case-studies")
+    ? "cases"
+    : path.startsWith("/admin/location")
+      ? "location"
+      : path.startsWith("/admin/pet")
+        ? "pet"
+        : "cards");
+
+const SECTIONS = [
+  { id: "cards", label: "Cards", href: "/admin/moderate" },
+  { id: "location", label: "Location", href: "/admin/location" },
+  { id: "cases", label: "Case studies", short: "Cases", href: "/admin/case-studies" },
+  { id: "pet", label: "Pet", href: "/admin/pet" },
+] as { id: string; label: string; short?: string; href: string }[];
+---
+
+<!doctype html>
+<html lang="en" data-admin>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <form class="admin-login" data-admin-login hidden>
+      <h1 class="t-title c-ink">Admin</h1>
+      <label class="admin-field">
+        <span class="c-mute">Admin token</span>
+        <input
+          class="admin-input"
+          type="password"
+          name="admin-token"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          data-admin-token
+        />
+      </label>
+      <button class="button" type="submit">Sign in</button>
+      <p class="admin-login__error" role="alert" data-admin-error></p>
+    </form>
+    <div class="admin-app" data-admin-app hidden>
+      <header class="admin-nav">
+        <nav class="admin-nav__links" aria-label="Admin">
+          {
+            SECTIONS.map((section) => (
+              <a
+                class="admin-nav__link"
+                href={section.href}
+                aria-current={section.id === current ? "page" : undefined}
+              >
+                {section.short ? (
+                  <>
+                    <span class="admin-nav__full">{section.label}</span>
+                    <span class="admin-nav__short">{section.short}</span>
+                  </>
+                ) : (
+                  section.label
+                )}
+                {section.id === "cards" && (
+                  <span class="admin-nav__count" data-admin-pending hidden>
+                    <span data-admin-pending-n />
+                    <span class="admin-sr"> waiting</span>
+                  </span>
+                )}
+              </a>
+            ))
+          }
+        </nav>
+        <span class="admin-nav__end">
+          <a class="link-quiet" href="/" target="_blank" rel="noopener">View site</a>
+          <button class="link-quiet" type="button" data-admin-signout>Sign out</button>
+        </span>
+      </header>
+      <slot />
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  /* Ink is the one colour here: what the site draws in the visitor's accent
+     (a pressed button, a focus ring, selected text) is ink on these pages. */
+  html[data-admin] {
+    --accent: var(--color-ink-soft);
+    --accent-soft: var(--color-fill-soft);
+    --accent-deep: var(--color-ink);
+  }
+  html[data-admin] :focus-visible {
+    outline-color: var(--color-ink);
+  }
+  html[data-admin] ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .admin-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .admin-login {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: calc(var(--space-30) * 3);
+    margin: var(--space-30) auto 0;
+    padding: 0 var(--page-pad);
+  }
+  .admin-login[hidden],
+  .admin-app[hidden] {
+    display: none;
+  }
+  .admin-login__error {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .admin-login__error:empty {
+    display: none;
+  }
+  .admin-app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* The navigation: the same on every admin page, the current one underlined in ink. */
+  .admin-nav {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 var(--space-6);
+    padding: 0 var(--page-pad);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    background: var(--color-paper);
+  }
+  .admin-nav__links,
+  .admin-nav__end {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+  .admin-nav__end {
+    align-items: center;
+    margin-left: auto;
+  }
+  .admin-nav__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) 0;
+    /* The underline of the current page lies on the bar's own hairline. */
+    margin-bottom: calc(var(--border-hairline) * -1);
+    border-bottom: var(--border-hairline) solid transparent;
+    color: var(--color-mute);
+    white-space: nowrap;
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  .admin-nav__link[aria-current="page"] {
+    border-bottom-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+  .admin-nav__count {
+    min-width: var(--space-5);
+    padding: 0 var(--space-1);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-variation-settings: normal;
+    text-align: center;
+  }
+  .admin-nav__count[hidden] {
+    display: none;
+  }
+  .admin-nav__end .link-quiet {
+    padding: var(--space-2) 0;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .admin-nav__link:hover {
+      color: var(--color-ink);
+    }
+  }
+  .admin-nav__short {
+    display: none;
+  }
+  /* A phone: one row. The link to the site goes, a long name is shortened, and
+     signing out stays; on the narrowest screens the links scroll sideways. */
+  @media (max-width: 480px) {
+    .admin-nav {
+      flex-wrap: nowrap;
+      gap: 0 var(--space-3);
+    }
+    .admin-nav__links {
+      gap: var(--space-3);
+      overflow-x: auto;
+      scrollbar-width: none;
+      /* A box that scrolls clips: it, not each link, now lies on the bar's hairline. */
+      margin-bottom: calc(var(--border-hairline) * -1);
+    }
+    .admin-nav__link {
+      margin-bottom: 0;
+    }
+    .admin-nav__full {
+      display: none;
+    }
+    .admin-nav__short {
+      display: inline;
+    }
+    .admin-nav__end > a {
+      display: none;
+    }
+  }
+
+  /* Form controls shared by the admin pages: square, flat, a hairline that
+     darkens on hover and focus. */
+  .admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    min-width: 0;
+  }
+  .admin-input {
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-2);
+    border: var(--border-hairline) solid var(--color-line);
+    border-radius: var(--radius-none);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font: inherit;
+    transition: border-color var(--duration-fast) var(--ease-hover);
+  }
+  textarea.admin-input {
+    resize: vertical;
+    min-height: calc(var(--space-16) + var(--space-2));
+  }
+  .admin-input:focus-visible {
+    outline: none;
+    border-color: var(--color-ink);
+  }
+  .admin-input[aria-invalid="true"] {
+    border-color: var(--color-ink);
+    outline: var(--border-hairline) solid var(--color-ink);
+    outline-offset: 0;
+  }
+  /* A select: wrap it in .admin-select for the square box and its chevron. */
+  .admin-select {
+    position: relative;
+    display: inline-flex;
+    min-width: 0;
+  }
+  .admin-select > select {
+    appearance: none;
+    padding-right: var(--space-6);
+  }
+  .admin-select::after {
+    content: "";
+    position: absolute;
+    right: var(--space-3);
+    top: 50%;
+    width: var(--space-1);
+    height: var(--space-1);
+    border-right: var(--border-hairline) solid var(--color-ink);
+    border-bottom: var(--border-hairline) solid var(--color-ink);
+    transform: translateY(-75%) rotate(45deg);
+    pointer-events: none;
+  }
+  .admin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-hairline) solid var(--color-line);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    white-space: nowrap;
+    transition:
+      border-color var(--duration-fast) var(--ease-hover),
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .admin-btn:active {
+    transform: scale(0.97);
+  }
+  .admin-btn:disabled {
+    color: var(--color-fill);
+    transform: none;
+  }
+  .admin-btn[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .admin-input:hover,
+    .admin-btn:not(:disabled):hover {
+      border-color: var(--color-ink);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .admin-btn:active {
+      transform: none;
+    }
+  }
+</style>

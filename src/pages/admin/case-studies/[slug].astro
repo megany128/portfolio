@@ -1,0 +1,674 @@
+---
+/*
+  The case-study editor. The page is the case study itself, drawn from the
+  draft with the real components and edited in place (see case-editor.ts).
+  Nothing of the draft is in this page as served: it is fetched with the
+  admin token after sign-in.
+*/
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import CaseStudy from "../../../components/casestudy-v2/CaseStudy.astro";
+import BlockRenderer from "../../../components/casestudy-v2/BlockRenderer.astro";
+import { isCaseSlug } from "../../../lib/case-blocks";
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+if (!isCaseSlug(slug)) return new Response("Not found", { status: 404 });
+---
+
+<AdminLayout title="Edit case study — Admin">
+  <div class="ed" data-ed data-slug={slug}>
+    <header class="ed-bar" data-ed-bar>
+      <div class="ed-bar__lead">
+        <a class="link-quiet" href="/admin/case-studies"><span aria-hidden="true">←</span> Case studies</a>
+        <span class="ed-bar__title c-ink" data-ed-title></span>
+      </div>
+      <div class="ed-bar__state">
+        <span class="ed-bar__status c-ink" role="status" data-ed-status></span>
+        <button class="ed-bar__retry c-ink" type="button" data-ed-save hidden>Try again</button>
+        <span class="ed-bar__live c-mute" data-ed-live></span>
+      </div>
+      <div class="ed-bar__actions" role="toolbar" aria-label="Editing">
+        <button class="admin-btn" type="button" data-ed-undo disabled>Undo</button>
+        <button class="admin-btn" type="button" data-ed-redo disabled>Redo</button>
+        <button class="admin-btn" type="button" data-ed-outline aria-pressed="false">Outline</button>
+        <button class="admin-btn" type="button" data-ed-add aria-pressed="false">Add a block</button>
+        <button class="admin-btn" type="button" data-ed-page aria-pressed="false">Page details</button>
+        <button class="admin-btn" type="button" data-ed-history aria-pressed="false">History</button>
+        <button class="admin-btn" type="button" data-ed-preview>Preview</button>
+        <button class="button" type="button" data-ed-publish disabled>Publish</button>
+      </div>
+    </header>
+
+    <main class="ed-main">
+      <!-- The canvas: the case-study column, filled in by the editor. The
+           empty renderer is here so every block's styles are on the page. -->
+      <CaseStudy>
+        <BlockRenderer blocks={[]} />
+      </CaseStudy>
+    </main>
+
+    <div class="ed-overlay" data-ed-overlay>
+      <div class="ed-drop" data-ed-drop hidden><span class="ed-drop__label t-body" data-ed-drop-label></span></div>
+    </div>
+    <!-- After the overlay, so the panel lies over the block toolbar where they meet. -->
+    <aside class="ed-panel" aria-label="Options" tabindex="-1" data-ed-panel hidden></aside>
+    <div class="ed-modal" data-ed-modal hidden></div>
+    <div class="ed-toast" role="status" data-ed-toast hidden></div>
+  </div>
+</AdminLayout>
+
+<style is:global>
+  .ed {
+    --ed-panel-w: calc(var(--space-16) * 5);
+    --ed-ring: calc(var(--border-hairline) * 2);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ed [hidden] {
+    display: none !important;
+  }
+
+  /* ── Top bar ── */
+  .ed-bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-3) var(--page-pad);
+    background: var(--color-paper);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .ed-bar__lead,
+  .ed-bar__state {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .ed-bar__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ed-bar__state {
+    white-space: nowrap;
+  }
+  .ed-bar__status[data-error] {
+    font-weight: var(--font-weight-bold);
+    white-space: normal;
+  }
+  .ed-bar__retry {
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+  /* Something waits to be published: said in ink, not grey. */
+  .ed-bar__live[data-pending] {
+    color: var(--color-ink);
+  }
+  .ed-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-left: auto;
+  }
+  .ed-bar .button {
+    transition:
+      background-color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .ed-bar .button:disabled {
+    transform: none;
+  }
+
+  /* ── Canvas ── */
+  .ed-main {
+    padding: var(--space-16) calc(var(--ed-panel-w) + var(--page-pad) * 2) var(--space-30) var(--page-pad);
+    min-width: 0;
+  }
+  /* The case study keeps the colours its page has: the admin's ink-only accent stops at its edge. */
+  .ed-main .case {
+    --accent: var(--color-pink);
+    --accent-soft: var(--color-pink-soft);
+    --accent-deep: var(--color-pink-deep);
+    width: 100%;
+    min-height: var(--space-30);
+  }
+  .ed-main .case img {
+    -webkit-user-drag: none;
+  }
+  /* What typing bold or italic makes before the text is redrawn. */
+  .ed-main .case b {
+    font-weight: inherit;
+    color: var(--color-ink);
+  }
+
+  .ed-main [data-block-id] {
+    outline: var(--border-hairline) dashed transparent;
+    outline-offset: var(--space-1);
+  }
+  .ed-main [data-block-id][data-ed-hover] {
+    outline-color: var(--color-fill);
+  }
+  .ed-main [data-block-id][data-ed-active] {
+    outline: var(--ed-ring) solid var(--color-ink);
+  }
+  .ed-main [data-ed-dragging] {
+    opacity: 0.35;
+  }
+  html[data-ed-drag],
+  html[data-ed-drag] * {
+    cursor: grabbing !important;
+    user-select: none;
+  }
+
+  /* Text edited in place keeps the page's look; an empty one says what it is. */
+  .ed-main [data-ed-field] {
+    cursor: text;
+    min-width: var(--space-6);
+  }
+  /* Text being typed in shows a caret, not a ring; a selected block keeps its outline. */
+  .ed-main [data-ed-field]:not([data-ed-active]):focus-visible {
+    outline: none;
+  }
+  .ed-main [data-block-id]:not([data-ed-active], [data-ed-hover]):focus-visible {
+    outline-color: transparent;
+  }
+  .ed-main [data-ed-field]:empty::before {
+    content: attr(data-ed-placeholder);
+    color: var(--color-fill);
+    pointer-events: none;
+  }
+  .ed-main [data-ed-empty] {
+    min-height: var(--space-16);
+    outline-color: var(--color-fill);
+  }
+  .ed-main [data-ed-empty]::after {
+    content: attr(data-ed-empty-label);
+    color: var(--color-fill);
+  }
+  .ed-main .case[data-ed-blank]::before {
+    content: "Nothing here yet. Use Add a block.";
+    color: var(--color-fill);
+  }
+
+  /* ── Things drawn over the page ── */
+  .ed-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    z-index: var(--z-popover);
+  }
+  .ed-tools,
+  .ed-format {
+    position: absolute;
+    display: flex;
+    align-items: stretch;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    white-space: nowrap;
+  }
+  .ed-tools__type {
+    display: flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    color: var(--color-mute-on-ink);
+  }
+  .ed-tools__move {
+    display: flex;
+  }
+  .ed-tools:not([data-side]) {
+    flex-wrap: wrap;
+    width: max-content;
+    max-width: calc(100vw - var(--space-4));
+  }
+  /* In the margin beside the column the toolbar is a short column itself. */
+  .ed-tools[data-side] {
+    flex-direction: column;
+    padding: var(--space-1) 0;
+  }
+  .ed-tools[data-side] .ed-tools__type {
+    padding: var(--space-1) var(--space-3);
+  }
+  .ed-tools[data-side] .ed-tools__move {
+    padding: 0 var(--space-1);
+  }
+  .ed-tools[data-side] > .ed-tools__btn {
+    padding: var(--space-1) var(--space-3);
+    text-align: left;
+  }
+  .ed-tools__btn,
+  .ed-format__btn,
+  .ed-toast__action {
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-paper);
+    transition:
+      background-color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .ed-tools__btn[aria-disabled="true"] {
+    color: var(--color-ink-soft);
+    cursor: default;
+  }
+  .ed-tools__btn[data-act="drag"] {
+    cursor: grab;
+    touch-action: none;
+  }
+  .ed-tools__btn:not([aria-disabled="true"]):active,
+  .ed-format__btn:active {
+    transform: scale(0.97);
+  }
+  .ed-tools :focus-visible,
+  .ed-format :focus-visible,
+  .ed-toast :focus-visible {
+    outline-color: var(--color-paper);
+    outline-offset: calc(var(--ed-ring) * -1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ed-tools__btn:not([aria-disabled="true"]):hover,
+    .ed-format__btn:hover,
+    .ed-toast__action:hover {
+      background: var(--color-ink-soft);
+    }
+  }
+  .ed-format__btn[aria-label="Bold"] {
+    font-weight: var(--font-weight-bold);
+  }
+  .ed-format__btn[aria-label="Italic"] {
+    font-style: italic;
+  }
+  .ed-format__marks,
+  .ed-format__link {
+    display: flex;
+  }
+  .ed-format:not([data-linking]) .ed-format__link,
+  .ed-format[data-linking] .ed-format__marks {
+    display: none;
+  }
+  .ed-format__input {
+    width: calc(var(--space-30) * 2);
+    padding: var(--space-1) var(--space-2);
+    background: transparent;
+    color: var(--color-paper);
+    font: inherit;
+  }
+  .ed-format__input::placeholder {
+    color: var(--color-mute-on-ink);
+  }
+
+  .ed-drop {
+    position: absolute;
+    height: var(--ed-ring);
+    background: var(--color-ink);
+    pointer-events: none;
+  }
+  .ed-drop[data-vertical] {
+    width: var(--ed-ring);
+  }
+  .ed-drop__label {
+    position: absolute;
+    left: 0;
+    bottom: var(--ed-ring);
+    padding: 0 var(--space-2);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    white-space: nowrap;
+  }
+
+  /* ── Side panel ── */
+  .ed-panel {
+    --ed-panel-top: calc(var(--ed-bar-bottom, var(--header-h)) + var(--space-4));
+    position: fixed;
+    top: var(--ed-panel-top);
+    right: var(--page-pad);
+    z-index: var(--z-popover);
+    width: var(--ed-panel-w);
+    max-height: calc(100dvh - var(--ed-panel-top) - var(--space-4));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper);
+    border: var(--border-hairline) solid var(--color-ink);
+  }
+  /* The panel takes the keyboard when it opens; it is not itself a control. */
+  .ed-panel:focus-visible,
+  .ed-tools:focus-visible,
+  .ed-modal__panel:focus-visible {
+    outline: none;
+  }
+  .ed-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .ed-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .ed-form__error {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .ed-form__error:empty {
+    display: none;
+  }
+  .ed-seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .ed-seg .admin-btn,
+  .ed-rows__actions .admin-btn,
+  .ed-mediafield .admin-btn {
+    padding: var(--space-1) var(--space-2);
+  }
+  .ed-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-ink);
+  }
+  .ed-check input {
+    width: var(--space-4);
+    height: var(--space-4);
+    accent-color: var(--color-ink);
+  }
+  .ed-mediafield {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .ed-mediafield__name {
+    flex: 1;
+    min-width: var(--space-16);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ed-thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: contain;
+    background: var(--color-fill-soft);
+  }
+  .ed-mediafield .ed-thumb {
+    width: var(--space-16);
+    flex: none;
+  }
+  .ed-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .ed-rows__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-hairline) solid var(--color-line);
+    min-width: 0;
+  }
+  .ed-rows__row .ed-form {
+    gap: var(--space-3);
+  }
+  .ed-rows__actions {
+    display: flex;
+    gap: var(--space-1);
+  }
+  .ed-menu,
+  .ed-outline {
+    display: flex;
+    flex-direction: column;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .ed-menu__item,
+  .ed-outline__item {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    text-align: left;
+    transition: background-color var(--duration-fast) var(--ease-hover);
+  }
+  .ed-outline__item {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding-left: calc(var(--space-2) + var(--depth, 0) * var(--space-4));
+  }
+  .ed-outline__item > span {
+    white-space: nowrap;
+  }
+  .ed-outline__item > .c-mute {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ed-outline__item[aria-current="true"] {
+    background: var(--color-ink);
+  }
+  .ed-outline__item[aria-current="true"] > .c-ink {
+    color: var(--color-paper);
+  }
+  .ed-outline__item[aria-current="true"] > .c-mute {
+    color: var(--color-mute-on-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ed-menu__item:hover,
+    .ed-outline__item:not([aria-current="true"]):hover {
+      background: var(--color-fill-soft);
+    }
+  }
+  .ed-changes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-left: var(--space-4);
+    list-style: disc;
+    overflow-wrap: anywhere;
+  }
+  .ed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .ed-history {
+    display: flex;
+    flex-direction: column;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .ed-history__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .ed-history__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ed-history__row .ed-actions {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .ed-history__row .admin-btn {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  /* ── Media picker ── */
+  .ed-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--page-pad);
+    background: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+  .ed-modal__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: var(--content-w);
+    max-height: 100%;
+    padding: var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper);
+  }
+  .ed-upload {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .ed-media {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--thumb-w), 1fr));
+    gap: var(--space-4);
+  }
+  .ed-media__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    text-align: left;
+    outline: var(--border-hairline) solid transparent;
+    outline-offset: var(--space-1);
+    transition: outline-color var(--duration-fast) var(--ease-hover);
+  }
+  .ed-media__item[aria-current="true"] {
+    outline: var(--ed-ring) solid var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ed-media__item:hover {
+      outline-color: var(--color-ink);
+    }
+  }
+  .ed-media__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── Toast ── */
+  .ed-toast {
+    position: fixed;
+    left: var(--page-pad);
+    bottom: var(--page-pad);
+    z-index: var(--z-game);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .ed-toast > span {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  }
+  .ed-toast__action {
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+
+  /* Without room beside the column the panel is a sheet along the bottom,
+     so what it changes stays in view above it. */
+  @media (max-width: 1100px) {
+    .ed-main {
+      padding-right: var(--page-pad);
+    }
+    .ed-panel {
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: auto;
+      max-height: 50dvh;
+      border-width: var(--border-hairline) 0 0;
+    }
+    .ed:has(.ed-panel:not([hidden])) .ed-main {
+      padding-bottom: 60dvh;
+    }
+    .ed:has(.ed-panel:not([hidden])) .ed-toast {
+      top: calc(var(--ed-bar-bottom, var(--header-h)) + var(--space-2));
+      bottom: auto;
+    }
+  }
+  /* On a narrow screen the bar is two lines: where things stand, then the
+     actions in a row that scrolls sideways. */
+  @media (max-width: 720px) {
+    .ed-bar {
+      gap: var(--space-2) var(--space-4);
+      padding-block: var(--space-2);
+    }
+    .ed-bar__title {
+      display: none;
+    }
+    .ed-bar__state {
+      margin-left: auto;
+    }
+    .ed-bar__actions {
+      flex: 0 0 calc(100% + var(--page-pad) * 2);
+      flex-wrap: nowrap;
+      margin: 0 calc(var(--page-pad) * -1);
+      padding: 0 var(--page-pad);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .ed-bar__actions > * {
+      flex: none;
+    }
+    /* Publish stays in reach while the rest of the row slides under it. */
+    .ed-bar__actions > [data-ed-publish] {
+      position: sticky;
+      right: 0;
+      margin-left: auto;
+      /* Flat paper on either side of it, so nothing shows past its edges. */
+      box-shadow:
+        var(--page-pad) 0 0 var(--color-paper),
+        calc(var(--space-2) * -1) 0 0 var(--color-paper);
+    }
+    .ed-bar__actions > [data-ed-publish]:disabled {
+      background: var(--color-paper);
+    }
+    .ed-bar__live:not([data-pending]) {
+      display: none;
+    }
+    .ed-main {
+      padding-top: var(--space-10);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ed-tools__btn:active,
+    .ed-format__btn:active {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import "../../../scripts/admin/case-editor";
+</script>

@@ -1,0 +1,215 @@
+---
+/*
+  Location — where Megan is. The site shows the city, the time there and
+  the weather there; saving a city and its time zone is all it needs.
+*/
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+export const prerender = false;
+---
+
+<AdminLayout title="Location — Admin" current="location">
+  <main class="loc">
+    <header class="loc__head">
+      <h1 class="t-title c-ink">Location</h1>
+      <p class="c-mute" role="status" data-loc-current>Loading the saved location…</p>
+    </header>
+
+    <form class="loc__form" data-loc-form novalidate>
+      <label class="admin-field">
+        <span class="c-mute">Where are you?</span>
+        <span class="admin-select">
+          <select class="admin-input" data-loc-preset></select>
+        </span>
+      </label>
+      <label class="admin-field">
+        <span class="c-mute">City, as the site shows it</span>
+        <input class="admin-input" type="text" maxlength="60" autocomplete="off" data-loc-city />
+      </label>
+      <label class="admin-field">
+        <span class="c-mute">Time zone</span>
+        <input
+          class="admin-input"
+          type="text"
+          list="loc-zones"
+          maxlength="64"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Asia/Kuala_Lumpur"
+          data-loc-zone
+        />
+        <datalist id="loc-zones" data-loc-zones></datalist>
+      </label>
+      <p class="c-mute">The clock and the weather icon on the site follow this city and time zone.</p>
+      <div class="loc__save">
+        <button class="button" type="submit" data-loc-save>Save</button>
+        <span role="status" data-loc-status></span>
+      </div>
+    </form>
+  </main>
+</AdminLayout>
+
+<style is:global>
+  .loc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: calc(var(--space-30) * 4 + var(--page-pad) * 2);
+    padding: var(--space-10) var(--page-pad) var(--space-30);
+  }
+  .loc__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .loc__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .loc__form .admin-select {
+    display: flex;
+  }
+  .loc__save {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--space-10);
+  }
+  .loc__save [data-error] {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+</style>
+
+<script>
+  import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
+
+  const PRESETS: [city: string, zone: string][] = [
+    ["Kuala Lumpur", "Asia/Kuala_Lumpur"],
+    ["Singapore", "Asia/Singapore"],
+    ["Bangkok", "Asia/Bangkok"],
+    ["Hong Kong", "Asia/Hong_Kong"],
+    ["Tokyo", "Asia/Tokyo"],
+    ["Seoul", "Asia/Seoul"],
+    ["Sydney", "Australia/Sydney"],
+    ["Prague", "Europe/Prague"],
+    ["Berlin", "Europe/Berlin"],
+    ["Paris", "Europe/Paris"],
+    ["London", "Europe/London"],
+    ["New York", "America/New_York"],
+    ["Ithaca, NY", "America/New_York"],
+    ["Toronto", "America/Toronto"],
+    ["San Francisco", "America/Los_Angeles"],
+    ["Seattle", "America/Los_Angeles"],
+  ];
+
+  const form = document.querySelector<HTMLFormElement>("[data-loc-form]")!;
+  const preset = document.querySelector<HTMLSelectElement>("[data-loc-preset]")!;
+  const city = document.querySelector<HTMLInputElement>("[data-loc-city]")!;
+  const zone = document.querySelector<HTMLInputElement>("[data-loc-zone]")!;
+  const current = document.querySelector<HTMLElement>("[data-loc-current]")!;
+  const status = document.querySelector<HTMLElement>("[data-loc-status]")!;
+  const save = document.querySelector<HTMLButtonElement>("[data-loc-save]")!;
+
+  const isZone = (name: string) => {
+    try {
+      new Intl.DateTimeFormat(undefined, { timeZone: name });
+      return name.length > 0;
+    } catch {
+      return false;
+    }
+  };
+
+  preset.append(
+    ...PRESETS.map(([name, tz], i) => new Option(`${name} (${tz})`, String(i))),
+    new Option("Somewhere else", "")
+  );
+  const zones = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
+  document.querySelector("[data-loc-zones]")!.append(...zones.map((tz) => new Option(tz, tz)));
+
+  /** Point the select at the preset the two fields spell out, if any. */
+  function matchPreset() {
+    const at = PRESETS.findIndex(([name, tz]) => name === city.value.trim() && tz === zone.value.trim());
+    preset.value = at < 0 ? "" : String(at);
+  }
+  preset.addEventListener("change", () => {
+    const pick = PRESETS[Number(preset.value)];
+    if (preset.value === "" || !pick) return city.focus();
+    [city.value, zone.value] = pick;
+    clearErrors();
+  });
+  city.addEventListener("input", () => (matchPreset(), clearErrors()));
+  zone.addEventListener("input", () => (matchPreset(), clearErrors()));
+
+  function clearErrors() {
+    city.removeAttribute("aria-invalid");
+    zone.removeAttribute("aria-invalid");
+    say("");
+  }
+  let fade = 0;
+  function say(text: string, error = false) {
+    window.clearTimeout(fade);
+    status.textContent = text;
+    status.toggleAttribute("data-error", error);
+  }
+
+  function showSaved(loc: { city: string; timeZone: string }) {
+    const time = isZone(loc.timeZone)
+      ? new Intl.DateTimeFormat(undefined, { timeZone: loc.timeZone, hour: "numeric", minute: "2-digit" }).format(
+          new Date()
+        )
+      : "";
+    current.textContent = `On the site now: ${loc.city} · ${loc.timeZone}${time ? ` · ${time} there` : ""}`;
+    city.value = loc.city;
+    zone.value = loc.timeZone;
+    matchPreset();
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearErrors();
+    const name = city.value.trim();
+    const tz = zone.value.trim();
+    if (!name) {
+      city.setAttribute("aria-invalid", "true");
+      city.focus();
+      return say("Enter a city.", true);
+    }
+    if (!isZone(tz)) {
+      zone.setAttribute("aria-invalid", "true");
+      zone.focus();
+      return say("That time zone isn’t known. Use a name like Europe/Prague.", true);
+    }
+    save.disabled = true;
+    say("Saving…");
+    try {
+      const res = await api("/api/admin/location", {
+        method: "POST",
+        body: JSON.stringify({ city: name, timeZone: tz }),
+      });
+      if (!res.ok) return say((await res.text().catch(() => "")) || "The location could not be saved.", true);
+      showSaved((await res.json()) as { city: string; timeZone: string });
+      say("Saved.");
+      fade = window.setTimeout(() => say(""), 2500);
+    } catch {
+      say("The location could not be saved. Check the connection and try again.", true);
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  whenSignedIn(async () => {
+    try {
+      const res = await api("/api/admin/location");
+      if (!res.ok) throw new Error();
+      showSaved((await res.json()) as { city: string; timeZone: string });
+    } catch (error) {
+      if (error instanceof Unauthorized) throw error;
+      current.textContent = "The saved location could not be loaded. Saving a new one still works.";
+      matchPreset();
+    }
+  });
+</script>

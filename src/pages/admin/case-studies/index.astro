@@ -1,0 +1,141 @@
+---
+/* Case studies — the list of case studies that can be edited. */
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+export const prerender = false;
+---
+
+<AdminLayout title="Case studies — Admin">
+  <main class="cases">
+    <h1 class="t-title c-ink">Case studies</h1>
+    <ul class="cases__list" data-cases></ul>
+    <p class="c-mute" data-cases-note></p>
+  </main>
+</AdminLayout>
+
+<style is:global>
+  .cases {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: calc(var(--case-w) + var(--page-pad) * 2);
+    padding: var(--space-10) var(--page-pad) var(--space-30);
+  }
+  .cases__list {
+    display: flex;
+    flex-direction: column;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .cases__row {
+    display: grid;
+    grid-template-columns: calc(var(--space-30) + var(--space-6)) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .cases__thumb {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    background: var(--color-fill-soft);
+  }
+  .cases__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .cases__actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+  @media (max-width: 560px) {
+    .cases__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cases__thumb {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { api, whenSignedIn } from "../../../scripts/admin/auth";
+
+  interface CaseSummary {
+    slug: string;
+    title: string;
+    image: string | null;
+    updatedAt: number | null;
+    publishedAt: number | null;
+    changed: boolean;
+  }
+
+  const date = (ms: number) =>
+    new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+  function standing(item: CaseSummary): string {
+    if (item.changed) {
+      const saved = item.updatedAt ? `Draft saved ${date(item.updatedAt)}. ` : "";
+      return `${saved}${item.publishedAt ? "Changes not published yet" : "Not published yet"}`;
+    }
+    if (item.publishedAt) return `Published ${date(item.publishedAt)}`;
+    return "No changes";
+  }
+
+  whenSignedIn(async () => {
+    const list = document.querySelector<HTMLElement>("[data-cases]");
+    const note = document.querySelector<HTMLElement>("[data-cases-note]");
+    if (!list || !note) return;
+    const res = await api("/api/admin/case-studies");
+    if (!res.ok) {
+      note.textContent = "The case studies could not be loaded.";
+      return;
+    }
+    const { cases } = (await res.json()) as { cases: CaseSummary[] };
+    list.replaceChildren(
+      ...cases.map((item) => {
+        const row = document.createElement("li");
+        row.className = "cases__row";
+
+        const thumb = document.createElement("img");
+        thumb.className = "cases__thumb";
+        thumb.alt = "";
+        thumb.loading = "lazy";
+        if (item.image) thumb.src = item.image;
+
+        const text = document.createElement("div");
+        text.className = "cases__text";
+        const title = document.createElement("a");
+        title.className = "link t-lead";
+        title.href = `/admin/case-studies/${item.slug}`;
+        title.textContent = item.title;
+        const state = document.createElement("span");
+        state.className = "c-mute";
+        state.textContent = standing(item);
+        text.append(title, state);
+
+        const actions = document.createElement("div");
+        actions.className = "cases__actions";
+        const edit = document.createElement("a");
+        edit.className = "admin-btn";
+        edit.href = `/admin/case-studies/${item.slug}`;
+        edit.textContent = "Edit";
+        const preview = document.createElement("a");
+        preview.className = "admin-btn";
+        preview.href = `/admin/case-studies/${item.slug}/preview`;
+        preview.target = "_blank";
+        preview.rel = "noopener";
+        preview.textContent = "Preview";
+        preview.setAttribute("aria-label", `Preview ${item.title} in a new tab`);
+        edit.setAttribute("aria-label", `Edit ${item.title}`);
+        actions.append(edit, preview);
+
+        row.append(thumb, text, actions);
+        return row;
+      })
+    );
+  });
+</script>

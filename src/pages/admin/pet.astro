@@ -1,0 +1,811 @@
+---
+/*
+  Pet — everything the little guy can say, grouped by when he says it. A
+  line is edited in place; lines are added, removed and put back to the
+  originals; nothing reaches the site until Save. The words as they ship are
+  in lib/pet-lines; only what is changed here is stored.
+*/
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Bubble from "../../components/ui/Bubble.astro";
+
+export const prerender = false;
+---
+
+<AdminLayout title="Pet — Admin" current="pet">
+  <main class="pl" data-pl>
+    <div class="pl-bar">
+      <label class="pl-bar__search">
+        <span class="admin-sr">Search his lines</span>
+        <input
+          class="admin-input"
+          type="text"
+          inputmode="search"
+          enterkeyhint="search"
+          placeholder="Search lines and moments"
+          autocomplete="off"
+          spellcheck="false"
+          data-pl-search
+        />
+      </label>
+      <button class="admin-btn" type="button" aria-pressed="false" data-pl-only>
+        Changed <span class="pl-bar__n" data-pl-only-n>0</span>
+      </button>
+      <p class="pl-bar__count c-mute" role="status" data-pl-count>Loading his lines…</p>
+    </div>
+
+    <p class="pl-note" data-pl-note hidden>
+      <span data-pl-note-text></span>
+      <button class="link-quiet" type="button" data-pl-note-act hidden></button>
+    </p>
+
+    <div class="pl-list" data-pl-list></div>
+
+    <div class="pl-tray" data-pl-tray hidden>
+      <div class="pl-tray__preview" aria-hidden="true">
+        <span class="c-mute pl-tray__hint" data-pl-hint>Select a line to see it in his bubble.</span>
+        <span class="pl-tray__bubble" data-pl-bubble hidden>
+          <Bubble tone="on-paper"><span data-pl-preview></span></Bubble>
+        </span>
+      </div>
+      <div class="pl-tray__save">
+        <span class="pl-tray__status" role="status" data-pl-status></span>
+        <button class="admin-btn" type="button" data-pl-discard disabled>Discard</button>
+        <button class="button" type="button" data-pl-save disabled>Save</button>
+      </div>
+    </div>
+  </main>
+</AdminLayout>
+
+<style is:global>
+  .pl {
+    --pl-hit: calc(var(--space-6) + var(--space-2));
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* ── The bar: search, and only what has been changed. Stays in view. ── */
+  .pl-bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--page-pad);
+    background: var(--color-paper);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .pl-bar__search {
+    flex: 1 1 calc(var(--space-30) * 2);
+    max-width: calc(var(--space-30) * 3);
+    min-width: 0;
+  }
+  .pl-bar__n {
+    font-family: var(--font-mono);
+    font-variation-settings: normal;
+  }
+  .pl-bar__count {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .pl-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-10) var(--page-pad);
+    color: var(--color-ink);
+  }
+  .pl-note[hidden] {
+    display: none;
+  }
+
+  /* ── Sections and groups ─────────────────────────────────────────── */
+  .pl-list {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--space-30);
+  }
+  .pl-sec[hidden],
+  .pl-group[hidden] {
+    display: none;
+  }
+  .pl-sec__title {
+    padding: var(--space-6) var(--page-pad) var(--space-2);
+    color: var(--color-mute);
+  }
+  .pl-group {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-2) var(--space-10);
+    padding: var(--space-4) var(--page-pad);
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .pl-group__about {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .pl-group__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
+  .pl-group__title {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .pl-tag {
+    padding: 0 var(--space-1);
+    border: var(--border-hairline) solid var(--color-fill);
+    color: var(--color-ink-soft);
+    font-family: var(--font-mono);
+    font-variation-settings: normal;
+    white-space: nowrap;
+  }
+  .pl-tag[data-strong] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .pl-tag[hidden] {
+    display: none;
+  }
+  .pl-group__values {
+    font-family: var(--font-mono);
+    font-variation-settings: normal;
+    color: var(--color-ink-soft);
+  }
+  .pl-group__reset[hidden] {
+    display: none;
+  }
+
+  .pl-group__lines {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+    max-width: calc(var(--space-30) * 5);
+  }
+  .pl-lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pl-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 var(--space-3);
+  }
+  .pl-line .admin-input {
+    min-height: var(--pl-hit);
+    padding-block: var(--space-1);
+  }
+  /* Nothing to remove beside it: the line takes the whole row. */
+  .pl-line[data-solo] .admin-input {
+    grid-column: 1 / -1;
+  }
+  .pl-line__remove,
+  .pl-group__add,
+  .pl-group__reset {
+    min-height: var(--pl-hit);
+  }
+  .pl-line__remove[hidden] {
+    display: none;
+  }
+  .pl-line__meta {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .pl-line__meta:empty,
+  .pl-line__meta[hidden] {
+    display: none;
+  }
+  .pl-line__error {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .pl-line__count {
+    margin-left: auto;
+    color: var(--color-mute);
+    font-family: var(--font-mono);
+    font-variation-settings: normal;
+    white-space: nowrap;
+  }
+  .pl-line__count[data-over] {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .pl-group__error {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .pl-group__error:empty {
+    display: none;
+  }
+
+  /* ── The tray: the selected line in his bubble, and Save ─────────── */
+  .pl-tray {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-top: auto;
+    padding: var(--space-3) var(--page-pad);
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    background: var(--color-paper);
+    border-top: var(--border-hairline) solid var(--color-ink);
+  }
+  .pl-tray[hidden] {
+    display: none;
+  }
+  .pl-tray__preview {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    min-height: var(--space-10);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pl-tray__bubble[hidden] {
+    display: none;
+  }
+  .pl-tray__save {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .pl-tray__status[data-error] {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-bold);
+  }
+  .pl-tray .admin-btn,
+  .pl-tray .button {
+    min-height: var(--space-10);
+  }
+
+  @media (pointer: coarse) {
+    .pl {
+      --pl-hit: calc(var(--space-10) + var(--space-1));
+    }
+    .pl-bar .admin-btn,
+    .pl-bar .admin-input {
+      min-height: var(--space-10);
+    }
+  }
+  @media (max-width: 860px) {
+    .pl-group {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+  }
+  @media (max-width: 560px) {
+    .pl-bar {
+      position: static;
+    }
+    .pl-bar__search {
+      flex-basis: 100%;
+      max-width: none;
+    }
+    .pl-tray {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .pl-tray__preview {
+      flex: none;
+      min-height: 0;
+    }
+    .pl-tray__hint {
+      display: none;
+    }
+    .pl-tray__save {
+      justify-content: flex-end;
+    }
+    .pl-tray__status {
+      margin-right: auto;
+    }
+  }
+</style>
+
+<script>
+  import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
+  import {
+    PET_GROUP_MAX,
+    PET_LINE_MAX,
+    checkPetGroup,
+    checkPetLine,
+    cleanPetLine,
+    fill,
+    samePetLines,
+    type PetGroupId,
+    type PetGroupInfo,
+  } from "../../lib/pet-lines";
+
+  interface Group extends PetGroupInfo {
+    id: PetGroupId;
+    /** The lines as they ship. */
+    defaults: string[];
+    /** The lines on the site now. */
+    saved: string[];
+    /** The lines as edited here. */
+    draft: string[];
+    el: HTMLElement;
+    /** What the last save said about the group as a whole. */
+    error: string;
+  }
+
+  /* Numbers for the preview, so a line with {n} in it reads as it will. */
+  const SAMPLE: Record<string, string | number> = { n: 3, nth: "1,234th", left: 2, found: 2, have: 2 };
+
+  const list = document.querySelector<HTMLElement>("[data-pl-list]")!;
+  const search = document.querySelector<HTMLInputElement>("[data-pl-search]")!;
+  const only = document.querySelector<HTMLButtonElement>("[data-pl-only]")!;
+  const onlyN = document.querySelector<HTMLElement>("[data-pl-only-n]")!;
+  const count = document.querySelector<HTMLElement>("[data-pl-count]")!;
+  const note = document.querySelector<HTMLElement>("[data-pl-note]")!;
+  const noteText = document.querySelector<HTMLElement>("[data-pl-note-text]")!;
+  const noteAct = document.querySelector<HTMLButtonElement>("[data-pl-note-act]")!;
+  const tray = document.querySelector<HTMLElement>("[data-pl-tray]")!;
+  const hint = document.querySelector<HTMLElement>("[data-pl-hint]")!;
+  const bubble = document.querySelector<HTMLElement>("[data-pl-bubble]")!;
+  const preview = document.querySelector<HTMLElement>("[data-pl-preview]")!;
+  const status = document.querySelector<HTMLElement>("[data-pl-status]")!;
+  const discard = document.querySelector<HTMLButtonElement>("[data-pl-discard]")!;
+  const save = document.querySelector<HTMLButtonElement>("[data-pl-save]")!;
+
+  const groups = new Map<PetGroupId, Group>();
+  let sections: { id: string; title: string }[] = [];
+  let saving = false;
+  let noteDo: (() => void) | null = null;
+
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const tidy = (lines: string[]) => lines.map(cleanPetLine);
+  const isDirty = (g: Group) => !samePetLines(tidy(g.draft), g.saved);
+  const isChanged = (g: Group) => !samePetLines(g.saved, g.defaults);
+  const dirtyGroups = () => [...groups.values()].filter(isDirty);
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+  /* ── Drawing a group ─────────────────────────────────────────────── */
+  function drawGroup(g: Group): HTMLElement {
+    const root = el("article", "pl-group");
+    root.dataset.group = g.id;
+
+    const about = el("div", "pl-group__about");
+    const head = el("div", "pl-group__head");
+    head.append(el("h3", "pl-group__title", g.title));
+    const changed = el("span", "pl-tag", "Changed");
+    changed.dataset.tag = "changed";
+    changed.setAttribute("data-strong", "");
+    const unsaved = el("span", "pl-tag", "Not saved");
+    unsaved.dataset.tag = "unsaved";
+    head.append(changed, unsaved);
+    about.append(head);
+    const how = g.how === "order" ? " Said in this order." : g.how === "single" ? "" : " One at random.";
+    about.append(el("p", "c-mute", g.when + how));
+    for (const [name, what] of Object.entries(g.values ?? {})) {
+      const needed = g.needs?.includes(name) ? " (must stay in the line)" : "";
+      about.append(el("p", "pl-group__values", `{${name}} = ${what}${needed}`));
+    }
+    const reset = el("button", "link-quiet pl-group__reset", "Reset to original");
+    reset.type = "button";
+    reset.dataset.act = "reset";
+    about.append(reset);
+
+    const side = el("div", "pl-group__lines");
+    const lines = el("ol", "pl-lines");
+    lines.setAttribute("aria-label", `${g.title}: lines`);
+    side.append(lines);
+    if (g.how !== "single") {
+      const add = el("button", "link-quiet pl-group__add", "Add a line");
+      add.type = "button";
+      add.dataset.act = "add";
+      side.append(add);
+    }
+    const error = el("p", "pl-group__error");
+    error.setAttribute("role", "alert");
+    side.append(error);
+
+    root.append(about, side);
+    g.el = root;
+    drawLines(g);
+    return root;
+  }
+
+  function drawLines(g: Group) {
+    const lines = g.el.querySelector<HTMLElement>(".pl-lines")!;
+    lines.replaceChildren(
+      ...g.draft.map((text, i) => {
+        const row = el("li", "pl-line");
+        const input = el("input", "admin-input");
+        input.type = "text";
+        input.value = text;
+        input.autocomplete = "off";
+        input.spellcheck = true;
+        input.setAttribute("aria-label", g.draft.length > 1 ? `${g.title}, line ${i + 1}` : g.title);
+        input.dataset.line = String(i);
+        const remove = el("button", "link-quiet pl-line__remove", "Remove");
+        remove.type = "button";
+        remove.dataset.act = "remove";
+        remove.dataset.line = String(i);
+        remove.setAttribute("aria-label", `Remove line ${i + 1} of ${g.title}`);
+        remove.hidden = g.how === "single" || g.draft.length < 2;
+        row.toggleAttribute("data-solo", remove.hidden);
+        const meta = el("p", "pl-line__meta");
+        meta.id = `pl-${g.id}-${i}`;
+        row.append(input, remove, meta);
+        return row;
+      }),
+    );
+    g.draft.forEach((_, i) => checkLine(g, i));
+    markGroup(g);
+  }
+
+  /** Show what is wrong with a line beside it, and how long it is once it is nearly full. */
+  function checkLine(g: Group, i: number, said?: string): boolean {
+    const row = g.el.querySelectorAll<HTMLElement>(".pl-line")[i];
+    if (!row) return true;
+    const input = row.querySelector<HTMLInputElement>("input")!;
+    const meta = row.querySelector<HTMLElement>(".pl-line__meta")!;
+    const text = g.draft[i] ?? "";
+    // A line nobody has touched and that is still what the site holds is not nagged about.
+    const error = said ?? (isDirty(g) || text !== g.saved[i] ? checkPetLine(g.id, text) : null);
+    const length = [...cleanPetLine(text)].length;
+    meta.replaceChildren();
+    if (error) meta.append(el("span", "pl-line__error", error));
+    if (length > PET_LINE_MAX - 12) {
+      const n = el("span", "pl-line__count", `${length}/${PET_LINE_MAX}`);
+      n.toggleAttribute("data-over", length > PET_LINE_MAX);
+      meta.append(n);
+    }
+    if (error) {
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", meta.id);
+    } else {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+    return !error;
+  }
+
+  function markGroup(g: Group) {
+    const dirty = isDirty(g);
+    g.el.toggleAttribute("data-dirty", dirty);
+    g.el.querySelector<HTMLElement>('[data-tag="changed"]')!.hidden = !isChanged(g);
+    g.el.querySelector<HTMLElement>('[data-tag="unsaved"]')!.hidden = !dirty;
+    g.el.querySelector<HTMLElement>('[data-act="reset"]')!.hidden = samePetLines(tidy(g.draft), g.defaults);
+    const add = g.el.querySelector<HTMLButtonElement>('[data-act="add"]');
+    if (add) add.hidden = g.draft.length >= PET_GROUP_MAX;
+    g.el.querySelector<HTMLElement>(".pl-group__error")!.textContent = g.error;
+  }
+
+  /* ── The tray ────────────────────────────────────────────────────── */
+  let fade = 0;
+  function say(text: string, error = false) {
+    window.clearTimeout(fade);
+    status.textContent = text;
+    status.toggleAttribute("data-error", error);
+  }
+  function markTray() {
+    const dirty = dirtyGroups().length;
+    discard.disabled = saving || !dirty;
+    save.disabled = saving || !dirty;
+    onlyN.textContent = String([...groups.values()].filter((g) => isChanged(g) || isDirty(g)).length);
+    if (saving) return;
+    if (dirty) say(`${plural(dirty, "group", "groups")} not saved`);
+    else if (!status.hasAttribute("data-kept")) say("");
+  }
+  function show(g: Group | null, text = "") {
+    const line = g ? cleanPetLine(text) : "";
+    hint.hidden = Boolean(line);
+    bubble.hidden = !line;
+    if (g && line) preview.textContent = fill(line, g.id === "hats-left-one" ? { ...SAMPLE, n: 1 } : SAMPLE);
+  }
+
+  /* ── What is shown ───────────────────────────────────────────────── */
+  function filter() {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const changedOnly = only.getAttribute("aria-pressed") === "true";
+    let shown = 0;
+    let lines = 0;
+    for (const section of sections) {
+      const box = list.querySelector<HTMLElement>(`[data-sec="${section.id}"]`);
+      if (!box) continue;
+      let any = false;
+      for (const g of groups.values()) {
+        if (g.section !== section.id) continue;
+        const hay = `${g.title} ${g.when} ${section.title} ${g.draft.join(" ")} ${g.saved.join(" ")}`.toLowerCase();
+        const ok = words.every((w) => hay.includes(w)) && (!changedOnly || isChanged(g) || isDirty(g));
+        g.el.hidden = !ok;
+        if (ok) {
+          any = true;
+          shown++;
+          lines += g.draft.length;
+        }
+      }
+      box.hidden = !any;
+    }
+    const all = groups.size;
+    count.textContent =
+      shown === all
+        ? `${plural(lines, "line", "lines")} in ${plural(all, "moment", "moments")}`
+        : `${plural(shown, "moment", "moments")} of ${all}`;
+    if (shown) return tell("");
+    if (words.length) tell(`Nothing matches “${search.value.trim()}”.`, "Clear the search", clearSearch);
+    else tell("Nothing is changed. He says every line as it was written.", "Show every line", () => setOnly(false));
+  }
+  function tell(text: string, act = "", run: (() => void) | null = null) {
+    note.hidden = !text;
+    noteText.textContent = text;
+    noteAct.hidden = !act;
+    noteAct.textContent = act;
+    noteDo = run;
+  }
+  function clearSearch() {
+    search.value = "";
+    filter();
+    search.focus();
+  }
+  function setOnly(on: boolean) {
+    only.setAttribute("aria-pressed", String(on));
+    filter();
+  }
+  noteAct.addEventListener("click", () => noteDo?.());
+  search.addEventListener("input", filter);
+  search.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && search.value) clearSearch();
+  });
+  only.addEventListener("click", () => setOnly(only.getAttribute("aria-pressed") !== "true"));
+
+  /* ── Editing ─────────────────────────────────────────────────────── */
+  const groupOf = (node: Element | null) => {
+    const id = node?.closest<HTMLElement>("[data-group]")?.dataset.group as PetGroupId | undefined;
+    return id ? (groups.get(id) ?? null) : null;
+  };
+  const focusLine = (g: Group, i: number) => {
+    const input = g.el.querySelectorAll<HTMLInputElement>(".pl-line input")[Math.max(0, Math.min(i, g.draft.length - 1))];
+    input?.focus({ preventScroll: false });
+    return input;
+  };
+  function touched(g: Group) {
+    g.error = "";
+    status.removeAttribute("data-kept");
+    markGroup(g);
+    markTray();
+  }
+  function addLine(g: Group, after: number) {
+    if (g.how === "single" || g.draft.length >= PET_GROUP_MAX) return;
+    g.draft.splice(after + 1, 0, "");
+    drawLines(g);
+    touched(g);
+    focusLine(g, after + 1);
+  }
+  function removeLine(g: Group, i: number) {
+    if (g.how === "single" || g.draft.length < 2) return;
+    g.draft.splice(i, 1);
+    drawLines(g);
+    touched(g);
+    focusLine(g, Math.max(0, i - 1));
+  }
+
+  list.addEventListener("input", (e) => {
+    const input = e.target instanceof HTMLInputElement ? e.target : null;
+    const g = groupOf(input);
+    if (!input || !g) return;
+    const i = Number(input.dataset.line);
+    g.draft[i] = input.value;
+    checkLine(g, i);
+    touched(g);
+    show(g, input.value);
+  });
+  list.addEventListener("focusin", (e) => {
+    const input = e.target instanceof HTMLInputElement ? e.target : null;
+    const g = groupOf(input);
+    if (input && g) show(g, input.value);
+  });
+  list.addEventListener("keydown", (e) => {
+    const input = e.target instanceof HTMLInputElement ? e.target : null;
+    const g = groupOf(input);
+    if (!input || !g || e.isComposing) return;
+    const i = Number(input.dataset.line);
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addLine(g, i);
+    } else if (e.key === "Backspace" && !input.value && g.draft.length > 1) {
+      e.preventDefault();
+      removeLine(g, i);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const to = i + (e.key === "ArrowDown" ? 1 : -1);
+      if (to >= 0 && to < g.draft.length) {
+        e.preventDefault();
+        focusLine(g, to);
+      }
+    }
+  });
+  list.addEventListener("click", (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("[data-act]") : null;
+    const g = groupOf(button);
+    if (!button || !g) return;
+    if (button.dataset.act === "add") addLine(g, g.draft.length - 1);
+    else if (button.dataset.act === "remove") removeLine(g, Number(button.dataset.line));
+    else if (button.dataset.act === "reset") {
+      g.draft = [...g.defaults];
+      drawLines(g);
+      touched(g);
+    }
+  });
+
+  discard.addEventListener("click", () => {
+    for (const g of dirtyGroups()) {
+      g.draft = [...g.saved];
+      g.error = "";
+      drawLines(g);
+    }
+    show(null);
+    status.removeAttribute("data-kept");
+    markTray();
+    filter();
+  });
+
+  /* ── Saving ──────────────────────────────────────────────────────── */
+  async function saveAll() {
+    const dirty = dirtyGroups();
+    if (saving || !dirty.length) return;
+    // Everything is checked before anything is sent.
+    let wrong = 0;
+    let first: { g: Group; i: number } | null = null;
+    for (const g of dirty) {
+      const checked = checkPetGroup(g.id, g.draft);
+      if (checked.ok) continue;
+      g.error = checked.lines.length ? "" : checked.error;
+      for (const bad of checked.lines) {
+        wrong++;
+        checkLine(g, bad.index, bad.error);
+        first ??= { g, i: bad.index };
+      }
+      if (!checked.lines.length) wrong++;
+      first ??= { g, i: 0 };
+      markGroup(g);
+    }
+    if (wrong && first) {
+      // A line that is hidden by the search still has to be seen to be fixed.
+      if (first.g.el.hidden) {
+        search.value = "";
+        only.setAttribute("aria-pressed", "false");
+        filter();
+      }
+      focusLine(first.g, first.i);
+      say(`Fix ${plural(wrong, "line", "lines")} first.`, true);
+      return;
+    }
+
+    saving = true;
+    markTray();
+    say("Saving…");
+    let done = 0;
+    let failed = 0;
+    try {
+      for (const g of dirty) {
+        const lines = tidy(g.draft);
+        const res = samePetLines(lines, g.defaults)
+          ? await api(`/api/admin/pet-lines?id=${encodeURIComponent(g.id)}`, { method: "DELETE" })
+          : await api("/api/admin/pet-lines", { method: "PUT", body: JSON.stringify({ id: g.id, lines }) });
+        const data = (await res.json().catch(() => null)) as {
+          lines?: string[] | { index: number; error: string }[];
+          error?: string;
+        } | null;
+        if (res.ok && data && Array.isArray(data.lines)) {
+          g.saved = data.lines as string[];
+          g.draft = [...g.saved];
+          g.error = "";
+          drawLines(g);
+          done++;
+        } else {
+          failed++;
+          g.error = data?.error ?? "This group could not be saved.";
+          if (res.status === 400 && Array.isArray(data?.lines)) {
+            for (const bad of data.lines as { index: number; error: string }[]) checkLine(g, bad.index, bad.error);
+          }
+          markGroup(g);
+        }
+      }
+    } catch (error) {
+      if (error instanceof Unauthorized) {
+        saving = false;
+        markTray();
+        return;
+      }
+      failed += dirty.length - done - failed;
+    }
+    saving = false;
+    status.setAttribute("data-kept", "");
+    markTray();
+    if (failed) {
+      say(
+        done
+          ? `Saved ${plural(done, "group", "groups")}. ${plural(failed, "group", "groups")} could not be saved.`
+          : "Nothing was saved. Check the connection and try again.",
+        true,
+      );
+    } else {
+      say(`Saved ${plural(done, "group", "groups")}. On the site within a minute.`);
+      fade = window.setTimeout(() => {
+        status.removeAttribute("data-kept");
+        markTray();
+      }, 4000);
+    }
+    filter();
+  }
+  save.addEventListener("click", () => void saveAll());
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      void saveAll();
+    }
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (dirtyGroups().length) e.preventDefault();
+  });
+
+  /* ── Loading ─────────────────────────────────────────────────────── */
+  async function load() {
+    tell("");
+    count.textContent = "Loading his lines…";
+    try {
+      const res = await api("/api/admin/pet-lines");
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as {
+        sections: { id: string; title: string }[];
+        groups: (PetGroupInfo & { id: PetGroupId; defaults: string[]; lines: string[] })[];
+      };
+      sections = data.sections;
+      groups.clear();
+      list.replaceChildren(
+        ...sections.map((section) => {
+          const box = el("section", "pl-sec");
+          box.dataset.sec = section.id;
+          box.append(el("h2", "pl-sec__title t-label", section.title));
+          for (const row of data.groups) {
+            if (row.section !== section.id) continue;
+            const g: Group = { ...row, saved: [...row.lines], draft: [...row.lines], el: box, error: "" };
+            groups.set(g.id, g);
+            box.append(drawGroup(g));
+          }
+          return box;
+        }),
+      );
+      tray.hidden = false;
+      markTray();
+      filter();
+    } catch (error) {
+      if (error instanceof Unauthorized) throw error;
+      count.textContent = "";
+      tell("His lines could not be loaded.", "Try again", () => void load());
+    }
+  }
+
+  whenSignedIn(load);
+</script>

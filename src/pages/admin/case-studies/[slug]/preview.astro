@@ -1,0 +1,33 @@
+---
+/*
+  Preview — a case study exactly as its page would show it, from the draft
+  (default), the published version (?source=published), the version in git
+  (?source=seed) or a kept version (?revision=ID). Admin only.
+*/
+import CasePage from "../../../../components/casestudy-v2/CasePage.astro";
+import { adminShellResponse } from "../../../../lib/admin-shell";
+import { isCaseSlug } from "../../../../lib/case-blocks";
+import { getCaseState, getPublishedCase, getRevision, isAdminRequest, seedCase } from "../../../../lib/case-server";
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+if (!isCaseSlug(slug)) return new Response("Not found", { status: 404 });
+if (!isAdminRequest(Astro.request)) return adminShellResponse();
+
+const source = Astro.url.searchParams.get("source");
+const revision = Number(Astro.url.searchParams.get("revision"));
+const doc =
+  Number.isInteger(revision) && revision > 0
+    ? await getRevision(slug, revision)
+    : source === "seed"
+      ? seedCase(slug)
+      : source === "published"
+        ? await getPublishedCase(slug)
+        : (await getCaseState(slug)).draft;
+if (!doc) return new Response("That version is gone", { status: 404 });
+
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<CasePage doc={doc} noindex />

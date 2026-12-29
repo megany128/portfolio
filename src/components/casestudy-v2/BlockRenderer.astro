@@ -1,0 +1,210 @@
+---
+/*
+  BlockRenderer — a list of case-study blocks drawn with the casestudy-v2
+  components. `nested` is set inside a section, where a section becomes a
+  sub-section. `marks` is for the editor: it puts a comment before each block
+  naming it, which the editor uses to find the block's element without
+  changing the markup, and it keeps a place for text that is still empty (a
+  new paragraph, a new section's heading). Without `marks`, as on the page
+  itself, a block with nothing in it is left out.
+*/
+import {
+  renderRich,
+  richToText,
+  type Block,
+  type CustomPart,
+  type VisualName,
+} from "../../lib/case-blocks";
+import CaseHeader from "./CaseHeader.astro";
+import CaseSection from "./CaseSection.astro";
+import Columns from "./Columns.astro";
+import Figure from "./Figure.astro";
+import MediaTabs from "./MediaTabs.astro";
+import Metrics from "./Metrics.astro";
+import NextCase from "./NextCase.astro";
+import ProsCons from "./ProsCons.astro";
+import Statement from "./Statement.astro";
+import CalendarSpread from "./visuals/CalendarSpread.astro";
+import ContentGap from "./visuals/ContentGap.astro";
+import IdeaOverlap from "./visuals/IdeaOverlap.astro";
+import LongLatencyTable from "./visuals/LongLatencyTable.astro";
+import SchemaDrift from "./visuals/SchemaDrift.astro";
+import SentimentMismatch from "./visuals/SentimentMismatch.astro";
+import TestProgress from "./visuals/TestProgress.astro";
+import GcalPare from "./custom/GcalPare.astro";
+
+interface Props {
+  blocks: Block[];
+  nested?: boolean;
+  marks?: boolean;
+}
+const { blocks, nested = false, marks = false } = Astro.props;
+
+const VISUAL: Record<VisualName, typeof CalendarSpread> = {
+  CalendarSpread,
+  ContentGap,
+  IdeaOverlap,
+  LongLatencyTable,
+  SchemaDrift,
+  SentimentMismatch,
+  TestProgress,
+};
+const CUSTOM: Record<CustomPart, typeof GcalPare> = {
+  "gcal-pare": GcalPare,
+};
+
+/** Nothing a reader would see: left out of the page, kept in the editor. */
+function isBlank(block: Block): boolean {
+  if (block.type === "text" || block.type === "statement") return !richToText(block.html).trim();
+  if (block.type === "list") return block.items.every((item) => !richToText(item).trim());
+  if (block.type === "prosCons") return block.pros.length + block.cons.length === 0;
+  if (block.type === "section") return !block.label && !block.heading && block.children.every(isBlank);
+  if (block.type === "columns" || block.type === "group") return block.children.every(isBlank);
+  return false;
+}
+const shown = marks ? blocks : blocks.filter((block) => !isBlank(block));
+
+/* In the editor a section with no label and no heading still gets both
+   places, each holding a zero-width space, so there is somewhere to type. */
+const HOLD = "\u200b";
+---
+
+{
+  shown.map((block) => {
+    const untitled = marks && block.type === "section" && !block.label && !block.heading;
+    const Visual = block.type === "visual" ? VISUAL[block.name] : null;
+    const Custom = block.type === "custom" ? CUSTOM[block.name] : null;
+    return (
+      <>
+        {marks && <Fragment set:html={`<!--block:${block.id}:${block.type}-->`} />}
+
+        {block.type === "header" && (
+          <CaseHeader title={block.title} tags={block.tags} hero={block.hero} link={block.link} facts={block.facts}>
+            <Fragment set:html={renderRich(block.intro)} />
+          </CaseHeader>
+        )}
+
+        {block.type === "section" && (
+          <CaseSection
+            id={block.anchor}
+            label={untitled ? HOLD : block.label}
+            heading={untitled ? HOLD : block.heading}
+            sub={nested}
+          >
+            <Astro.self blocks={block.children} nested marks={marks} />
+          </CaseSection>
+        )}
+
+        {block.type === "text" && (block.style ?? "body") === "body" && <p set:html={renderRich(block.html)} />}
+        {block.type === "text" && block.style === "heading" && block.level === 3 && (
+          <h3 class="c-ink" set:html={renderRich(block.html)} />
+        )}
+        {block.type === "text" && block.style === "heading" && block.level !== 3 && (
+          <h4 class="c-ink" set:html={renderRich(block.html)} />
+        )}
+        {block.type === "text" && block.style === "label" && <p class="t-label" set:html={renderRich(block.html)} />}
+        {block.type === "text" && block.style === "label-ink" && (
+          <p class="t-label c-ink" set:html={renderRich(block.html)} />
+        )}
+        {block.type === "text" && block.style === "aside" && <p class="t-aside" set:html={renderRich(block.html)} />}
+
+        {block.type === "list" && block.ordered && (
+          <ol class="list">
+            {block.items.map((item) => <li set:html={renderRich(item)} />)}
+          </ol>
+        )}
+        {block.type === "list" && !block.ordered && (
+          <ul class="list">
+            {block.items.map((item) => <li set:html={renderRich(item)} />)}
+          </ul>
+        )}
+
+        {block.type === "figure" && block.note && (
+          <Figure
+            src={block.src}
+            alt={block.alt}
+            caption={block.caption}
+            smallSrc={block.smallSrc}
+            poster={block.poster}
+            size={block.size}
+            ratio={block.ratio}
+            fit={block.fit}
+            span={block.wide ? 2 : undefined}
+            panel={block.panel ?? (block.onWhite ? true : undefined)}
+            tone={block.tone}
+            width={block.width}
+            height={block.height}
+          >
+            <span>{block.note}</span>
+          </Figure>
+        )}
+        {block.type === "figure" && !block.note && (
+          <Figure
+            src={block.src}
+            alt={block.alt}
+            caption={block.caption}
+            smallSrc={block.smallSrc}
+            poster={block.poster}
+            size={block.size}
+            ratio={block.ratio}
+            fit={block.fit}
+            span={block.wide ? 2 : undefined}
+            panel={block.panel ?? (block.onWhite ? true : undefined)}
+            tone={block.tone}
+            width={block.width}
+            height={block.height}
+          />
+        )}
+
+        {block.type === "columns" && (
+          <Columns cols={block.cols}>
+            <Astro.self blocks={block.children} nested={nested} marks={marks} />
+          </Columns>
+        )}
+
+        {block.type === "group" && (
+          <div class="cell" data-gap={block.gap}>
+            <Astro.self blocks={block.children} nested={nested} marks={marks} />
+          </div>
+        )}
+
+        {block.type === "mediaTabs" && (
+          <MediaTabs items={block.items} name={block.name} layout={block.layout} size={block.size} />
+        )}
+
+        {block.type === "statement" && (
+          <Statement label={block.label} accent={block.accent} quote={block.quote}>
+            <Fragment set:html={renderRich(block.html)} />
+          </Statement>
+        )}
+
+        {block.type === "prosCons" && <ProsCons pros={block.pros} cons={block.cons} />}
+
+        {block.type === "metrics" && <Metrics metrics={block.metrics} label={block.label} />}
+
+        {Visual && <Visual />}
+
+        {block.type === "link" && (
+          <p>
+            <a class="link" href={block.href} target="_blank" rel="noopener noreferrer">
+              {block.label} <span aria-hidden="true">→</span>
+            </a>
+          </p>
+        )}
+
+        {block.type === "nextCase" && (
+          <NextCase title={block.title} href={block.href} blurb={block.blurb} image={block.image} />
+        )}
+
+        {Custom && <Custom />}
+      </>
+    );
+  })
+}
+
+<style>
+  /* Stacked media in one cell of Columns sits on the grid's row gap. */
+  .cell[data-gap="wide"] {
+    gap: var(--grid-gap-y);
+  }
+</style>

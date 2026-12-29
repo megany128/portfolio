@@ -1,0 +1,38 @@
+---
+/*
+  Fragment — the blocks of a case study as HTML, with a marker before each
+  block, for the editor to put on its canvas. POST a case study to see it
+  drawn; GET draws the saved draft. Admin only.
+*/
+import BlockRenderer from "../../../../components/casestudy-v2/BlockRenderer.astro";
+import { isCaseSlug, validateCaseDoc, type CaseDoc } from "../../../../lib/case-blocks";
+import { CASE_JSON_MAX, getCaseState, isAdminRequest } from "../../../../lib/case-server";
+
+export const prerender = false;
+export const partial = true;
+
+const { slug } = Astro.params;
+if (!isCaseSlug(slug)) return new Response("Not found", { status: 404 });
+if (!isAdminRequest(Astro.request)) return new Response("Unauthorized", { status: 401 });
+
+let doc: CaseDoc;
+if (Astro.request.method === "POST") {
+  const text = await Astro.request.text();
+  if (text.length > CASE_JSON_MAX) return new Response("Too large", { status: 413 });
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+  const result = validateCaseDoc(payload, slug);
+  if (!result.ok) return new Response(result.error, { status: 400 });
+  doc = result.doc;
+} else {
+  doc = (await getCaseState(slug)).draft;
+}
+
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<BlockRenderer blocks={doc.blocks} marks />

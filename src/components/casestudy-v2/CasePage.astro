@@ -1,0 +1,22 @@
+---
+/*
+  CasePage — a whole case-study page from its blocks: the site shell, the
+  contents list in the rail, and the column of blocks.
+*/
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import CaseStudy from "./CaseStudy.astro";
+import BlockRenderer from "./BlockRenderer.astro";
+import { tocOf, type CaseDoc } from "../../lib/case-blocks";
+
+interface Props {
+  doc: CaseDoc;
+  noindex?: boolean;
+}
+const { doc, noindex = false } = Astro.props;
+---
+
+<SiteLayout title={doc.title} description={doc.description} active="work" toc={tocOf(doc)} noindex={noindex}>
+  <CaseStudy>
+    <BlockRenderer blocks={doc.blocks} />
+  </CaseStudy>
+</SiteLayout>

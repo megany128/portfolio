@@ -6,7 +6,7 @@
  */
 
 import type { APIContext } from "astro";
-import { DEFAULT_LOCATION } from "./site";
+import { DEFAULT_LOCATION, type WeatherKind } from "./site";
 import { db } from "./visitor-server";
 
 /* ------------------------------------------------------------------ */
@@ -70,6 +70,156 @@ export async function getLocation(
   } catch {
     return { ...DEFAULT_LOCATION };
   }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Weather                                                           */
+/* ------------------------------------------------------------------ */
+
+/** One reading, kept in `settings` under the key `weather`. */
+type WeatherRow = {
+  city: string;
+  tz: string;
+  lat: number;
+  lon: number;
+  code: number;
+  day: boolean;
+  /** When it was read, Unix epoch milliseconds. */
+  at: number;
+};
+
+/** A reading is shown as it is for this long, then refreshed behind the page. */
+const WEATHER_FRESH_MS = 30 * 60_000;
+/** Past this it says nothing about the sky any more, and is not shown. */
+const WEATHER_STALE_MS = 3 * 60 * 60_000;
+/** One isolate asks the weather service at most this often, whatever happens. */
+const WEATHER_RETRY_MS = 5 * 60_000;
+const WEATHER_TIMEOUT_MS = 4000;
+
+let weatherMemo: { row: WeatherRow | null; read: number } | null = null;
+let weatherAsked = 0;
+
+/** WMO weather code to one of the seven icons. */
+function weatherKind(code: number, day: boolean): WeatherKind {
+  if (code >= 95) return "storm";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 51) return "rain";
+  if (code === 45 || code === 48) return "fog";
+  if (code >= 2) return "cloud";
+  return day ? "sun" : "moon";
+}
+
+function isWeatherRow(v: unknown): v is WeatherRow {
+  if (!v || typeof v !== "object") return false;
+  const r = v as Record<string, unknown>;
+  return (
+    typeof r.city === "string" &&
+    typeof r.tz === "string" &&
+    [r.lat, r.lon, r.code, r.at].every((n) => typeof n === "number" && Number.isFinite(n)) &&
+    typeof r.day === "boolean"
+  );
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`weather: ${res.status}`);
+  return res.json();
+}
+
+/** Where a city is. The time zone picks between places that share a name. */
+async function locate(location: SiteLocation): Promise<{ lat: number; lon: number } | null> {
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name", location.city);
+  url.searchParams.set("count", "10");
+  url.searchParams.set("format", "json");
+  const data = (await fetchJson(url.href)) as {
+    results?: { latitude?: unknown; longitude?: unknown; timezone?: unknown }[];
+  };
+  const places = (data.results ?? []).filter(
+    (p) => typeof p.latitude === "number" && typeof p.longitude === "number"
+  );
+  const place = places.find((p) => p.timezone === location.timeZone) ?? null;
+  return place ? { lat: place.latitude as number, lon: place.longitude as number } : null;
+}
+
+/** Ask for the weather now and keep the answer. Never throws. */
+async function refreshWeather(
+  ctx: APIContext,
+  location: SiteLocation,
+  last: WeatherRow | null
+): Promise<void> {
+  try {
+    const known = last && last.city === location.city && last.tz === location.timeZone;
+    const at = known ? { lat: last.lat, lon: last.lon } : await locate(location);
+    if (!at) return;
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.searchParams.set("latitude", at.lat.toFixed(2));
+    url.searchParams.set("longitude", at.lon.toFixed(2));
+    url.searchParams.set("current", "weather_code,is_day");
+    const data = (await fetchJson(url.href)) as {
+      current?: { weather_code?: unknown; is_day?: unknown };
+    };
+    const code = data.current?.weather_code;
+    if (typeof code !== "number" || !Number.isFinite(code)) return;
+    const row: WeatherRow = {
+      city: location.city,
+      tz: location.timeZone,
+      lat: at.lat,
+      lon: at.lon,
+      code,
+      day: data.current?.is_day !== 0,
+      at: Date.now(),
+    };
+    await db(ctx)
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('weather', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+      .bind(JSON.stringify(row), row.at)
+      .run();
+    weatherMemo = { row, read: Date.now() };
+  } catch {
+    /* No weather this time: the clock shows without it. */
+  }
+}
+
+/**
+ * The weather where Megan is, or null when there is no recent reading. Never
+ * throws and never waits on the weather service: a page is given the last
+ * reading, and an old one is refreshed after the response has gone out.
+ */
+export async function getWeather(
+  ctx: APIContext,
+  location: SiteLocation
+): Promise<WeatherKind | null> {
+  const now = Date.now();
+  try {
+    if (!weatherMemo || now - weatherMemo.read > LOCATION_TTL_MS) {
+      const stored = await db(ctx)
+        .prepare(`SELECT value FROM settings WHERE key = 'weather'`)
+        .first<{ value: string }>();
+      let row: unknown = null;
+      try {
+        row = stored ? JSON.parse(stored.value) : null;
+      } catch {
+        row = null;
+      }
+      weatherMemo = { row: isWeatherRow(row) ? row : null, read: now };
+    }
+  } catch {
+    return null;
+  }
+  const row = weatherMemo.row;
+  const here = row && row.city === location.city && row.tz === location.timeZone ? row : null;
+  const age = here ? now - here.at : Infinity;
+
+  if (age > WEATHER_FRESH_MS && now - weatherAsked > WEATHER_RETRY_MS) {
+    weatherAsked = now;
+    const work = refreshWeather(ctx, location, row);
+    const cf = (ctx.locals as { cfContext?: { waitUntil?: (p: Promise<unknown>) => void } }).cfContext;
+    if (cf?.waitUntil) cf.waitUntil(work);
+  }
+  return here && age <= WEATHER_STALE_MS ? weatherKind(here.code, here.day) : null;
 }
 
 export type SetLocationResult =
@@ -244,6 +394,36 @@ async function sha256Hex(input: string): Promise<string> {
  * migration, so nothing gets stored in that case anyway.
  */
 export async function takeScoreSlot(ctx: APIContext): Promise<boolean> {
+  return takeSlot(ctx, "", SCORE_POSTS_PER_IP_PER_HOUR);
+}
+
+/** Poke posts one IP may make per UTC hour. The pet sends pokes in batches of
+ *  up to 20, a few seconds apart, so this only bites scripts. */
+export const POKE_POSTS_PER_IP_PER_HOUR = 120;
+
+/**
+ * The same count for posts to the pet's poke counter. It shares the
+ * `score_rate` table: the bucket's name is part of the hash, so the two
+ * counts never meet.
+ */
+export async function takePokeSlot(ctx: APIContext): Promise<boolean> {
+  return takeSlot(ctx, "pokes:", POKE_POSTS_PER_IP_PER_HOUR);
+}
+
+/** Sticker Club card saves one IP may make per UTC hour. The page saves a
+ *  few seconds after the last change, so a long drawing session is a few dozen. */
+export const CARD_SAVES_PER_IP_PER_HOUR = 240;
+/** New Sticker Club cards one IP may start per UTC hour. */
+export const CARD_STARTS_PER_IP_PER_HOUR = 10;
+
+/** The same count for Sticker Club cards: every save, and each new card. */
+export async function takeCardSlot(ctx: APIContext, kind: "save" | "start"): Promise<boolean> {
+  return kind === "save"
+    ? takeSlot(ctx, "card-save:", CARD_SAVES_PER_IP_PER_HOUR)
+    : takeSlot(ctx, "card-start:", CARD_STARTS_PER_IP_PER_HOUR);
+}
+
+async function takeSlot(ctx: APIContext, bucket: string, cap: number): Promise<boolean> {
   const header = ctx.request.headers.get("cf-connecting-ip");
   // Cloudflare always sets the header in production. Local dev has none, and
   // one shared "unknown" bucket would lock out anyone testing the games.
@@ -251,7 +431,7 @@ export async function takeScoreSlot(ctx: APIContext): Promise<boolean> {
   const ip = header ?? "unknown";
   const hour = new Date().toISOString().slice(0, 13);
   try {
-    const ipHash = await sha256Hex(`${hour}:${ip}`);
+    const ipHash = await sha256Hex(`${bucket}${hour}:${ip}`);
     const d = db(ctx);
     const [counted] = await d.batch([
       d
@@ -264,7 +444,7 @@ export async function takeScoreSlot(ctx: APIContext): Promise<boolean> {
       d.prepare(`DELETE FROM score_rate WHERE hour < ?`).bind(hour),
     ]);
     const count = (counted as D1Result<{ count: number }>).results[0]?.count ?? 1;
-    return count <= SCORE_POSTS_PER_IP_PER_HOUR;
+    return count <= cap;
   } catch {
     return true;
   }
