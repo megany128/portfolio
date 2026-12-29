@@ -407,7 +407,7 @@ const hints = scope === "hints";
 
 <script>
   import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
-  import { STICKERS } from "../../lib/stickers";
+  import { STICKER_IDS } from "../../lib/stickers";
   import {
     PET_GROUP_MAX,
     petLineMax,
@@ -612,10 +612,10 @@ const hints = scope === "hints";
   function see(g: Group | null = seen, text = g?.draft[0] ?? "") {
     if (!seeBox || !g) return;
     seen = g;
-    const found = STICKERS.findIndex((sticker) => g.id === `sticker-hint-${sticker.id}`);
+    const found = STICKER_IDS.findIndex((id) => g.id === `sticker-hint-${id}`);
     seeBox.querySelector("[data-pl-see-for]")!.textContent = `Preview: ${g.title}, on the Sticker Club page`;
     seeBox.querySelector("[data-pl-see-title]")!.textContent =
-      found > 0 ? `You’ve found ${found}/${STICKERS.length} stickers` : "Find a hidden sticker to unlock your visitor card";
+      found > 0 ? `You’ve found ${found}/${STICKER_IDS.length} stickers` : "Find a hidden sticker to unlock your visitor card";
     seeBox.querySelector("[data-pl-see-hint]")!.textContent = `Hint: ${cleanPetLine(text)}`;
     seeBox.hidden = false;
   }

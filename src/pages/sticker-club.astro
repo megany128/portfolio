@@ -586,11 +586,11 @@ const PAST = await getPastCards(Astro);
       found === 0
         ? ["Find a hidden sticker to unlock your visitor card", ""]
         : found === total
-          ? ["Congrats, you’ve found them all!", "There’s one more surprise for you :)"]
+          ? ["Congrats, you’ve found them all!", "Time to celebrate ;)"]
           : news
             ? [
                 news > 1 ? `Congrats, you’ve found ${news} hidden stickers!` : "Congrats, you’ve found a hidden sticker!",
-                "Poke around Megan’s portfolio to find more :)",
+                "Poke around my portfolio to find more :)",
               ]
             : [`You’ve found ${found}/${total} stickers`, ""];
     /* With one still on its way the words are those of a moment ago, if there was a card then. */
@@ -602,12 +602,12 @@ const PAST = await getPastCards(Astro);
     hintBtn.addEventListener(
       "click",
       () => {
-        const next = STICKERS.find((s) => !getClub().found.includes(s.id));
+        const next = STICKER_IDS.find((id) => !getClub().found.includes(id));
         if (!next) return;
         subWrap.setAttribute("data-swapping", "");
         later(() => {
           hintBtn.hidden = true;
-          sub.textContent = `Hint: ${petLine(`sticker-hint-${next.id}`)}`;
+          sub.textContent = `Hint: ${petLine(`sticker-hint-${next}`)}`;
           subWrap.removeAttribute("data-swapping");
         }, 160);
       },

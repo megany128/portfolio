@@ -391,19 +391,104 @@ export async function topScores(
   }
 }
 
+const PLAYER_COOKIE = "mp_pid";
+const PLAYER_COOKIE_SECONDS = 60 * 60 * 24 * 365;
+const PLAYER_ID = /^[0-9a-f-]{36}$/;
+
+/** The id of the browser saving a score: read from its cookie, or made now and
+ *  kept there for a year. It is what makes a second save the same person's. */
+export function playerId(ctx: APIContext): string {
+  const known = ctx.cookies.get(PLAYER_COOKIE)?.value;
+  const id = known && PLAYER_ID.test(known) ? known : crypto.randomUUID();
+  ctx.cookies.set(PLAYER_COOKIE, id, {
+    path: "/",
+    maxAge: PLAYER_COOKIE_SECONDS,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: import.meta.env.PROD,
+  });
+  return id;
+}
+
+type ScoreResult = { scores: ScoreEntry[]; rank: number | null; best: number | null };
+
+/** A person's one entry, and how many entries stand at or above it (itself included). */
+const OWN_SCORE_SQL = `SELECT me.name AS name, me.score AS best,
+                              (SELECT COUNT(*) FROM scores s
+                                WHERE s.game = me.game
+                                  AND (s.score > me.score
+                                    OR (s.score = me.score AND s.created_at < me.created_at)
+                                    OR (s.score = me.score AND s.created_at = me.created_at AND s.id <= me.id))) AS rank
+                         FROM scores me WHERE me.game = ? AND me.player = ?`;
+
+export type OwnScore = { name: string; score: number; rank: number };
+
+/** The entry this browser already has for a game, if it has saved one. Reads the
+ *  cookie without setting it. Never throws: no cookie, no entry or no table is null. */
+export async function ownScore(ctx: APIContext, game: Game): Promise<OwnScore | null> {
+  const player = ctx.cookies.get(PLAYER_COOKIE)?.value;
+  if (!isGame(game) || !player || !PLAYER_ID.test(player)) return null;
+  try {
+    const row = await db(ctx)
+      .prepare(OWN_SCORE_SQL)
+      .bind(game, player)
+      .first<{ name: string; best: number; rank: number }>();
+    return row ? { name: row.name, score: row.best, rank: row.rank } : null;
+  } catch {
+    return null;
+  }
+}
+
+const PRUNE_SCORES_SQL = `DELETE FROM scores WHERE id IN (
+                            SELECT id FROM scores WHERE game = ?
+                            ORDER BY score DESC, created_at ASC, id ASC LIMIT -1 OFFSET ?
+                          )`;
+
 /**
- * Record a score and return the updated top list plus the 1-based rank the new
- * score landed at (counted among the rows kept for that game). Callers
- * validate `name` / `score` first (cleanScoreName, isValidScore). Never
- * throws: if the score couldn't be saved the result is `{ scores: [], rank: null }`.
+ * Record a score and return the top list, the 1-based rank of this person's
+ * entry and the score it holds. A person (a browser, by `player`) has one entry
+ * per game: saving again keeps their best score, under the name they gave last.
+ * Callers validate `name` / `score` first (cleanScoreName, isValidScore). Never
+ * throws: if the score couldn't be saved the result has `rank: null`.
  */
 export async function addScore(
   ctx: APIContext,
   game: Game,
   name: string,
-  score: number
-): Promise<{ scores: ScoreEntry[]; rank: number | null }> {
-  if (!isGame(game) || !isValidScore(score)) return { scores: [], rank: null };
+  score: number,
+  player: string
+): Promise<ScoreResult> {
+  if (!isGame(game) || !isValidScore(score)) return { scores: [], rank: null, best: null };
+  try {
+    const d = db(ctx);
+    const [, mineRes, topRes] = await d.batch([
+      // A better score takes its own time, so it sorts after equal scores already there.
+      d
+        .prepare(
+          `INSERT INTO scores (game, name, score, created_at, player) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (game, player) WHERE player IS NOT NULL DO UPDATE SET
+             name = excluded.name,
+             created_at = CASE WHEN excluded.score > scores.score THEN excluded.created_at ELSE scores.created_at END,
+             score = MAX(scores.score, excluded.score)`
+        )
+        .bind(game, name, score, Date.now(), player),
+      d.prepare(OWN_SCORE_SQL).bind(game, player),
+      d.prepare(TOP_SCORES_SQL).bind(game, TOP_SCORES),
+      d.prepare(PRUNE_SCORES_SQL).bind(game, SCORES_KEPT_PER_GAME),
+    ]);
+    const mine = (mineRes as D1Result<{ best: number; rank: number }>).results[0];
+    const scores = (topRes as D1Result<ScoreEntry>).results.map((r) => ({
+      name: r.name,
+      score: r.score,
+    }));
+    return { scores, rank: mine?.rank ?? null, best: mine?.best ?? null };
+  } catch {
+    // A database from before migration 0015 has no `player`: every save is a new row there.
+    return addScoreRow(ctx, game, name, score);
+  }
+}
+
+async function addScoreRow(ctx: APIContext, game: Game, name: string, score: number): Promise<ScoreResult> {
   try {
     const d = db(ctx);
     const [, rankRes, topRes] = await d.batch([
@@ -414,23 +499,16 @@ export async function addScore(
       // its rank is the number of rows at or above it, itself included.
       d.prepare(`SELECT COUNT(*) AS rank FROM scores WHERE game = ? AND score >= ?`).bind(game, score),
       d.prepare(TOP_SCORES_SQL).bind(game, TOP_SCORES),
-      d
-        .prepare(
-          `DELETE FROM scores WHERE id IN (
-             SELECT id FROM scores WHERE game = ?
-             ORDER BY score DESC, created_at ASC, id ASC LIMIT -1 OFFSET ?
-           )`
-        )
-        .bind(game, SCORES_KEPT_PER_GAME),
+      d.prepare(PRUNE_SCORES_SQL).bind(game, SCORES_KEPT_PER_GAME),
     ]);
     const rank = (rankRes as D1Result<{ rank: number }>).results[0]?.rank ?? null;
     const scores = (topRes as D1Result<ScoreEntry>).results.map((r) => ({
       name: r.name,
       score: r.score,
     }));
-    return { scores, rank };
+    return { scores, rank, best: rank === null ? null : score };
   } catch {
-    return { scores: [], rank: null };
+    return { scores: [], rank: null, best: null };
   }
 }
 

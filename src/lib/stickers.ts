@@ -1,6 +1,10 @@
 /**
- * The four hidden stickers, in the order their slots appear on a card. The hint
- * for each is with the words Megan can change (pet-lines: sticker-hint-<id>).
+ * The four hidden stickers, in the order their slots appear on a card, which is
+ * also the order hints are given in: the first one a visitor has not found is
+ * the one "Give me a hint" is about. Each builds on the one before: get him
+ * out, throw him, shake him, then the one that has nothing to do with him.
+ * The hint for each is with the words Megan can change (pet-lines:
+ * sticker-hint-<id>).
  */
 export const STICKERS = [
   {
@@ -11,16 +15,16 @@ export const STICKERS = [
     art: "/images/stickers-club/pet.svg",
   },
   {
-    id: "invaders",
-    name: "The invaders",
-    how: "Shake the pet until he's dizzy, then fend off the spaceships.",
-    art: "/images/stickers-club/rocket.svg",
-  },
-  {
     id: "pong",
     name: "The ping pong",
     how: "Fling the pet at the side of the screen and win a game of ping pong.",
     art: "/images/stickers-club/pong.svg",
+  },
+  {
+    id: "invaders",
+    name: "The invaders",
+    how: "Shake the pet until he's dizzy, then fend off the spaceships.",
+    art: "/images/stickers-club/rocket.svg",
   },
   {
     id: "maze",

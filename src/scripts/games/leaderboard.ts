@@ -1,8 +1,9 @@
 /*
   The results panel a game ends on: the score, the top ten, a name field with
   Save under it, "Play again" and a cross to close. Save is the main button
-  while there is a score to save; after that "Play again" is. The markup lives
-  in Games.astro.
+  while there is a score to save; after that "Play again" is. A person is on
+  the board once: someone already there is not asked again, and a better score
+  replaces theirs by itself. The markup lives in Games.astro.
   While it is open the page behind is inert, and a click on the veil closes it.
 */
 import { getClub } from "../../lib/club";
@@ -34,6 +35,33 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabin
 
 /** The name last saved in this visit, so a second game doesn't ask again. */
 let lastName: string | null = null;
+
+/** The visitor's one entry on a board. */
+interface OwnEntry {
+  name: string;
+  score: number;
+  rank: number;
+}
+
+/* Whether this browser is already on a game's board, as far as it remembers: the
+   server knows for certain (its cookie can't be read here), and this only spares
+   the name field a flash before the answer comes. */
+const ON_BOARD = "mp_on_board:";
+function onBoard(game: GameId): boolean {
+  try {
+    return localStorage.getItem(ON_BOARD + game) === "1";
+  } catch {
+    return false;
+  }
+}
+function rememberOnBoard(game: GameId, on: boolean) {
+  try {
+    if (on) localStorage.setItem(ON_BOARD + game, "1");
+    else localStorage.removeItem(ON_BOARD + game);
+  } catch {
+    /* Private mode: asked again next time, and the server still keeps one entry. */
+  }
+}
 
 /** The server's reasons, in plain words. */
 function reason(status: number, body: string): string {
@@ -75,6 +103,7 @@ export function openResults(opts: ResultsOptions): () => void {
   const requests = new AbortController();
   let closed = false;
   let saving = false;
+  const touch = window.matchMedia("(pointer: coarse)").matches;
 
   find("game").textContent = GAME_NAMES[opts.game];
   find("score").textContent = String(score);
@@ -83,12 +112,14 @@ export function openResults(opts: ResultsOptions): () => void {
   status.textContent = opts.message ?? "";
   said.textContent = "";
   /** With a score to save, Save is the button and "Play again" a link beside it; otherwise "Play again" is the button. */
+  let offering = false;
   function offerSave(on: boolean) {
+    offering = on;
     form.hidden = !on;
     save.hidden = !on;
     again.className = on ? "game-action link t-body" : "button t-body";
   }
-  offerSave(score > 0);
+  offerSave(score > 0 && !onBoard(opts.game));
   const known = lastName ?? getClub().name;
   input.value = (typeof known === "string" ? known : "").slice(0, NAME_MAX);
   save.disabled = false;
@@ -112,11 +143,12 @@ export function openResults(opts: ResultsOptions): () => void {
     return li;
   }
 
-  function showBoard(scores: ScoreEntry[], own?: { rank: number; name: string }) {
+  /** `own` is the visitor's one entry: their best score, which an earlier run may have set. */
+  function showBoard(scores: ScoreEntry[], own?: OwnEntry) {
     board.replaceChildren(...scores.map((entry, i) => row(i + 1, entry, own?.rank === i + 1)));
     // Saved, but below the top ten: show the visitor's own row under it.
     if (own && own.rank > scores.length) {
-      board.append(row(own.rank, { name: own.name, score }, true));
+      board.append(row(own.rank, { name: own.name, score: own.score }, true));
     }
     board.hidden = board.childElementCount === 0;
     note.textContent = "";
@@ -135,10 +167,57 @@ export function openResults(opts: ResultsOptions): () => void {
     try {
       const res = await fetch(`/api/scores?game=${opts.game}`, { signal: requests.signal });
       if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { scores?: ScoreEntry[] };
-      if (!closed && !form.dataset.saved) showBoard(data.scores ?? []);
+      const data = (await res.json()) as { scores?: ScoreEntry[]; own?: OwnEntry | null };
+      if (closed || form.dataset.saved) return;
+      const own = data.own ?? null;
+      rememberOnBoard(opts.game, Boolean(own));
+      if (!own) {
+        // Not on the board yet: a score can be saved under a name.
+        const wasOffering = offering;
+        offerSave(score > 0);
+        if (offering && !wasOffering && !touch) input.focus({ preventScroll: true });
+        showBoard(data.scores ?? []);
+        return;
+      }
+      // Already on the board: nothing to fill in. A better score replaces theirs.
+      const held = document.activeElement === input || document.activeElement === save;
+      offerSave(false);
+      if (held) again.focus({ preventScroll: true });
+      showBoard(data.scores ?? [], own);
+      if (score > own.score) await improve(own);
     } catch {
       if (!closed && !form.dataset.saved) showNote("The scores couldn’t be loaded.");
+    }
+  }
+
+  /** Sends the score. The saved entry, or the reason it wasn't saved. Throws when the server can't be reached. */
+  async function post(name: string): Promise<{ scores: ScoreEntry[]; own: OwnEntry } | string> {
+    const res = await fetch("/api/scores", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ game: opts.game, name, score }),
+      signal: requests.signal,
+    });
+    if (!res.ok) return reason(res.status, await res.text().catch(() => ""));
+    const data = (await res.json()) as { scores?: ScoreEntry[]; rank?: number | null; best?: number | null };
+    if (typeof data.rank !== "number") return "The score couldn’t be saved. Try again.";
+    rememberOnBoard(opts.game, true);
+    return { scores: data.scores ?? [], own: { name, rank: data.rank, score: data.best ?? score } };
+  }
+
+  /** A better score from someone already on the board: their entry takes it, unasked. */
+  async function improve(own: OwnEntry) {
+    try {
+      const saved = await post(own.name);
+      if (closed) return;
+      if (typeof saved === "string") {
+        status.textContent = "Your new best couldn’t be saved.";
+        return;
+      }
+      showBoard(saved.scores, saved.own);
+      said.textContent = `New best. You’re number ${saved.own.rank}.`;
+    } catch {
+      if (!closed) status.textContent = "Your new best couldn’t be saved.";
     }
   }
 
@@ -155,30 +234,19 @@ export function openResults(opts: ResultsOptions): () => void {
     save.disabled = true;
     status.textContent = "Saving…";
     try {
-      const res = await fetch("/api/scores", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ game: opts.game, name, score }),
-        signal: requests.signal,
-      });
+      const saved = await post(name);
       if (closed) return;
-      if (!res.ok) {
-        status.textContent = reason(res.status, await res.text().catch(() => ""));
-        return;
-      }
-      const data = (await res.json()) as { scores?: ScoreEntry[]; rank?: number | null };
-      if (closed) return;
-      if (typeof data.rank !== "number") {
-        status.textContent = "The score couldn’t be saved. Try again.";
+      if (typeof saved === "string") {
+        status.textContent = saved;
         return;
       }
       lastName = name;
       form.dataset.saved = "";
       offerSave(false);
-      showBoard(data.scores ?? [], { rank: data.rank, name });
+      showBoard(saved.scores, saved.own);
       // Their row in the list says it; the words are for screen readers only.
       status.textContent = "";
-      said.textContent = `Saved. You’re number ${data.rank}.`;
+      said.textContent = `Saved. You’re number ${saved.own.rank}.`;
       again.focus();
     } catch {
       if (!closed) status.textContent = "The leaderboard can’t be reached. Your score is still here — try again.";
@@ -272,8 +340,7 @@ export function openResults(opts: ResultsOptions): () => void {
 
   // The name field takes focus, except on touch, where the keyboard it
   // summons would cover the score, and when there is nothing to save.
-  const touch = window.matchMedia("(pointer: coarse)").matches;
-  if (score === 0) again.focus({ preventScroll: true });
+  if (!offering) again.focus({ preventScroll: true });
   else if (touch) panel.focus({ preventScroll: true });
   else {
     input.focus({ preventScroll: true });

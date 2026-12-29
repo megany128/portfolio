@@ -3,8 +3,10 @@ import { containsProfanity } from "../../lib/profanity";
 import {
   addScore,
   cleanScoreName,
+  playerId,
   isGame,
   isValidScore,
+  ownScore,
   takeScoreSlot,
   topScores,
 } from "../../lib/site-server";
@@ -22,14 +24,16 @@ function text(message: string, status: number): Response {
   return new Response(message, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** GET ?game=invaders|trivia → { scores: [{ name, score }] } (top 10). */
+/** GET ?game=invaders|trivia → { scores: [{ name, score }], own } : the top 10, and the
+ *  entry this browser already has ({ name, score, rank }), or null. */
 export async function GET(ctx: APIContext) {
   const game = ctx.url.searchParams.get("game");
   if (!isGame(game)) return text("Invalid game", 400);
-  return json({ scores: await topScores(ctx, game) });
+  const [scores, own] = await Promise.all([topScores(ctx, game), ownScore(ctx, game)]);
+  return json({ scores, own });
 }
 
-/** POST { game, name, score } → { scores, rank }. */
+/** POST { game, name, score } → { scores, rank, best }: one entry per person, holding their best. */
 export async function POST(ctx: APIContext) {
   let body: unknown;
   try {
@@ -55,5 +59,5 @@ export async function POST(ctx: APIContext) {
     return text("Too many scores from this network — try again in an hour", 429);
   }
 
-  return json(await addScore(ctx, game, cleanName, score));
+  return json(await addScore(ctx, game, cleanName, score, playerId(ctx)));
 }

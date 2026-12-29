@@ -191,8 +191,8 @@ export const PET_LINES = {
 
   /* ── Sticker hints (the Sticker Club page shows these; he does not say them) ── */
   "sticker-hint-pet": ["Someone in the footer wants out."],
-  "sticker-hint-invaders": ["Shake him up and see what falls from the sky."],
   "sticker-hint-pong": ["He bounces. Try throwing him at the side of the screen."],
+  "sticker-hint-invaders": ["Shake him up and see what falls from the sky."],
   "sticker-hint-maze": ["Not every address leads somewhere. Try one that doesn't."],
 
   /* ── Hats ────────────────────────────────────────────────────────── */
@@ -475,16 +475,16 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
     how: "single",
     max: HINT_MAX,
   },
-  "sticker-hint-invaders": {
+  "sticker-hint-pong": {
     section: "hints",
-    title: "The invaders",
+    title: "The ping pong",
     when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
     how: "single",
     max: HINT_MAX,
   },
-  "sticker-hint-pong": {
+  "sticker-hint-invaders": {
     section: "hints",
-    title: "The ping pong",
+    title: "The invaders",
     when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
     how: "single",
     max: HINT_MAX,
