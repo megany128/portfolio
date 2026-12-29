@@ -15,6 +15,56 @@ import { db } from "./visitor-server";
 
 export type SiteLocation = { city: string; timeZone: string };
 
+/** The exact spot picked on the admin page: the weather is read there, whatever the city is called. */
+export type SitePlace = { lat: number; lon: number; label: string };
+
+const PLACE_LABEL_MAX = 120;
+
+function cleanPlace(raw: unknown): SitePlace | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { lat, lon, label } = raw as Record<string, unknown>;
+  if (typeof lat !== "number" || typeof lon !== "number") return null;
+  if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return null;
+  const text = typeof label === "string" ? stripControlChars(label).replace(/\s+/g, " ").trim() : "";
+  return { lat, lon, label: [...text].slice(0, PLACE_LABEL_MAX).join("") };
+}
+
+/** The picked spot, if one is saved. Never throws. */
+export async function getPlace(ctx: APIContext): Promise<SitePlace | null> {
+  try {
+    const row = await db(ctx)
+      .prepare(`SELECT value FROM settings WHERE key = 'location_place'`)
+      .first<{ value: string }>();
+    return row ? cleanPlace(JSON.parse(row.value)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export type PlaceMatch = SitePlace & { name: string; timeZone: string };
+
+/** Places whose name matches, most populous first. Throws if the service cannot be reached. */
+export async function searchPlaces(query: string): Promise<PlaceMatch[]> {
+  const name = stripControlChars(query).replace(/\s+/g, " ").trim().slice(0, LOCATION_CITY_MAX);
+  if (name.length < 2) return [];
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name", name);
+  url.searchParams.set("count", "8");
+  url.searchParams.set("language", "en");
+  url.searchParams.set("format", "json");
+  const data = (await fetchJson(url.href)) as { results?: Record<string, unknown>[] };
+  const matches: PlaceMatch[] = [];
+  for (const r of data.results ?? []) {
+    if (typeof r.name !== "string" || !isValidTimeZone(r.timezone)) continue;
+    const parts = [r.name, r.admin1, r.country].filter(
+      (part, i, all): part is string => typeof part === "string" && part !== "" && all.indexOf(part) === i
+    );
+    const place = cleanPlace({ lat: r.latitude, lon: r.longitude, label: parts.join(", ") });
+    if (place) matches.push({ ...place, name: r.name, timeZone: r.timezone });
+  }
+  return matches;
+}
+
 export const LOCATION_CITY_MAX = 60;
 const TIME_ZONE_MAX = 64;
 
@@ -150,7 +200,9 @@ async function refreshWeather(
 ): Promise<void> {
   try {
     const known = last && last.city === location.city && last.tz === location.timeZone;
-    const at = known ? { lat: last.lat, lon: last.lon } : await locate(location);
+    const at = known
+      ? { lat: last.lat, lon: last.lon }
+      : ((await getPlace(ctx)) ?? (await locate(location)));
     if (!at) return;
     const url = new URL("https://api.open-meteo.com/v1/forecast");
     url.searchParams.set("latitude", at.lat.toFixed(2));
@@ -234,7 +286,8 @@ export type SetLocationResult =
 export async function setLocation(
   ctx: APIContext,
   city: string,
-  timeZone: string
+  timeZone: string,
+  place?: unknown
 ): Promise<SetLocationResult> {
   const cleanedCity = cleanCity(city);
   if (!cleanedCity) {
@@ -249,10 +302,18 @@ export async function setLocation(
   const now = Date.now();
   const upsert = `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
                   ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`;
+  const spot = cleanPlace(place);
   await d.batch([
     d.prepare(upsert).bind("location_city", cleanedCity, now),
     d.prepare(upsert).bind("location_tz", tz, now),
+    spot
+      ? d.prepare(upsert).bind("location_place", JSON.stringify(spot), now)
+      : d.prepare(`DELETE FROM settings WHERE key = ?`).bind("location_place"),
+    // The last reading belongs to the place before this one.
+    d.prepare(`DELETE FROM settings WHERE key = ?`).bind("weather"),
   ]);
+  weatherMemo = null;
+  weatherAsked = 0;
 
   const location: SiteLocation = { city: cleanedCity, timeZone: tz };
   locationMemo = { value: location, at: now };
