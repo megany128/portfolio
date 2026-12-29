@@ -21,13 +21,19 @@
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     overflow-x: clip;
+    /* The frame the grain below is laid over: the whole page, top to bottom. */
+    position: relative;
   }
 
   /* A fine grain over the whole site, as on printed paper. It is only a picture laid on
-     top: nothing under it is changed, and it takes no clicks. */
+     top: nothing under it is changed, and it takes no clicks.
+     It lies on the page and scrolls with it. Pinned to the screen instead, it is the first
+     thing Safari on a phone finds at the top edge, and having no colour of its own it keeps
+     Safari from filling the strip behind the clock with the header's: the page then shows
+     through above the header as it scrolls by. */
   body::after {
     content: "";
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: var(--z-grain);
     pointer-events: none;
