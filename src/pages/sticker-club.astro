@@ -607,7 +607,7 @@ const PAST = await getPastCards(Astro);
         subWrap.setAttribute("data-swapping", "");
         later(() => {
           hintBtn.hidden = true;
-          sub.textContent = `Hint: ${next.hint}`;
+          sub.textContent = `Hint: ${petLine(`sticker-hint-${next.id}`)}`;
           subWrap.removeAttribute("data-swapping");
         }, 160);
       },

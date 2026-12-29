@@ -334,7 +334,7 @@ export const prerender = false;
   import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
   import {
     PET_GROUP_MAX,
-    PET_LINE_MAX,
+    petLineMax,
     checkPetGroup,
     checkPetLine,
     cleanPetLine,
@@ -480,9 +480,10 @@ export const prerender = false;
     const length = [...cleanPetLine(text)].length;
     meta.replaceChildren();
     if (error) meta.append(el("span", "pl-line__error", error));
-    if (length > PET_LINE_MAX - 12) {
-      const n = el("span", "pl-line__count", `${length}/${PET_LINE_MAX}`);
-      n.toggleAttribute("data-over", length > PET_LINE_MAX);
+    const max = petLineMax(g.id);
+    if (length > max - 12) {
+      const n = el("span", "pl-line__count", `${length}/${max}`);
+      n.toggleAttribute("data-over", length > max);
       meta.append(n);
     }
     if (error) {

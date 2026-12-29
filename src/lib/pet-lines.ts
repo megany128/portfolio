@@ -200,6 +200,12 @@ export const PET_LINES = {
   "club-carry": ["look what i found!!"],
   "club-complete": ["you found them all!!"],
 
+  /* ── Sticker hints (the Sticker Club page shows these; he does not say them) ── */
+  "sticker-hint-pet": ["Someone in the footer wants out."],
+  "sticker-hint-invaders": ["Shake him up and see what falls from the sky."],
+  "sticker-hint-pong": ["He bounces. Try throwing him at the side of the screen."],
+  "sticker-hint-maze": ["Not every address leads somewhere. Try one that doesn't."],
+
   /* ── Hats ────────────────────────────────────────────────────────── */
   "hat-thanks": ["ooh, for me?", "thanks!", "how do i look?", "fits great"],
   "hat-wizard": ["i'm a wizard!!", "abracadabra!", "ooh. fancy."],
@@ -335,6 +341,7 @@ export const PET_SECTIONS = [
   { id: "where", title: "Where Megan is" },
   { id: "page", title: "The page he is on" },
   { id: "club", title: "Stickers and the Sticker Club" },
+  { id: "hints", title: "Sticker hints" },
   { id: "hats", title: "Hats" },
   { id: "party", title: "Party mode" },
   { id: "maze", title: "The maze" },
@@ -358,7 +365,12 @@ export interface PetGroupInfo {
   values?: Record<string, string>;
   /** Of those, the ones every line must keep. */
   needs?: string[];
+  /** The longest a line may be, where it is not said in his bubble (PET_LINE_MAX otherwise). */
+  max?: number;
 }
+
+/** A sticker hint is a sentence on the page, not a bubble, so it may run longer. */
+const HINT_MAX = 120;
 
 export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "first-hello": { section: "footer", title: "First hello", when: "The first time anyone clicks him or picks him up.", how: "single" },
@@ -467,6 +479,35 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "club-carry": { section: "club", title: "Brings a sticker", when: "He walks in carrying a new sticker to the card.", how: "single" },
   "club-complete": { section: "club", title: "Card complete", when: "The last sticker lands on the card.", how: "single" },
 
+  "sticker-hint-pet": {
+    section: "hints",
+    title: "The pet",
+    when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
+    how: "single",
+    max: HINT_MAX,
+  },
+  "sticker-hint-invaders": {
+    section: "hints",
+    title: "The invaders",
+    when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
+    how: "single",
+    max: HINT_MAX,
+  },
+  "sticker-hint-pong": {
+    section: "hints",
+    title: "The ping pong",
+    when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
+    how: "single",
+    max: HINT_MAX,
+  },
+  "sticker-hint-maze": {
+    section: "hints",
+    title: "The 404",
+    when: "On the Sticker Club page after Give me a hint, while this is the next sticker to find.",
+    how: "single",
+    max: HINT_MAX,
+  },
+
   "hat-thanks": { section: "hats", title: "Given a hat", when: "A hat found on the site flies onto his head." },
   "hat-wizard": { section: "hats", title: "Wizard hat", when: "He is given the wizard hat or changes into it." },
   "hat-all": { section: "hats", title: "Every hat", when: "The hat just found was the last one.", how: "single" },
@@ -563,6 +604,10 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
 
 /** The longest a line may be. The longest one above is 52 characters, and the bubble never wraps. */
 export const PET_LINE_MAX = 60;
+/** The longest a line of this group may be. */
+export function petLineMax(id: PetGroupId): number {
+  return PET_GROUPS[id].max ?? PET_LINE_MAX;
+}
 /** The most lines one group may hold. */
 export const PET_GROUP_MAX = 24;
 
@@ -580,8 +625,9 @@ export function checkPetLine(id: PetGroupId, text: string): string | null {
   const line = cleanPetLine(text);
   if (!line) return "Write something, or remove this line.";
   const length = [...line].length;
-  if (length > PET_LINE_MAX) return `${length - PET_LINE_MAX} too long. The bubble fits ${PET_LINE_MAX} characters.`;
   const info = PET_GROUPS[id];
+  const max = petLineMax(id);
+  if (length > max) return `${length - max} too long. ${info.max ? "A hint" : "The bubble"} fits ${max} characters.`;
   const allowed = Object.keys(info.values ?? {});
   const used = [...line.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]!);
   const unknown = used.find((name) => !allowed.includes(name));
