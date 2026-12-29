@@ -11,7 +11,7 @@ import Bubble from "../../components/ui/Bubble.astro";
 export const prerender = false;
 ---
 
-<AdminLayout title="Pet — Admin" current="pet">
+<AdminLayout title="Pet and hints — Admin" current="pet">
   <main class="pl" data-pl>
     <div class="pl-bar">
       <label class="pl-bar__search">
@@ -32,6 +32,8 @@ export const prerender = false;
       </button>
       <p class="pl-bar__count c-mute" role="status" data-pl-count>Loading his lines…</p>
     </div>
+
+    <nav class="pl-jump" aria-label="Sections" data-pl-jump hidden></nav>
 
     <p class="pl-note" data-pl-note hidden>
       <span data-pl-note-text></span>
@@ -91,6 +93,21 @@ export const prerender = false;
   .pl-bar__count {
     margin-left: auto;
     white-space: nowrap;
+  }
+
+  /* The sections by name, at the top: the page is long, and this is the way down it. */
+  .pl-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) var(--page-pad) 0;
+  }
+  .pl-jump[hidden] {
+    display: none;
+  }
+  /* A section lands clear of the search bar stuck above it. */
+  .pl-sec {
+    scroll-margin-top: var(--space-16);
   }
 
   .pl-note {
@@ -365,6 +382,7 @@ export const prerender = false;
   const only = document.querySelector<HTMLButtonElement>("[data-pl-only]")!;
   const onlyN = document.querySelector<HTMLElement>("[data-pl-only-n]")!;
   const count = document.querySelector<HTMLElement>("[data-pl-count]")!;
+  const jump = document.querySelector<HTMLElement>("[data-pl-jump]")!;
   const note = document.querySelector<HTMLElement>("[data-pl-note]")!;
   const noteText = document.querySelector<HTMLElement>("[data-pl-note-text]")!;
   const noteAct = document.querySelector<HTMLButtonElement>("[data-pl-note-act]")!;
@@ -561,6 +579,18 @@ export const prerender = false;
     if (shown) return tell("");
     if (words.length) tell(`Nothing matches “${search.value.trim()}”.`, "Clear the search", clearSearch);
     else tell("Nothing is changed. He says every line as it was written.", "Show every line", () => setOnly(false));
+  }
+  /** Scroll to a section by id, showing it first if a search or the Changed switch hid it. */
+  function goTo(id: string, behavior: ScrollBehavior = "smooth") {
+    const box = list.querySelector<HTMLElement>(`[data-sec="${CSS.escape(id)}"]`);
+    if (!box) return;
+    if (box.hidden) {
+      search.value = "";
+      setOnly(false);
+      filter();
+    }
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ block: "start", behavior: calm ? "auto" : behavior });
   }
   function tell(text: string, act = "", run: (() => void) | null = null) {
     note.hidden = !text;
@@ -802,9 +832,20 @@ export const prerender = false;
           return box;
         }),
       );
+      jump.replaceChildren(
+        ...sections.map((section) => {
+          const link = el("button", "link-quiet", section.title) as HTMLButtonElement;
+          link.type = "button";
+          link.addEventListener("click", () => goTo(section.id));
+          return link;
+        }),
+      );
+      jump.hidden = false;
       tray.hidden = false;
       markTray();
       filter();
+      // /admin/pet#hints opens on that section.
+      if (location.hash.length > 1) goTo(location.hash.slice(1), "auto");
     } catch (error) {
       if (error instanceof Unauthorized) throw error;
       count.textContent = "";
