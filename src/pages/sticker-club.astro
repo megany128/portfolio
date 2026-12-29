@@ -1347,11 +1347,15 @@ const PAST = await getPastCards(Astro);
     let last = performance.now();
     let x1 = 456; // how far the card next to the middle one sits from the centre
     let step = 300; // how far a drag goes to bring the next card in
+    let edge = 640; // from the middle of the row to where the section ends
+    let cardW = 496;
     const measure = () => {
       const w = stage.clientWidth;
       k = Math.min(1, w / 1280);
       /* On a narrow screen the nearest card tucks against the middle one and peeks in from the edge. */
       const mainW = main.offsetWidth || past[0]?.offsetWidth || 0;
+      edge = root.clientWidth / 2;
+      cardW = mainW || cardW;
       const half = (mainW * 0.7 * FAN_COS) / 2;
       x1 = Math.max(456 * k, Math.min(mainW / 2 + 8 + half, w / 2 - 24 + half));
       step = clamp(x1, 200, 300);
@@ -1418,8 +1422,9 @@ const PAST = await getPastCards(Astro);
         const side = u < 0 ? -1 : 1;
         const own = el === main;
         if (party) setFoil(el, u * 0.5 + (own ? tilt : 0));
-        /* At first every card is behind the middle one: each leaves a beat after the one before it. */
-        const open = clamp(spread * 1.6 - Math.max(0, a - 1) * 0.2, 0, 1);
+        /* At first every card is behind the middle one: each leaves a beat after the one before
+           it, and all of them get the whole way out (the fifth is not left lying on the fourth). */
+        const open = clamp(spread * 1.6 - Math.max(0, a - 1) * 0.4 * (1 - spread), 0, 1);
         const e = a * open;
         const turn = Math.min(e, 1);
         const x = side * (e < 1 ? x1 * e : x1 + (75 * (e - 1) + 15 * (e - 1) ** 2) * k);
@@ -1429,6 +1434,13 @@ const PAST = await getPastCards(Astro);
         const out = Math.min(e, 3) / 3;
         let opacity = clamp((5 - e) / 0.6, 0, 1);
         if (a > 0.5) opacity *= clamp((open - 0.25) / 0.2, 0, 1);
+        /* The fan runs out to the side, and ends on a card: only the thin sliver of one more,
+           laid over the last, is left out. */
+        if (e > 1) {
+          const wide = cardW * scale * FAN_COS;
+          const inView = (edge - (Math.abs(x) - wide / 2)) / wide;
+          opacity *= 1 - clamp(e - 1, 0, 1) * (1 - clamp((inView - 0.26) / 0.06, 0, 1));
+        }
         let place = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) `;
         if (own) {
           opacity *= clamp(rise * 3, 0, 1);

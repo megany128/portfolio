@@ -887,7 +887,8 @@ import { HATS } from "../../lib/club";
     };
 
     /* What he remembers about this visitor, beyond the club. */
-    type Memory = { met?: boolean; hint?: boolean; draw?: boolean; pong?: boolean; tips?: number };
+    /* `wardrobe`: a hat has just been found, so the next plain click opens the hats once. */
+    type Memory = { met?: boolean; hint?: boolean; draw?: boolean; pong?: boolean; tips?: number; wardrobe?: boolean };
     let kept: Memory = {};
     const memory = (): Memory => {
       try {
@@ -1684,6 +1685,9 @@ import { HATS } from "../../lib/club";
           remember({ hint: true });
           window.setTimeout(() => say(hatHint(), 3600, { force: true, hold: true, aloud: true }), 2400);
         }
+        /* With a new hat, the next plain click on him shows the hats, and he says how to get
+           back to them; after that a click is a poke again. */
+        if (isNew) remember({ wardrobe: true });
       };
       if (!bound) return finish();
 
@@ -1776,7 +1780,14 @@ import { HATS } from "../../lib/club";
       }
       if (mode !== "roam" || dizzy || state === "drag") return;
       if (state === "walk") beginRest(1400);
-      // A click is a poke. The wardrobe opens on a right-click or a held press.
+      // A click is a poke. The wardrobe opens on a right-click or a held press, and once on
+      // the first plain click after a new hat, when he says so.
+      if (memory().wardrobe && memory().met && owned.length >= 1) {
+        remember({ wardrobe: false, hint: true });
+        if (!trayOpen) openTray(e.detail === 0);
+        say(hatHint(), 3600, { force: true, hold: true, aloud: true });
+        return;
+      }
       closeTray();
 
       // The very first click, ever.

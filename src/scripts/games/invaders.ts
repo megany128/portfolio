@@ -786,6 +786,9 @@ export function startInvaders() {
     // The shield is a frame around him, a pixel clear of his sides.
     if (shield && state !== "over") {
       const b = petBox();
+      // Over a visitor card or the footer the accent would be lost on it: there the frame is paper.
+      const under = document.elementsFromPoint(((b.left + b.right) / 2) * SCALE, ((b.top + b.bottom) / 2) * SCALE);
+      if (under.some((el) => el.matches('[data-sticker-card], [data-surface="accent"]'))) ctx!.fillStyle = paper;
       const x = Math.floor(b.left) - 2;
       const y = Math.floor(b.top) - 2;
       const w = Math.ceil(b.right) + 2 - x;
