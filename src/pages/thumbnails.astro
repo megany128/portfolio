@@ -1,0 +1,233 @@
+---
+/* Thumbnails — tile variants for each project, side by side at grid size.
+   Round 2 tiles are composed (UI on a painted ground); the swatches try each
+   project's tiles on each ground. */
+import SiteLayout from "../layouts/SiteLayout.astro";
+import ProjectTile from "../components/ui/ProjectTile.astro";
+import { GROUNDS, GROUND_LABELS, type Ground } from "../lib/grounds";
+import { PROJECTS as WORK, type TileFrame } from "../lib/work";
+
+export const prerender = false;
+
+const base = "/images/work/tiles/variants";
+
+interface Composed {
+  key: string;
+  note: string;
+  frame: TileFrame;
+  size: [number, number];
+  reveal?: [number, number][];
+}
+interface Entry {
+  slug: string;
+  title: string;
+  round2: Composed[];
+  round1: { key: string; note: string }[];
+}
+
+const PHONE: [number, number] = [540, 858];
+/* The drill card is 396 of 632 tall until the answer lands. */
+const SHORT = 396 / 632;
+
+const PROJECTS: Entry[] = [
+  {
+    slug: "gcal-wrapped",
+    title: "GCal Wrapped",
+    round2: [
+      {
+        key: "r2",
+        note: "Story opening on a phone: events rain down, Dive in slams",
+        frame: "phone-low",
+        size: PHONE,
+      },
+    ],
+    round1: [
+      { key: "a", note: "Landing headline, event cards dropping in" },
+      { key: "b", note: "The roast chat arriving on a phone" },
+      { key: "c", note: "Craziest-week screen on a colour field" },
+    ],
+  },
+  {
+    slug: "splunk",
+    title: "Splunk",
+    round2: [
+      {
+        key: "r2",
+        note: "Investigation page, close in, off the edge",
+        frame: "window",
+        size: [970, 642],
+      },
+    ],
+    round1: [{ key: "b", note: "Investigation page, close in, off the edge" }],
+  },
+  {
+    slug: "lingofable",
+    title: "Lingofable",
+    round2: [
+      { key: "r2a", note: "Reader: tap a sentence for its translation", frame: "phone", size: PHONE },
+      { key: "r2b", note: "Vocab: scrolling the word list", frame: "phone", size: PHONE },
+      { key: "r2c", note: "Vocab: filtering by familiarity", frame: "phone", size: PHONE },
+    ],
+    round1: [{ key: "b", note: "Reader on a phone, off the edge" }],
+  },
+  {
+    slug: "sklonuj",
+    title: "Skloňuj",
+    round2: [
+      {
+        key: "r2",
+        note: "Drill card, centred, growing as the answer lands",
+        frame: "card",
+        size: [640, 540],
+        reveal: [
+          [0, SHORT],
+          [2.01, 1],
+          [3.75, SHORT],
+        ],
+      },
+    ],
+    round1: [{ key: "a", note: "Drill card being answered" }],
+  },
+];
+
+const defaultGround = (title: string): Ground =>
+  WORK.find((w) => w.title === title)?.ground ?? "paper";
+---
+
+<SiteLayout title="Thumbnails — Megan Yap" rail={false} noindex>
+  <h1 class="t-title">Thumbnails</h1>
+  {
+    PROJECTS.map((p) => {
+      const ground = defaultGround(p.title);
+      return (
+        <section class="project" data-project>
+          <h2 class="t-heading">{p.title}</h2>
+
+          <div class="round">
+            <h3 class="t-body">Round 2</h3>
+            <div class="grounds" role="group" aria-label={`Ground for ${p.title}`}>
+              {GROUNDS.map((g) => (
+                <button
+                  type="button"
+                  class="grounds__swatch"
+                  data-ground={g}
+                  data-swatch={g}
+                  aria-pressed={g === ground ? "true" : "false"}
+                  aria-label={GROUND_LABELS[g]}
+                  title={GROUND_LABELS[g]}
+                />
+              ))}
+            </div>
+          </div>
+          <ul class="variants">
+            {p.round2.map((v) => (
+              <li>
+                <ProjectTile
+                  title={v.key.replace("r2", "").toUpperCase() || "Round 2"}
+                  image={`${base}/${p.slug}-${v.key}.webp`}
+                  video={`${base}/${p.slug}-${v.key}`}
+                  ground={ground}
+                  frame={v.frame}
+                  size={v.size}
+                  reveal={v.reveal}
+                />
+                <p class="variants__note t-body">{v.note}</p>
+              </li>
+            ))}
+          </ul>
+
+          <div class="round">
+            <h3 class="t-body">Round 1</h3>
+          </div>
+          <ul class="variants">
+            {p.round1.map((v) => (
+              <li>
+                <ProjectTile
+                  title={v.key.toUpperCase()}
+                  image={`${base}/${p.slug}-${v.key}.webp`}
+                  video={`${base}/${p.slug}-${v.key}`}
+                />
+                <p class="variants__note t-body">{v.note}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    })
+  }
+</SiteLayout>
+
+<style>
+  .project {
+    margin-top: var(--space-16);
+  }
+  .round {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: var(--space-6);
+    margin-top: var(--space-10);
+    margin-bottom: var(--space-4);
+  }
+  .project h2 + .round {
+    margin-top: var(--space-4);
+  }
+  .round h3 {
+    color: var(--color-mute);
+  }
+  .grounds {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .grounds__swatch {
+    width: var(--space-6);
+    height: var(--space-6);
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .grounds__swatch[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    outline: 1px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* Tiles at the Work grid's own size: 304px wide at most. */
+  .variants {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(0, 304px));
+    column-gap: var(--grid-gap-x);
+    row-gap: var(--grid-gap-y);
+  }
+  .variants__note {
+    color: var(--color-mute);
+  }
+  @media (max-width: 720px) {
+    .variants {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .variants {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  /* A swatch puts its ground under every composed tile of its project. */
+  function pick(event: Event) {
+    const swatch = (event.target as HTMLElement).closest<HTMLElement>("[data-swatch]");
+    const project = swatch?.closest<HTMLElement>("[data-project]");
+    if (!swatch || !project) return;
+    const ground = swatch.dataset.swatch!;
+    project
+      .querySelectorAll<HTMLElement>("[data-frame]")
+      .forEach((stage) => (stage.dataset.ground = ground));
+    project
+      .querySelectorAll<HTMLElement>("[data-swatch]")
+      .forEach((s) => s.setAttribute("aria-pressed", String(s === swatch)));
+  }
+  document.addEventListener("click", pick);
+</script>

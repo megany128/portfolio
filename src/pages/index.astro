@@ -3,9 +3,15 @@
 import SiteLayout from "../layouts/SiteLayout.astro";
 import ProjectTile from "../components/ui/ProjectTile.astro";
 import HatSpot from "../components/ui/HatSpot.astro";
-import { PROJECTS } from "../lib/work";
+import { KINDS, PROJECTS } from "../lib/work";
+import { getTileGrounds } from "../lib/case-server";
+import type { Ground } from "../lib/grounds";
 
 export const prerender = false;
+
+/* A tile's ground is the one chosen in the case-study editor, when there is one. */
+const grounds: Record<string, Ground | undefined> = await getTileGrounds();
+const slugOf = (href?: string) => href?.match(/^\/work\/([^/]+)$/)?.[1] ?? "";
 ---
 
 <SiteLayout
@@ -14,11 +20,21 @@ export const prerender = false;
   active="work"
 >
   <h1 class="sr-only">Work</h1>
-  <ul class="work-grid">
+  <div class="work-filter t-body" role="group" aria-label="Show" data-work-filter>
+    <button type="button" class="link-quiet" aria-pressed="true" data-show="all">All</button>
     {
-      PROJECTS.map((p, i) => (
-        <li>
-          <ProjectTile title={p.title} meta={p.meta} href={p.href} external={p.external} image={p.image} />
+      Object.entries(KINDS).map(([kind, label]) => (
+        <button type="button" class="link-quiet" aria-pressed="false" data-show={kind}>
+          {label}
+        </button>
+      ))
+    }
+  </div>
+  <ul class="work-grid" data-work-grid>
+    {
+      PROJECTS.map(({ kind, ...p }, i) => (
+        <li data-kind={kind}>
+          <ProjectTile {...p} ground={grounds[slugOf(p.href)] ?? p.ground} />
           {i === 1 && <HatSpot hat="sprout" class="work-grid__hat" />}
         </li>
       ))
@@ -26,7 +42,47 @@ export const prerender = false;
   </ul>
 </SiteLayout>
 
+<script>
+  /* The filter above the grid: All, or one kind of project. Tiles that stay glide to
+     their new places where the browser can do that; otherwise the grid just changes. */
+  function setUp() {
+    const filter = document.querySelector<HTMLElement>("[data-work-filter]");
+    const grid = document.querySelector<HTMLElement>("[data-work-grid]");
+    if (!filter || !grid || filter.dataset.ready) return;
+    filter.dataset.ready = "";
+    const tiles = [...grid.querySelectorAll<HTMLElement>(":scope > li")];
+    const buttons = [...filter.querySelectorAll<HTMLButtonElement>("button")];
+
+    const show = (kind: string) => {
+      for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.show === kind));
+      for (const li of tiles) li.hidden = kind !== "all" && li.dataset.kind !== kind;
+    };
+
+    filter.addEventListener("click", (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-show]");
+      if (!button || button.getAttribute("aria-pressed") === "true") return;
+      const kind = button.dataset.show!;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (calm || !document.startViewTransition) return show(kind);
+      // Named only for this change, so page-to-page transitions are left as they are.
+      tiles.forEach((li, i) => (li.style.viewTransitionName = `work-tile-${i}`));
+      const done = () => tiles.forEach((li) => (li.style.viewTransitionName = ""));
+      document.startViewTransition(() => show(kind)).finished.then(done, done);
+    });
+  }
+  document.addEventListener("astro:page-load", setUp);
+</script>
+
 <style>
+  .work-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+  .work-filter button[aria-pressed="true"] {
+    color: var(--color-ink);
+  }
   .work-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
