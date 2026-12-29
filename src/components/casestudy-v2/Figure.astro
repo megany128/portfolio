@@ -4,8 +4,12 @@
   caption. `size` holds it to a share of the column; `ratio` gives a set of
   figures one shape ("wide" only caps the height, for a hero); `span` widens
   it inside Columns.
+
+  Media drawn on white has no edge on a white page, so it sits on a tinted
+  `panel` with its caption inside, at the top. That is the default for the
+  media listed in MEDIA_ON_WHITE; `panel` forces it on or off.
 */
-import { MEDIA_SIZES } from "./media-sizes";
+import { MEDIA_ON_WHITE, MEDIA_SIZES, toneOf, type CaseTone } from "./media-sizes";
 
 interface Props {
   src: string;
@@ -19,6 +23,11 @@ interface Props {
   fit?: "cover" | "contain";
   span?: 2;
   eager?: boolean;
+  panel?: boolean;
+  tone?: CaseTone;
+  /** Intrinsic size, for media that is not listed in MEDIA_SIZES (uploads). */
+  width?: number;
+  height?: number;
 }
 const {
   src,
@@ -31,10 +40,12 @@ const {
   fit = "cover",
   span,
   eager = false,
+  panel = MEDIA_ON_WHITE.has(Astro.props.src),
+  tone = toneOf(Astro.props.src),
 } = Astro.props;
 
 const isVideo = src.endsWith(".mp4");
-const [width, height] = MEDIA_SIZES[src] ?? [];
+const [width, height] = MEDIA_SIZES[src] ?? [Astro.props.width, Astro.props.height];
 const hasCaption = Boolean(caption) || Astro.slots.has("default");
 ---
 
@@ -45,7 +56,17 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
   data-ratio={ratio}
   data-fit={ratio && ratio !== "wide" ? fit : undefined}
   data-span={span}
+  data-panel={panel ? "" : undefined}
+  data-tone={panel ? tone : undefined}
 >
+  {
+    panel && hasCaption && (
+      <figcaption class="figure__title t-lead">
+        {caption && <span>{caption}</span>}
+        <slot />
+      </figcaption>
+    )
+  }
   {
     isVideo ? (
       <video
@@ -75,8 +96,8 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
     )
   }
   {
-    hasCaption && (
-      <figcaption class="t-aside c-mute">
+    !panel && hasCaption && (
+      <figcaption class="t-body c-mute">
         {caption && <span>{caption}</span>}
         <slot />
       </figcaption>
@@ -132,6 +153,51 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
   .figure figcaption {
     display: flex;
     flex-direction: column;
+  }
+
+  /* On a panel: a tint of the study's colour all round, the caption at the top in the deep
+     of the same colour, and the picture as a white card with its corners taken off. */
+  .figure[data-panel] {
+    gap: var(--space-4);
+    padding: var(--space-6);
+    /* The painted ground the drawn figures sit on. */
+    background:
+      var(--texture-paint) center / cover,
+      var(--figure-soft);
+  }
+  .figure[data-panel][data-tone="pink"] {
+    --figure-tint: color-mix(in srgb, var(--color-pink-soft) 45%, var(--color-paper));
+    --figure-deep: var(--color-pink-deep);
+    --figure-soft: var(--color-pink-soft);
+    --figure-base: var(--color-pink);
+  }
+  .figure[data-panel][data-tone="teal"] {
+    --figure-tint: color-mix(in srgb, var(--color-teal-soft) 70%, var(--color-paper));
+    --figure-deep: var(--color-teal-deep);
+    --figure-soft: var(--color-teal-soft);
+    --figure-base: var(--color-teal);
+  }
+  .figure[data-panel][data-tone="green"] {
+    --figure-tint: color-mix(in srgb, var(--color-green-soft) 40%, var(--color-paper));
+    --figure-deep: var(--color-green-deep);
+    --figure-soft: var(--color-green-soft);
+    --figure-base: var(--color-green);
+  }
+  .figure[data-panel][data-tone="orange"] {
+    --figure-tint: color-mix(in srgb, var(--color-orange-soft) 60%, var(--color-paper));
+    --figure-deep: var(--color-orange-deep);
+    --figure-soft: var(--color-orange-soft);
+    --figure-base: var(--color-orange);
+  }
+  .figure[data-panel] .figure__title {
+    color: var(--figure-deep);
+  }
+  .figure[data-panel] :is(img, video) {
+    border-radius: var(--space-3);
+    background: var(--color-paper);
+  }
+  .figure[data-panel][data-fit="contain"] :is(img, video) {
+    object-position: center;
   }
 
   @media (max-width: 560px) {

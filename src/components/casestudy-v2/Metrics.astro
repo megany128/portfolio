@@ -17,7 +17,7 @@ const { metrics, label = "Impact" } = Astro.props;
 ---
 
 <section class="metrics" aria-label={label}>
-  <h2 class="t-label c-mute">{label}</h2>
+  <h2 class="t-body c-mute">{label}</h2>
   <ul class="metrics__row">
     {
       metrics.map((m) => (

@@ -10,6 +10,8 @@ import Columns from "../../components/casestudy-v2/Columns.astro";
 import Statement from "../../components/casestudy-v2/Statement.astro";
 import MediaTabs from "../../components/casestudy-v2/MediaTabs.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
+import CalendarSpread from "../../components/casestudy-v2/visuals/CalendarSpread.astro";
+import IdeaOverlap from "../../components/casestudy-v2/visuals/IdeaOverlap.astro";
 
 export const prerender = false;
 
@@ -186,6 +188,8 @@ const toc = [
         their weekly class schedule.
       </p>
 
+      <CalendarSpread />
+
       <CaseSection sub label="Uh oh — was GCal Wrapped doomed?">
         <p>
           If some people didn&rsquo;t even add non-class activities to their GCals, how on earth would we be
@@ -231,6 +235,8 @@ const toc = [
         someone&rsquo;s calendar. Although some ideas were pretty cool, they weren&rsquo;t technically
         feasible.
       </p>
+
+      <IdeaOverlap />
 
       <div class="pare" data-pare>
         <div class="pare__stage">
@@ -333,6 +339,7 @@ const toc = [
       <Figure
         src={`${IMG}/stickers.png`}
         alt="Locked-in and need-a-nap GCal mascot stickers"
+        caption="Locked-in and need-a-nap stickers"
         size="two-thirds"
       />
 
@@ -360,7 +367,7 @@ const toc = [
         It was a pretty quiet launch &mdash; just a couple of posts to the Slack channels we were part of.
       </p>
 
-      <Figure src={`${IMG}/launch-post.png`} alt="Slack launch post announcing GCal Wrapped" />
+      <Figure src={`${IMG}/launch-post.png`} alt="Slack launch post announcing GCal Wrapped" caption="The launch post on Slack" />
 
       <p>
         But after Config, as Simon and I dug into some yummy waffles at a nearby café, we watched the number
@@ -372,6 +379,7 @@ const toc = [
           Each time a new user generated a Wrapped, they opened up a whole new group of friends they could
           potentially share to.
         </p>
+
         <p>
           To boost our reach, we also introduced a referral program to the beginning of the flow, promising
           our exclusive stickers to anyone who referred a certain number of friends to our website. But there
@@ -473,15 +481,20 @@ const toc = [
     gap: var(--space-2);
     max-width: calc((100% - var(--grid-gap-x)) / 2);
   }
+  /* Both lists are drawn on white: they sit on the same tinted panel Figure uses. */
   .pare__stage {
     display: grid;
     width: 100%;
+    padding: clamp(var(--space-3), 4%, var(--space-6));
+    background: color-mix(in srgb, var(--color-teal-soft) 70%, var(--color-paper));
   }
   .pare__stage img {
     grid-area: 1 / 1;
     display: block;
     width: 100%;
     height: auto;
+    border-radius: var(--space-2);
+    background: var(--color-paper);
     visibility: hidden;
   }
   .pare__stage img[data-active] {

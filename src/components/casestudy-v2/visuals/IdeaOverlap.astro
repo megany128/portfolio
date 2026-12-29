@@ -1,0 +1,74 @@
+---
+/*
+  IdeaOverlap — two outlined circles that overlap: the ideas that were relatable and
+  funny, the ideas a calendar could actually support, and, shaded, what sat in both.
+*/
+import VisualFigure from "../VisualFigure.astro";
+---
+
+<VisualFigure
+  tone="teal"
+  label="Paring down the brain dump"
+  alt="Two overlapping circles, one for relatable and funny ideas and one for technically feasible ideas. The overlap is what made the cut."
+>
+  <div class="overlap">
+    <svg viewBox="0 0 440 240" aria-hidden="true">
+      <clipPath id="overlap-a"><circle cx="150" cy="120" r="110"></circle></clipPath>
+      <circle class="overlap__both" cx="290" cy="120" r="110" clip-path="url(#overlap-a)"></circle>
+      <circle cx="150" cy="120" r="110"></circle>
+      <circle cx="290" cy="120" r="110"></circle>
+    </svg>
+    <p class="overlap__text overlap__text--a v-kicker">Relatable and funny</p>
+    <p class="overlap__text overlap__text--both v-say">Made the cut</p>
+    <p class="overlap__text overlap__text--b v-kicker">Technically feasible</p>
+  </div>
+</VisualFigure>
+
+<style>
+  .overlap {
+    position: relative;
+    width: 100%;
+    max-width: calc(var(--space-16) * 7);
+  }
+  .overlap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .overlap circle {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .overlap .overlap__both {
+    fill: var(--v-soft);
+    stroke: none;
+  }
+  .overlap__text {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  /* The middle of each circle's own part, and of what they share. */
+  .overlap__text--a {
+    left: 21.5%;
+    width: 24%;
+  }
+  .overlap__text--both {
+    left: 50%;
+    width: 16%;
+  }
+  .overlap__text--b {
+    left: 78.5%;
+    width: 24%;
+  }
+
+  @media (max-width: 560px) {
+    .overlap :global(.v-say) {
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+    }
+  }
+</style>

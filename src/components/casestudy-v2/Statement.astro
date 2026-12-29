@@ -2,7 +2,8 @@
 /*
   Statement — a sentence set apart from the prose: a problem statement, a
   goal, an insight, or a quote. `accent` marks the one that matters most on
-  the page, in bold; like everything in a case study it stays in ink.
+  the page: a size larger, in bold, with room around it. Like everything in a
+  case study it stays in ink.
 */
 interface Props {
   label?: string;
@@ -13,9 +14,9 @@ const { label, accent = false, quote = false } = Astro.props;
 const Text = quote ? "blockquote" : "p";
 ---
 
-<div class="statement">
-  {label && <p class="t-label c-mute">{label}</p>}
-  <Text class:list={[quote ? "t-quote" : "t-lead", "c-ink", accent && "t-strong"]}>
+<div class="statement" data-accent={accent ? "" : undefined}>
+  {label && <p class="t-body c-mute">{label}</p>}
+  <Text class:list={[quote ? "t-quote" : accent ? "t-title" : "t-lead", "c-ink", accent && "t-strong"]}>
     <slot />
   </Text>
 </div>
@@ -25,5 +26,13 @@ const Text = quote ? "blockquote" : "p";
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+  }
+  .statement[data-accent] {
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+  }
+  .statement[data-accent] > :last-child {
+    max-width: 36ch;
+    text-wrap: balance;
   }
 </style>

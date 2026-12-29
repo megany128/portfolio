@@ -17,7 +17,7 @@ const { title, href, blurb, image } = Astro.props;
   <a class="next__card" href={href} data-cursor="grow" data-pet-ledge>
     <Placeholder class="next__media" src={image} alt="" />
     <span class="next__text">
-      <span class="t-label c-mute">Next up</span>
+      <span class="t-body c-mute">Next up</span>
       <span class="next__title t-lead c-ink">{title}</span>
       {blurb && <span class="next__blurb">{blurb}</span>}
       <span class="next__go c-ink">

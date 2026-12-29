@@ -21,13 +21,13 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
 ---
 
 <header class="head" id="overview">
-  {hero && <Figure src={hero.src} alt={hero.alt} ratio="wide" eager />}
+  {hero && <Figure src={hero.src} alt={hero.alt} ratio="wide" eager panel={false} />}
 
   <div class="head__intro">
     <div class="head__title">
       {
         tags.length > 0 && (
-          <ul class="head__tags t-label c-mute" aria-label="Project type">
+          <ul class="head__tags t-body c-mute" aria-label="Project type">
             {tags.map((tag) => <li>{tag}</li>)}
           </ul>
         )
@@ -49,7 +49,7 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
       <dl class="head__facts" style={`--facts: ${Math.min(facts.length, 4)}`}>
         {facts.map((fact) => (
           <div class="head__fact">
-            <dt class="t-label c-mute">{fact.label}</dt>
+            <dt class="t-body c-mute">{fact.label}</dt>
             <dd class="c-ink">
               {fact.lines.map((line) => <span>{line}</span>)}
             </dd>
@@ -77,10 +77,15 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
     flex-direction: column;
     gap: var(--space-1);
   }
+  /* The quiet label over the heading, as every section has; a dot between the tags. */
   .head__tags {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: 0 var(--space-2);
+  }
+  .head__tags li + li::before {
+    content: "·";
+    margin-right: var(--space-2);
   }
   /* The facts sit side by side, on the same gutters as everything below. */
   .head__facts {
@@ -93,7 +98,7 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
   .head__fact {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-width: 0;
   }
   .head__fact dd {

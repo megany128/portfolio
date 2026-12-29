@@ -1,0 +1,146 @@
+---
+/*
+  VisualFigure — a drawn figure rather than a screenshot. A painted ground in one of
+  the accents, its title at the top in the deep of that colour, and on it one pale
+  panel holding a small, plain diagram: a few words (grey for the labels, black for
+  what is being said), simple shapes and a drawn arrow or two. Nothing casts a shadow.
+  Under it, the caption in grey.
+
+  `tone` picks the colour; the diagram reads the --v-* variables and the .v-* classes
+  below so every figure is drawn the same way. `alt` says what the drawing shows, for
+  anyone who cannot see it.
+*/
+interface Props {
+  alt: string;
+  label?: string;
+  caption?: string;
+  tone?: "pink" | "teal" | "green" | "orange";
+  size?: "full" | "two-thirds" | "half";
+}
+const { alt, label, caption, tone = "teal", size = "full" } = Astro.props;
+---
+
+<figure class="figure visual" data-pet-ledge data-size={size} data-tone={tone}>
+  <div class="visual__panel">
+    {label && <p class="visual__label t-lead">{label}</p>}
+    <div class="visual__drawing t-body" role="img" aria-label={alt}>
+      <slot />
+    </div>
+  </div>
+  {
+    caption && (
+      <figcaption class="t-body c-mute">{caption}</figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .visual {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    width: 100%;
+
+    /* For the diagram. */
+    --v-panel: color-mix(in srgb, var(--color-paper) 96%, var(--color-ink));
+    --v-chip: color-mix(in srgb, var(--color-paper) 90%, var(--color-ink));
+    --v-rule: color-mix(in srgb, var(--color-paper) 78%, var(--color-ink));
+    --v-radius: var(--space-3);
+    --v-radius-small: var(--space-1);
+  }
+  .visual[data-tone="pink"] {
+    --v-base: var(--color-pink);
+    --v-soft: var(--color-pink-soft);
+    --v-deep: var(--color-pink-deep);
+  }
+  .visual[data-tone="teal"] {
+    --v-base: var(--color-teal);
+    --v-soft: var(--color-teal-soft);
+    --v-deep: var(--color-teal-deep);
+  }
+  .visual[data-tone="green"] {
+    --v-base: var(--color-green);
+    --v-soft: var(--color-green-soft);
+    --v-deep: var(--color-green-deep);
+  }
+  .visual[data-tone="orange"] {
+    --v-base: var(--color-orange);
+    --v-soft: var(--color-orange-soft);
+    --v-deep: var(--color-orange-deep);
+  }
+
+  /* The same shares of the column Figure uses. */
+  .visual[data-size="two-thirds"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3 * 2 + var(--grid-gap-x));
+  }
+  .visual[data-size="half"] {
+    max-width: calc((100% - var(--grid-gap-x)) / 2);
+  }
+
+  /* At least as wide-screen as a screenshot; taller when the diagram needs it. */
+  .visual__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    aspect-ratio: 16 / 9;
+    padding: var(--space-6);
+    background:
+      var(--texture-paint) center / cover,
+      var(--v-soft);
+    color: var(--color-ink);
+  }
+  .visual__label {
+    color: var(--v-deep);
+  }
+  .visual__drawing {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: var(--space-10) var(--space-6);
+    border-radius: var(--v-radius);
+    background: var(--v-panel);
+    text-align: center;
+  }
+
+  /* What every diagram is drawn with. */
+  .visual__drawing :global(.v-kicker) {
+    color: var(--color-mute);
+  }
+  .visual__drawing :global(.v-say) {
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    color: var(--color-ink);
+  }
+  .visual__drawing :global(.v-pill) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--v-chip);
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+  .visual__drawing :global(.v-mark) {
+    padding-inline: var(--space-1);
+    background: var(--v-soft);
+    color: inherit;
+  }
+
+  @media (max-width: 560px) {
+    .visual[data-size] {
+      max-width: none;
+    }
+    .visual__panel {
+      aspect-ratio: auto;
+      padding: var(--space-4);
+    }
+    .visual__drawing {
+      padding: var(--space-6) var(--space-4);
+    }
+  }
+</style>

@@ -48,6 +48,9 @@ const { thumbs, captionFor, selected = 0 } = Astro.props;
   .thumbs {
     display: flex;
     gap: var(--space-6);
+    /* Room for the focus ring, which the scrolling row would otherwise clip. */
+    margin: calc(var(--space-1) * -1);
+    padding: var(--space-1);
     overflow-x: auto;
     scrollbar-width: none;
   }

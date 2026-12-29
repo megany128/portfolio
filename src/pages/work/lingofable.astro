@@ -9,6 +9,8 @@ import Figure from "../../components/casestudy-v2/Figure.astro";
 import Columns from "../../components/casestudy-v2/Columns.astro";
 import MediaTabs from "../../components/casestudy-v2/MediaTabs.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
+import ContentGap from "../../components/casestudy-v2/visuals/ContentGap.astro";
+import TestProgress from "../../components/casestudy-v2/visuals/TestProgress.astro";
 
 export const prerender = false;
 
@@ -156,6 +158,8 @@ const toc = [
         <li>Interesting but written for native speakers (and therefore linguistically complex), or</li>
         <li>Boring and written for children.</li>
       </ol>
+
+      <ContentGap />
       <p>
         As a solution, we built Lingofable to generate engaging stories that are exactly tailored towards
         readers — using the specific vocabulary they know, and written to complement their interests /
@@ -223,6 +227,8 @@ const toc = [
         them the option to quit whenever they wanted and come back to the test later, as long as they did at
         least ten questions. They would then be prompted to finish the test on their explore page later.
       </p>
+
+      <TestProgress />
 
       <Columns>
         {comprehensionTest.map((screen) => <Figure src={screen.src} alt={screen.alt} />)}

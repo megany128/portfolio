@@ -82,3 +82,36 @@ export const MEDIA_SIZES: Record<string, [number, number]> = {
   "/images/work/splunk/flow-01-create-investigations.mp4": [1512, 1080],
   "/images/work/splunk/flow-03-auto-apply.mp4": [1512, 1080],
 };
+
+/*
+  Media drawn on white. On a white page it has no edge of its own, so Figure
+  sets it on a tinted panel, with its caption inside.
+*/
+export const MEDIA_ON_WHITE = new Set([
+  "/images/work/cu-reviews/before-roster.png",
+  "/images/work/cu-reviews/edge-case.png",
+  "/images/work/cu-reviews/iteration-01.png",
+  "/images/work/cu-reviews/iteration-02.png",
+  "/images/work/cu-reviews/iteration-03.png",
+  "/images/work/cu-reviews/iteration-final.png",
+  "/images/work/cu-reviews/position-01.png",
+  "/images/work/cu-reviews/position-02.png",
+  "/images/work/cu-reviews/position-03.png",
+  "/images/work/cu-reviews/previous-design.png",
+  "/images/work/cu-reviews/simplified-metrics.png",
+  "/images/work/gcal-wrapped/launch-post.png",
+  "/images/work/gcal-wrapped/stickers.png",
+  "/images/work/lingofable/interaction-sentence.gif",
+  "/images/work/lingofable/interaction-word.gif",
+  "/images/work/splunk/content-sme-findings.png",
+]);
+
+/** The palette colour each case study's panels are tinted with. */
+export type CaseTone = "pink" | "teal" | "green" | "orange";
+const CASE_TONES: Record<string, CaseTone> = {
+  "cu-reviews": "pink",
+  "gcal-wrapped": "teal",
+  lingofable: "green",
+  splunk: "orange",
+};
+export const toneOf = (src: string): CaseTone => CASE_TONES[src.split("/")[3] ?? ""] ?? "teal";

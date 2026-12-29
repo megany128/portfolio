@@ -9,6 +9,7 @@ import Columns from "../../components/casestudy-v2/Columns.astro";
 import Statement from "../../components/casestudy-v2/Statement.astro";
 import ProsCons from "../../components/casestudy-v2/ProsCons.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
+import SentimentMismatch from "../../components/casestudy-v2/visuals/SentimentMismatch.astro";
 
 export const prerender = false;
 
@@ -211,8 +212,7 @@ const toc = [
           {
             beforeAfter.map((item) => (
               <div>
-                <Figure src={item.img} alt={item.alt} ratio="card" fit="contain" />
-                <p class="t-label">{item.label}</p>
+                <Figure src={item.img} alt={item.alt} ratio="card" fit="contain" panel caption={item.label} />
                 <h4 class="c-ink">{item.title}</h4>
                 <ul class="list">
                   {item.points.map((point) => <li>{point}</li>)}
@@ -236,6 +236,8 @@ const toc = [
         &mdash; this makes it <strong>unintuitive</strong> to understand side by side, as there is a mismatch
         between the sentiments of the three gauges.
       </p>
+
+      <SentimentMismatch />
 
       <CaseSection sub label="Taking over design work">
         <p>
@@ -264,6 +266,7 @@ const toc = [
       <Figure
         src={`${IMG}/previous-design.png`}
         alt="Previous metrics design — overall rating with color-coded difficulty and workload bars"
+        caption="Previous metrics design"
         size="two-thirds"
       />
 
@@ -300,6 +303,7 @@ const toc = [
       <Figure
         src={`${IMG}/simplified-metrics.png`}
         alt="Simplified metrics — duplicate overall rating removed"
+        caption="Simplified metrics"
         size="two-thirds"
       />
 
@@ -329,15 +333,13 @@ const toc = [
         {
           iconExplorations.map((exp) => (
             <div>
-              <p class="t-label">{exp.label}</p>
-              <Figure src={exp.img} alt={exp.alt} />
+              <Figure src={exp.img} alt={exp.alt} caption={exp.label} />
               <ProsCons pros={exp.pros} cons={exp.cons} />
             </div>
           ))
         }
         <div>
-          <p class="t-label c-ink">Final selection</p>
-          <Figure src={`${IMG}/iteration-final.png`} alt="Final iconography selection" />
+          <Figure src={`${IMG}/iteration-final.png`} alt="Final iconography selection" caption="Final selection" />
           <ProsCons pros={["Intuitive iconography", "Intuitive star color", "Not cluttered"]} />
         </div>
       </Columns>
@@ -366,13 +368,8 @@ const toc = [
         {
           positioningExplorations.map((exp) => (
             <Columns>
-              <Figure src={exp.img} alt={exp.title} span={2} />
-              <div>
-                <p class="t-label">
-                  {exp.num}. {exp.title}
-                </p>
-                <ProsCons pros={exp.pros} cons={exp.cons} />
-              </div>
+              <Figure src={exp.img} alt={exp.title} span={2} caption={`${exp.num}. ${exp.title}`} />
+              <ProsCons pros={exp.pros} cons={exp.cons} />
             </Columns>
           ))
         }
@@ -394,6 +391,7 @@ const toc = [
         <Figure
           src={`${IMG}/edge-case.png`}
           alt="Empty-state metrics display for classes with no reviews"
+          caption="Empty state for classes with no reviews"
           size="two-thirds"
         />
       </CaseSection>

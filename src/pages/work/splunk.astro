@@ -10,6 +10,8 @@ import Columns from "../../components/casestudy-v2/Columns.astro";
 import Statement from "../../components/casestudy-v2/Statement.astro";
 import ProsCons from "../../components/casestudy-v2/ProsCons.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
+import SchemaDrift from "../../components/casestudy-v2/visuals/SchemaDrift.astro";
+import LongLatencyTable from "../../components/casestudy-v2/visuals/LongLatencyTable.astro";
 
 export const prerender = false;
 
@@ -203,6 +205,8 @@ const toc = [
         changes over time. This causes the data to be incorrectly mapped to the Common Information Model
         (CIM)&rsquo;s standard fields, which ensure that data is normalized consistently.
       </p>
+
+      <SchemaDrift />
       <p>
         This can quickly escalate &mdash; however, the problem with this is that usually, the root cause of
         an issue is not easily identifiable or resolvable due to the complexity of data ingestion.
@@ -243,6 +247,8 @@ const toc = [
         hours), so how would users know how to come back if their corresponding alert was further down the
         page, or even on the next?
       </p>
+
+      <LongLatencyTable />
 
       {
         entryExplorations.map((exp) => (
@@ -297,6 +303,7 @@ const toc = [
       <Figure
         src={`${IMG}/content-sme-findings.png`}
         alt="SME interview findings — key information users want to see"
+        caption="SME interview findings"
         size="two-thirds"
       />
 
