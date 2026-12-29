@@ -6,11 +6,14 @@
   of the design system. There the way back to the top takes the clock's place.
   It stays on screen as the page scrolls.
 */
-import { BIO, DEFAULT_LOCATION } from "../../lib/site";
+import { BIO, DEFAULT_LOCATION, WEATHER_WORDS, type WeatherKind } from "../../lib/site";
+import WeatherIcon from "../ui/WeatherIcon.astro";
 
 interface Props {
   city?: string;
   timeZone?: string;
+  /** The sky there, when there is a recent reading. */
+  weather?: WeatherKind | null;
   /** Sections of the page, in order. */
   toc?: { id: string; label: string }[];
   /** Sibling pages, in order (the design system). */
@@ -20,6 +23,7 @@ interface Props {
 const {
   city = DEFAULT_LOCATION.city,
   timeZone = DEFAULT_LOCATION.timeZone,
+  weather = null,
   toc = [],
   pages = [],
   class: className,
@@ -93,7 +97,20 @@ function formatTime(tz: string) {
       </a>
     ) : (
       <p class="rail__clock">
-        <time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}
+        {weather && (
+          <a
+            class="rail__weather"
+            href="https://open-meteo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Weather data by Open-Meteo.com"
+            aria-label={`${WEATHER_WORDS[weather]} in ${city}. Weather data by Open-Meteo.com`}
+            data-cursor="grow"
+          >
+            <WeatherIcon kind={weather} />
+          </a>
+        )}
+        <span><time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}</span>
       </p>
     )
   }
@@ -123,7 +140,8 @@ function formatTime(tz: string) {
     position: sticky;
   }
   .rail__top {
-    top: var(--rail-inset);
+    /* Under the header, which stays at the top of the window. */
+    top: calc(var(--header-h) + var(--rail-inset));
     display: flex;
     flex-direction: column;
     gap: var(--space-10);
@@ -174,8 +192,20 @@ function formatTime(tz: string) {
   }
   .rail__clock {
     bottom: var(--rail-inset);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     color: var(--color-mute);
     font-variant-numeric: tabular-nums;
+  }
+  .rail__weather {
+    color: inherit;
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rail__weather:hover {
+      color: var(--color-ink);
+    }
   }
   /* The way back up: appears once the top is out of sight. */
   .rail__up {

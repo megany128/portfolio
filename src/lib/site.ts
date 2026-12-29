@@ -33,5 +33,18 @@ export const FOOTER_QUOTE = "Discoveries are out there, waiting to be made. Why 
 export const ACCENTS = ["pink", "teal", "green", "orange"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
-/** Megan's current location; the admin page will be able to change it. */
+/** What the sky is doing where Megan is; one small icon each. */
+export const WEATHER_KINDS = ["sun", "moon", "cloud", "rain", "storm", "fog", "snow"] as const;
+export type WeatherKind = (typeof WEATHER_KINDS)[number];
+export const WEATHER_WORDS: Record<WeatherKind, string> = {
+  sun: "Clear",
+  moon: "Clear night",
+  cloud: "Cloudy",
+  rain: "Rain",
+  storm: "Thunderstorm",
+  fog: "Fog",
+  snow: "Snow",
+};
+
+/** Megan's location until one is set on the admin page (see getLocation in site-server). */
 export const DEFAULT_LOCATION = { city: "Kuala Lumpur", timeZone: "Asia/Kuala_Lumpur" };

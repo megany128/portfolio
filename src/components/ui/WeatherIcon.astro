@@ -1,0 +1,51 @@
+---
+/*
+  WeatherIcon — the sky where Megan is, in eight by eight squares, drawn in
+  the colour of the text beside it.
+*/
+import type { WeatherKind } from "../../lib/site";
+
+interface Props {
+  kind: WeatherKind;
+  class?: string;
+}
+const { kind, class: className } = Astro.props;
+
+const CLOUD = ["...###..", "..#####.", ".#######", "########"];
+const ART: Record<WeatherKind, string[]> = {
+  sun: ["...##...", ".#....#.", "..####..", "#.####.#", "#.####.#", "..####..", ".#....#.", "...##..."],
+  moon: ["...###..", "..###...", ".###....", ".###....", ".###....", ".####..#", "..######", "...####."],
+  cloud: ["........", "........", ...CLOUD, ".######.", "........"],
+  rain: [...CLOUD, "........", ".#..#..#", "#..#..#.", "........"],
+  storm: [...CLOUD, "....##..", "...##...", "....##..", "...#...."],
+  fog: ["........", ".######.", "........", "########", "........", ".######.", "........", "..####.."],
+  snow: [...CLOUD, "........", "#..#..#.", "........", ".#..#..#"],
+};
+
+/* One rect per run of squares in a row. */
+const runs = ART[kind].flatMap((row, y) =>
+  [...row.matchAll(/#+/g)].map((m) => ({ x: m.index ?? 0, y, w: m[0].length }))
+);
+---
+
+<svg
+  class:list={["weather-icon", className]}
+  viewBox="0 0 8 8"
+  width="16"
+  height="16"
+  fill="currentColor"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+  focusable="false"
+>
+  {runs.map((r) => <rect x={r.x} y={r.y} width={r.w} height="1" />)}
+</svg>
+
+<style>
+  .weather-icon {
+    display: block;
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+  }
+</style>

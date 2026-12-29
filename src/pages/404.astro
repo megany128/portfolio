@@ -1,0 +1,194 @@
+---
+/*
+  404 — the page for an address that leads nowhere is a maze. It is ink from
+  edge to edge with the walls in paper lines, the pet stands in a clearing in
+  the middle beside the few words the page has, and somewhere out in the
+  corridors is a sticker. Nothing has to be pressed to begin: he can be walked
+  off at once. The maze itself is src/scripts/games/maze.ts.
+
+  The header stays where it is and works as usual; the way back is in the
+  clearing. There is no footer here: the maze has the rest of the screen.
+*/
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+export const prerender = false;
+---
+
+<SiteLayout title="Page not found — Megan Yap" rail={false} page="404" noindex>
+  <section class="lost" data-lost data-no-text-cursor>
+    <h1 class="lost__code t-display">404</h1>
+    <p class="t-body">There’s nothing at this address</p>
+    <a class="lost__back link t-body" href="/" data-cursor="grow" data-lost-back>Back to Work</a>
+  </section>
+
+  <div class="maze" slot="after" data-maze>
+    <canvas class="maze__canvas" aria-hidden="true"></canvas>
+    <div class="maze__hud t-label" data-maze-hud>
+      <p class="maze__goal">Find what’s hidden</p>
+      <p class="maze__keys">Arrow keys to walk · Shift to run</p>
+      <p class="maze__touch">Hold to walk · further to run</p>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-maze-live></p>
+  </div>
+</SiteLayout>
+
+<style is:global>
+  /* This one page is ink. The header and the page take the palette the other way round
+     (what is paper elsewhere is ink here), so everything in them follows without knowing. */
+  html:has(main[data-page="404"]) {
+    --lost-ink: var(--color-ink);
+    --lost-paper: var(--color-paper);
+    --lost-mute: var(--color-mute-on-ink);
+    --lost-line: color-mix(in srgb, var(--color-paper) 16%, transparent);
+    background: var(--color-ink);
+  }
+  html:has(main[data-page="404"]) :is(.site-header, .page) {
+    --color-paper: var(--lost-ink);
+    --color-ink: var(--lost-paper);
+    --color-ink-soft: var(--lost-mute);
+    --color-mute: var(--lost-mute);
+    --color-line: var(--lost-line);
+    color: var(--color-ink);
+  }
+  /* The maze has everything under the header. */
+  html:has(main[data-page="404"]) :is([data-footer-root], .pet-ground) {
+    display: none;
+  }
+  /* A press anywhere on the page walks him toward it: nothing scrolls or selects under it. */
+  html:has(main[data-page="404"]) .page {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* The words sit in the middle of the screen, a little high: the pet stands under them, and
+     the maze is built around the two together. */
+  main[data-page="404"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: calc(var(--space-16) * 2);
+  }
+  /* No pointer over the maze, the site's own dot included. It comes back over the header and
+     over the words, where there are things to press, and while a press is steering him, to
+     show where he is headed. */
+  @media (pointer: fine) {
+    html:has(main[data-page="404"]) .page,
+    html:has(main[data-page="404"]) .page * {
+      cursor: none;
+    }
+    html:has(main[data-page="404"]):not(:has(:is(.site-header, .lost, .party-player):hover)) .cursor:not([data-down]) {
+      opacity: 0;
+    }
+  }
+</style>
+
+<style>
+  .lost {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 20rem;
+    text-align: center;
+  }
+  .lost__code {
+    font-weight: var(--font-weight-bold);
+  }
+  .lost__back {
+    margin-top: var(--space-2);
+  }
+  /* A phone keeps a corridor's width either side of the words. */
+  @media (max-width: 600px) {
+    .lost {
+      max-width: 11.5rem;
+    }
+  }
+
+  /* ── The maze: drawn over the page, around the words, under the header ── */
+  .maze {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-base);
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out);
+  }
+  .maze[data-on] {
+    opacity: 1;
+  }
+  .maze__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .maze__hud {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--page-pad);
+    color: var(--color-mute-on-ink);
+    white-space: nowrap;
+  }
+  .maze__keys {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .maze__keys {
+      display: block;
+    }
+    .maze__touch {
+      display: none;
+    }
+  }
+  @media (max-width: 600px) {
+    .maze__hud {
+      justify-content: center;
+    }
+    .maze__goal {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .maze {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { getClub } from "../lib/club";
+
+  /* The maze starts by itself, on a cold load and on arriving here from another page. It
+     needs the pet, who may not have woken yet: it asks again for a moment before giving up. */
+  const begin = (tries = 0) => {
+    const main = document.querySelector<HTMLElement>('main[data-page="404"]');
+    if (!main || !document.querySelector("[data-maze]")) return;
+    const giveUp = () => main.isConnected && main.setAttribute("data-maze-off", "");
+    import("../scripts/games/maze")
+      .then((m) => {
+        if (m.startMaze()) return;
+        if (tries < 40) window.setTimeout(() => begin(tries + 1), 50);
+        else giveUp();
+      })
+      .catch(giveUp);
+  };
+  document.addEventListener("astro:page-load", () => begin());
+
+  /* With the sticker from out here already found, the way on is to the card it is on. */
+  const way = () => {
+    const link = document.querySelector<HTMLAnchorElement>("[data-lost-back]");
+    if (!link) return;
+    const has = getClub().found.includes("maze");
+    link.href = has ? "/sticker-club" : "/";
+    link.textContent = has ? "Go to the Sticker Club" : "Back to Work";
+  };
+  document.addEventListener("astro:page-load", way);
+  document.addEventListener("club:change", way);
+</script>

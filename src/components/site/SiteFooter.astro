@@ -30,7 +30,7 @@ const links = [
 
 <Tag class="site-footer-wrap" data-surface="accent" data-footer-root={specimen ? undefined : ""}>
 <div class="site-footer">
-  <p class="site-footer__quote t-quote">{FOOTER_QUOTE}</p>
+  <p class="site-footer__quote t-quote" data-test-unlock={specimen ? undefined : ""}>{FOOTER_QUOTE}</p>
 
   <nav class="site-footer__nav" aria-label={specimen ? undefined : "Footer"}>
     {
@@ -43,6 +43,12 @@ const links = [
           rel={l.external ? "noopener" : undefined}
         >
           {l.label}
+          {l.key === "club" && !specimen && (
+            <span class="site-footer__new">
+              <span class="site-footer__dot" aria-hidden="true" />
+              <span class="sr-only">, new sticker</span>
+            </span>
+          )}
         </a>
       ))
     }
@@ -54,6 +60,7 @@ const links = [
         <p class="site-footer__hello t-body" data-copy-label data-idle="Let’s chat!" data-done="Copied!">
           Let’s chat!
         </p>
+        <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
         <button class="site-footer__email t-lead" type="button" data-copy={EMAIL} aria-label={`Copy ${EMAIL}`}>
           {EMAIL}
           <Icon name="copy" />
@@ -106,6 +113,27 @@ const links = [
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
+  }
+
+  /* Unseen sticker: the same dot as the header's, off the link's top-right. It and its
+     words for screen readers are only there while a sticker is waiting to be seen. */
+  .site-footer__nav :global(.nav-link) {
+    position: relative;
+  }
+  .site-footer__new {
+    display: none;
+  }
+  :global(html[data-club-unseen]) .site-footer__new {
+    display: inline;
+  }
+  .site-footer__dot {
+    position: absolute;
+    top: 0;
+    right: calc(var(--dot-size) * -1);
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border-radius: 50%;
+    background: var(--color-paper);
   }
 
   .site-footer__contact {
@@ -203,6 +231,8 @@ const links = [
       if (btn.dataset.wired) return;
       btn.dataset.wired = "1";
       const label = btn.parentElement?.querySelector<HTMLElement>("[data-copy-label]");
+      // Said once to a screen reader; the line settling back is not news.
+      const status = btn.parentElement?.querySelector<HTMLElement>("[data-copy-status]");
       let timer = 0;
       const swap = (text: string) => {
         if (!label) return;
@@ -221,7 +251,11 @@ const links = [
         }
         window.clearTimeout(timer);
         swap(label?.dataset.done ?? "Copied!");
-        timer = window.setTimeout(() => swap(label?.dataset.idle ?? ""), 1800);
+        if (status) status.textContent = "Email copied";
+        timer = window.setTimeout(() => {
+          swap(label?.dataset.idle ?? "");
+          if (status) status.textContent = "";
+        }, 1800);
       });
     });
   }

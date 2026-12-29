@@ -8,16 +8,15 @@ export const PHOTOS: Thumb[] = [
   { caption: "Image 2: description", alt: "Photo 2" },
   { caption: "Image 3: description", alt: "Photo 3" },
   { caption: "Image 4: description", alt: "Photo 4" },
-  // The fifth has no caption: its slot is where the pet's trivia game starts.
-  { caption: "", alt: "Photo 5", special: "spots" },
+  { caption: "Image 5: description", alt: "Photo 5" },
 ];
 
 export const EXPERIENCE: TimelineItem[] = [
-  { when: "Soon", title: "Google", sub: "Product Designer" },
-  { when: "2026", title: "Google", sub: "Product Design Intern" },
-  { when: "2025", title: "RxPost", sub: "Associate Product Manager & Designer (Contract)" },
-  { when: "2025", title: "Splunk", sub: "Product Design Intern" },
-  { when: "2022", title: "Clear (YC W21)", sub: "Software Engineering Intern" },
+  { when: "Soon", title: "Google", sub: "Product Designer", href: "https://about.google/" },
+  { when: "2026", title: "Google", sub: "Product Design Intern", href: "https://about.google/" },
+  { when: "2025", title: "RxPost", sub: "Associate Product Manager & Designer (Contract)", href: "https://www.rx-post.com" },
+  { when: "2025", title: "Splunk", sub: "Product Design Intern", href: "https://www.splunk.com" },
+  { when: "2022", title: "Clear (YC W21)", sub: "Software Engineering Intern", href: "https://getclearapp.com" },
 ];
 
 /** Add `href` to make a row a link, and `preview.image` for its picture. */
@@ -25,22 +24,32 @@ export const APPEARANCES: TimelineItem[] = [
   {
     when: "2026",
     title: "Florian Boelter’s Best of 2026 Portfolios",
-    preview: { title: "Best of 2026 Portfolios", meta: "List by Florian Boelter" },
+    href: "https://blog.opendoorscareers.com/p/favorite-design-portfolios-2026",
+    preview: { title: "Best of 2026 Portfolios", meta: "Article by Florian Boelter", image: "/images/about/appearances/florian-boelter.jpg" },
   },
   {
     when: "2026",
     title: "Femke van Schoonhoven’s Best of 2026 Portfolios",
-    preview: { title: "Best of 2026 Portfolios", meta: "List by Femke van Schoonhoven" },
+    href: "https://www.youtube.com/watch?v=qBu8FWs-hjQ&t=289s",
+    preview: { title: "Best of 2026 Portfolios", meta: "Video on YouTube", image: "/images/about/appearances/femke.jpg" },
+  },
+  {
+    when: "2026",
+    title: "Jan Haaland’s Every Portfolio of 2026",
+    href: "https://www.casestudy.club/issues/025/",
+    preview: { title: "Every portfolio of 2026", meta: "Newsletter by Jan Haaland", image: "/images/about/appearances/jan-haaland.jpg" },
   },
   {
     when: "2026",
     title: "Minjun Chen’s Designer Interview",
-    preview: { title: "This UX Designer Shipped 3 Side Projects to 12K+ Users", meta: "Interview on YouTube" },
+    href: "https://www.youtube.com/watch?v=7o-axwNnSac",
+    preview: { title: "This UX Designer Shipped 3 Side Projects to 12K+ Users", meta: "Interview on YouTube", image: "/images/about/appearances/minjun-chen.jpg" },
   },
   {
     when: "2026",
-    title: "Bestfolios Editor's Pick",
-    preview: { title: "Editor's Pick", meta: "Feature on Bestfolios" },
+    title: "Bestfolios Editors’ Pick",
+    href: "https://www.bestfolios.com/portfolio/meganyap",
+    preview: { title: "Editors’ Pick", meta: "Feature on Bestfolios", image: "/images/about/appearances/bestfolios.jpg" },
   },
 ];
 

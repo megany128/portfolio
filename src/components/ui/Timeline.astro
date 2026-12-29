@@ -1,7 +1,8 @@
 ---
 /*
   Timeline — the dated lists on About (Experience, Appearances).
-  A row can link out, and can carry a hover preview (see HoverPreview).
+  A row with somewhere to go is a link; without, it is plain text. Either can
+  carry a hover preview (see HoverPreview).
 */
 export interface TimelineItem {
   when: string;
@@ -39,9 +40,7 @@ const { label, items } = Astro.props;
               </a>
             ) : item.preview ? (
               <span
-                class="link"
-                tabindex="0"
-                data-cursor="grow"
+                class="timeline__title"
                 data-preview-title={item.preview.title}
                 data-preview-meta={item.preview.meta}
                 data-preview-image={item.preview.image}
@@ -93,5 +92,11 @@ const { label, items } = Astro.props;
   }
   .timeline__sub {
     color: var(--color-mute);
+  }
+  /* A row that goes somewhere takes the accent under the pointer. */
+  @media (hover: hover) and (pointer: fine) {
+    .timeline__what .link:hover {
+      color: var(--accent);
+    }
   }
 </style>

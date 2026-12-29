@@ -11,8 +11,15 @@ import Rail from "../components/site/Rail.astro";
 import Pet from "../components/site/Pet.astro";
 import Games from "../components/games/Games.astro";
 import Cursor from "../components/site/Cursor.astro";
+import Party from "../components/site/Party.astro";
+import TestPanel from "../components/site/TestPanel.astro";
+import PartyCrew from "../components/site/PartyCrew.astro";
 import { ACCENTS, type NavKey } from "../lib/site";
-import { getLocation } from "../lib/site-server";
+import { getLocation, getWeather } from "../lib/site-server";
+import { PET_LINES_SCRIPT } from "../lib/pet-lines";
+import { getPetOverrides, inlineJson } from "../lib/pet-lines-server";
+import { PET_WHERE_SCRIPT } from "../lib/pet-where";
+import { STICKER_IDS } from "../lib/stickers";
 
 interface Props {
   title?: string;
@@ -25,6 +32,8 @@ interface Props {
   toc?: { id: string; label: string }[];
   /** Sibling pages, listed in the rail (the design system). */
   pages?: { href: string; label: string; current?: boolean }[];
+  /** Names the page on <main data-page>, for anything that behaves differently there (404). */
+  page?: string;
   canonical?: string;
   noindex?: boolean;
 }
@@ -37,19 +46,24 @@ const {
   rail = true,
   toc = [],
   pages = [],
+  page,
   canonical,
   noindex = false,
 } = Astro.props;
 
 /* Where Megan is right now; set on the admin page. */
 const location = rail && !toc.length && !pages.length ? await getLocation(Astro) : null;
+const weather = location ? await getWeather(Astro, location) : null;
+/* Any of the pet's lines that have been changed on the admin page. */
+const petChanges = await getPetOverrides(Astro);
 
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
 const ogImageUrl = new URL(image, Astro.site).href;
 
 /* Runs before first paint so the accent never flashes. A visitor keeps the
-   accent they were dealt. */
-const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS)};function apply(){var a=null;try{a=localStorage.getItem(K)}catch(e){}if(A.indexOf(a)<0){a=A[Math.floor(Math.random()*A.length)];try{localStorage.setItem(K,a)}catch(e){}}document.documentElement.dataset.accent=a;var u=false;try{var c=JSON.parse(localStorage.getItem("club:v1")||"{}");u=(c.found||[]).some(function(i){return (c.seen||[]).indexOf(i)<0})}catch(e){}document.documentElement.toggleAttribute("data-club-unseen",u)}apply();document.addEventListener("astro:after-swap",apply)})();`;
+   accent they were dealt. It also raises the unseen-sticker and party-mode
+   flags, so neither pops in after the page has drawn. */
+const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS)};function apply(){var a=null;try{a=localStorage.getItem(K)}catch(e){}if(A.indexOf(a)<0){a=A[Math.floor(Math.random()*A.length)];try{localStorage.setItem(K,a)}catch(e){}}document.documentElement.dataset.accent=a;var u=false;try{var c=JSON.parse(localStorage.getItem("club:v1")||"{}");u=(c.found||[]).some(function(i){return (c.seen||[]).indexOf(i)<0})}catch(e){}document.documentElement.toggleAttribute("data-club-unseen",u);var p=false,o=false;try{var f=(JSON.parse(localStorage.getItem("club:v1")||"{}").found)||[];p=${JSON.stringify([...STICKER_IDS])}.every(function(i){return f.indexOf(i)>=0});o=p&&localStorage.getItem("site:party")==="on"}catch(e){}document.documentElement.toggleAttribute("data-party-unlocked",p);document.documentElement.toggleAttribute("data-party",o)}apply();document.addEventListener("astro:after-swap",apply)})();`;
 ---
 
 <!doctype html>
@@ -73,7 +87,7 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
 
-    <link rel="icon" type="image/png" href="/portfolio-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <script is:inline set:html={accentScript} />
     <ClientRouter />
@@ -82,17 +96,32 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     <a class="skip-link t-label" href="#main">Skip to content</a>
     <SiteHeader active={active} />
     <div class="page" data-rail={rail ? "" : undefined}>
-      {rail && <Rail city={location?.city} timeZone={location?.timeZone} toc={toc} pages={pages} />}
-      <main id="main" class="page__main">
+      {rail && <Rail city={location?.city} timeZone={location?.timeZone} weather={weather} toc={toc} pages={pages} />}
+      <main id="main" class="page__main" data-page={page}>
         <slot />
       </main>
     </div>
+    <PartyCrew />
     <div class="pet-ground" data-pet-ground="top" aria-hidden="true"></div>
     <SiteFooter active={active} />
     <div class="pet-ground" data-pet-ground="base" aria-hidden="true"></div>
     <slot name="after" />
+    <script is:inline type="application/json" id={PET_LINES_SCRIPT} set:html={inlineJson(petChanges)} />
+    {/* Only where the rail shows the time there: the pet remarks on what the visitor can see. */}
+    {
+      location && (
+        <script
+          is:inline
+          type="application/json"
+          id={PET_WHERE_SCRIPT}
+          set:html={inlineJson({ tz: location.timeZone, sky: weather, at: Date.now() })}
+        />
+      )
+    }
     <Pet />
     <Games />
+    <Party />
+    <TestPanel />
     <Cursor />
   </body>
 </html>

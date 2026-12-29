@@ -12,6 +12,7 @@ const routes = [
   { path: "/work/gcal-wrapped", priority: "0.8" },
   { path: "/work/splunk", priority: "0.8" },
   { path: "/work/lingofable", priority: "0.8" },
+  { path: "/work/cu-reviews", priority: "0.6" },
 ];
 
 export const GET: APIRoute = () => {

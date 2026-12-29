@@ -1,7 +1,8 @@
 ---
 /*
   HoverPreview — the ink card that appears beside the pointer when a link
-  with `data-preview-title` is hovered or focused. One per page.
+  with `data-preview-title` is hovered or focused. One per page. A link with
+  only `data-preview-image` gets the picture alone: no card around it, no words.
   It grows from its bottom-left corner (where the pointer is). Moving from
   one previewed link straight to the next swaps the content with no
   animation, so scanning a list feels instant.
@@ -62,6 +63,18 @@ const { specimen } = Astro.props;
     width: 100%;
     height: var(--preview-media-h);
   }
+  /* The picture alone, edge to edge. */
+  .preview[data-bare] {
+    padding: 0;
+    background: none;
+  }
+  .preview[data-bare] :global(.preview__media) {
+    height: auto;
+    aspect-ratio: 40 / 21;
+  }
+  .preview[data-bare] .preview__text {
+    display: none;
+  }
   .preview__text {
     display: flex;
     flex-direction: column;
@@ -93,6 +106,9 @@ const { specimen } = Astro.props;
     const meta = card.querySelector<HTMLElement>('[data-preview-slot="meta"]')!;
     const media = card.querySelector<HTMLElement>(".preview__media")!;
     const GAP = 16;
+    // Every listener below hangs off this, and goes when the page is swapped out.
+    const listeners = new AbortController();
+    const { signal } = listeners;
     let current: HTMLElement | null = null;
     let tx = 0;
     let ty = 0;
@@ -121,6 +137,7 @@ const { specimen } = Astro.props;
     };
 
     const fill = (el: HTMLElement) => {
+      card.toggleAttribute("data-bare", !el.dataset.previewTitle);
       title.textContent = el.dataset.previewTitle ?? "";
       meta.textContent = el.dataset.previewMeta ?? "";
       const src = el.dataset.previewImage;
@@ -148,12 +165,16 @@ const { specimen } = Astro.props;
       card.removeAttribute("data-open");
     };
 
-    document.addEventListener("pointerover", (e) => {
-      if (e.pointerType === "touch") return;
-      const el = (e.target as Element | null)?.closest<HTMLElement>("[data-preview-title]");
-      if (el && el !== current) open(el, e.clientX, e.clientY);
-      else if (!el && current) close();
-    });
+    document.addEventListener(
+      "pointerover",
+      (e) => {
+        if (e.pointerType === "touch") return;
+        const el = (e.target as Element | null)?.closest<HTMLElement>("[data-preview-title], [data-preview-image]");
+        if (el && el !== current) open(el, e.clientX, e.clientY);
+        else if (!el && current) close();
+      },
+      { signal },
+    );
     document.addEventListener(
       "pointermove",
       (e) => {
@@ -162,17 +183,29 @@ const { specimen } = Astro.props;
         ty = e.clientY;
         if (!raf) raf = requestAnimationFrame(() => place());
       },
-      { passive: true },
+      { passive: true, signal },
     );
-    document.addEventListener("focusin", (e) => {
-      const el = (e.target as Element | null)?.closest<HTMLElement>("[data-preview-title]");
-      if (!el || !el.matches(":focus-visible")) return;
-      const r = el.getBoundingClientRect();
-      open(el, r.left + Math.min(r.width, 96), r.top);
-    });
-    document.addEventListener("focusout", () => current && close());
-    document.addEventListener("scroll", () => current && close(), { passive: true });
-    document.addEventListener("astro:before-swap", close);
+    document.addEventListener(
+      "focusin",
+      (e) => {
+        const el = (e.target as Element | null)?.closest<HTMLElement>("[data-preview-title], [data-preview-image]");
+        if (!el || !el.matches(":focus-visible")) return;
+        const r = el.getBoundingClientRect();
+        open(el, r.left + Math.min(r.width, 96), r.top);
+      },
+      { signal },
+    );
+    document.addEventListener("focusout", () => current && close(), { signal });
+    document.addEventListener("scroll", () => current && close(), { passive: true, signal });
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        close();
+        cancelAnimationFrame(raf);
+        listeners.abort();
+      },
+      { signal },
+    );
   }
   document.addEventListener("astro:page-load", wire);
 </script>

@@ -1,0 +1,1395 @@
+---
+/*
+  Party — what party mode puts on the page once every sticker is found and
+  the switch in the header is on: soft coloured lights drifting over the
+  paper, and a small player in the corner for the music. Both stay put from
+  page to page. The state and the music live in src/lib/party.ts.
+  With it come a few smaller pets (PartyCrew) who dance in a line along the bottom, a
+  crowd meter that fills as the visitor joins in, and, when it is full, the
+  drop: ten seconds of everything at once, under a mirror ball that comes down from
+  behind the header and throws beams of light round the room.
+*/
+
+/* The mirror ball, in squares like the pet: a round of tiles, ink at the rim, pale inside
+   with a bright patch up and to the left, and a scatter of tiles that catch the colours. */
+const BALL = 14;
+type Tile = { x: number; y: number; kind: "rim" | "lit" | "pale" | "mid" | "glint" };
+const TILES: Tile[] = [];
+for (let y = 0; y < BALL; y++) {
+  for (let x = 0; x < BALL; x++) {
+    const d = Math.hypot(x + 0.5 - BALL / 2, y + 0.5 - BALL / 2);
+    if (d > BALL / 2) continue;
+    const kind =
+      d > BALL / 2 - 1
+        ? "rim"
+        : (x * 3 + y * 5) % 7 === 0
+          ? "glint"
+          : Math.hypot(x - 4, y - 4) < 2.2
+            ? "lit"
+            : (x + y) % 2
+              ? "mid"
+              : "pale";
+    TILES.push({ x, y, kind });
+  }
+}
+---
+
+<div class="party-rays" aria-hidden="true" transition:persist="party-rays">
+  <span class="party-rays__beams"></span>
+</div>
+<div class="party-ball" aria-hidden="true" transition:persist="party-ball">
+  <span class="party-ball__drop">
+    <span class="party-ball__line"></span>
+    <svg class="party-ball__ball" viewBox={`0 0 ${BALL} ${BALL}`} shape-rendering="crispEdges">
+      {TILES.map((t) => <rect x={t.x} y={t.y} width="1" height="1" data-tile={t.kind} />)}
+    </svg>
+  </span>
+</div>
+
+<div class="party-lights" data-party-lights aria-hidden="true" transition:persist="party-lights">
+  <span class="party-lights__glow" style="color: var(--color-pink-soft)"></span>
+  <span class="party-lights__glow" style="color: var(--color-teal-soft)"></span>
+  <span class="party-lights__glow" style="color: var(--color-orange-soft)"></span>
+  <span class="party-lights__glow" style="color: var(--color-green-soft)"></span>
+</div>
+
+<div class="party-crowd" transition:persist="party-crowd">
+  <span class="t-body" id="party-crowd-label" data-party-crowd-label>Hype</span>
+  <span
+    class="party-crowd__meter"
+    data-party-crowd
+    role="meter"
+    aria-labelledby="party-crowd-label"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"><i></i></span
+  >
+  <svg class="party-crowd__count" data-party-crowd-count viewBox="0 0 3 5" shape-rendering="crispEdges" aria-hidden="true" data-off
+  ></svg>
+  <span class="party-crowd__left t-body" data-party-crowd-left hidden></span>
+</div>
+
+<section class="party-player" data-party-player aria-label="Party music" transition:persist="party-player">
+  <span class="party-player__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span class="party-player__title t-body" data-party-title></span>
+  <span class="party-player__keys">
+    <button class="party-player__key" type="button" data-party-skip="-1" data-cursor="grow" aria-label="Previous tune">
+      <svg class="party-player__icon party-player__icon--back" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M0 0h2v8H0zM2 1h1v6H2zM3 2h1v4H3zM4 3h1v2H4zM6 0h2v8H6z"></path>
+      </svg>
+    </button>
+    <button class="party-player__key" type="button" data-party-play data-cursor="grow" aria-label="Pause the music">
+      <svg class="party-player__icon" data-icon="pause" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M1 0h2v8H1zM5 0h2v8H5z"></path>
+      </svg>
+      <svg class="party-player__icon" data-icon="play" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M1 0h2v8H1zM3 1h2v6H3zM5 2h1v4H5zM6 3h1v2H6z"></path>
+      </svg>
+    </button>
+    <button class="party-player__key" type="button" data-party-skip="1" data-cursor="grow" aria-label="Next tune">
+      <svg class="party-player__icon" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M0 0h2v8H0zM2 1h1v6H2zM3 2h1v4H3zM4 3h1v2H4zM6 0h2v8H6z"></path>
+      </svg>
+    </button>
+  </span>
+  <button class="party-player__off" type="button" data-party-off data-cursor="grow" aria-label="Turn party mode off"></button>
+</section>
+
+<style is:global>
+  /* ── Lights ──────────────────────────────────────────────────────────
+     Four wide glows in the tune's colours, multiplied over the page so they
+     tint the paper and leave the ink alone. They hold their corners; on each
+     bar the colours move round one place, and the lot lifts on every beat.
+     In the drop they come up full. */
+  .party-lights {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-pet) - 1);
+    overflow: hidden;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--duration-reveal) var(--ease-out),
+      visibility 0s linear var(--duration-reveal);
+  }
+  html[data-party] .party-lights {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  /* A game covers the page: the lights go over it, so it stays a party. */
+  html[data-party]:has([data-invaders]:not([hidden]), [data-pong]:not([hidden])) .party-lights {
+    z-index: calc(var(--z-game) + 2);
+  }
+  .party-lights__glow {
+    position: absolute;
+    width: 90vmax;
+    height: 90vmax;
+    background: radial-gradient(closest-side, currentColor, transparent);
+    opacity: 0.62;
+    transition:
+      color var(--duration-slow) var(--ease-hover),
+      opacity var(--duration-slow) var(--ease-out),
+      transform var(--duration-reveal) var(--ease-out);
+  }
+  html[data-party-drop] .party-lights__glow {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+  .party-lights__glow:nth-child(1) {
+    left: -30vmax;
+    top: -35vmax;
+  }
+  .party-lights__glow:nth-child(2) {
+    right: -30vmax;
+    top: -30vmax;
+  }
+  .party-lights__glow:nth-child(3) {
+    right: -25vmax;
+    bottom: -40vmax;
+  }
+  .party-lights__glow:nth-child(4) {
+    left: -30vmax;
+    bottom: -38vmax;
+  }
+
+  /* ── The dancers ─────────────────────────────────────────────────────
+     Smaller copies of the pet (PartyCrew). Their line is a strip of no height that sits
+     just above the footer and sticks to the bottom of the window until the footer comes
+     up, so the page itself keeps them out of the footer however fast it is scrolled. The
+     script only moves each one along the line and up off it. */
+  .party-crew {
+    position: sticky;
+    bottom: 0;
+    z-index: calc(var(--z-pet) - 1);
+    height: 0;
+    pointer-events: none;
+    visibility: hidden;
+    --pet-w: var(--space-5);
+  }
+  .party-crew[data-live] {
+    visibility: visible;
+  }
+  .party-crew__pet {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    will-change: transform;
+  }
+  .party-crew__figure {
+    position: relative;
+    display: block;
+    transform-origin: 50% 100%;
+  }
+  .party-crew__figure .hat {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+  }
+  /* The 404 page is ink, so there they are drawn the other way round, as the pet is. */
+  html:has(main[data-page="404"]) .party-crew :is(.pet-sprite__body, .pet-sprite__leg) {
+    fill: var(--color-paper);
+  }
+  html:has(main[data-page="404"]) .party-crew .pet-sprite__eye {
+    fill: var(--color-ink);
+  }
+
+  /* ── Player ──────────────────────────────────────────────────────────
+     The same matte window as the pet's speech bubble, in the corner. */
+  .party-player {
+    position: fixed;
+    right: var(--page-pad);
+    /* Clear of the strip along the bottom, where the pet walks. */
+    bottom: calc(var(--space-16) + var(--space-2));
+    z-index: var(--z-popover);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    background: var(--color-matte);
+    -webkit-backdrop-filter: blur(var(--blur-matte));
+    backdrop-filter: blur(var(--blur-matte));
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(var(--space-2));
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out),
+      visibility 0s linear var(--duration-base);
+  }
+  .party-player::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-veil);
+  }
+  /* The pet has walked behind it and the pointer is on it: it thins out so he shows, and
+     where the pointer is on him it lets the press through, so he can be picked up. */
+  html[data-party] .party-player[data-through] {
+    opacity: 0.35;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .party-player[data-grab] {
+    pointer-events: none;
+  }
+  html[data-party] .party-player {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .party-player__title {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  /* The crowd: its own small panel across from the player, so it is not taken for how far
+     the tune has got. It fills as the visitor joins in, and sets off the drop when full. */
+  .party-crowd {
+    position: fixed;
+    left: var(--page-pad);
+    bottom: calc(var(--space-16) + var(--space-2));
+    z-index: var(--z-popover);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: var(--space-10);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    background: var(--color-matte);
+    -webkit-backdrop-filter: blur(var(--blur-matte));
+    backdrop-filter: blur(var(--blur-matte));
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(var(--space-2));
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out),
+      visibility 0s linear var(--duration-base);
+  }
+  html[data-party] .party-crowd {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .party-crowd__meter {
+    position: relative;
+    flex: none;
+    width: var(--space-16);
+    height: var(--space-2);
+    overflow: hidden;
+    /* A tint of ink, so the empty part reads as empty on the ink 404 page too. */
+    background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  }
+  .party-crowd__meter i {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--crowd, 0));
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  /* The mirror ball: out of sight behind the header until the drop, then down on its line
+     with a bounce, and back up (quicker) when the drop is over. */
+  .party-ball,
+  .party-rays {
+    --ball: var(--space-16);
+    --ball-line: var(--space-10);
+  }
+  .party-ball {
+    position: fixed;
+    top: var(--header-h);
+    left: 50%;
+    z-index: calc(var(--z-header) - 1);
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: visibility 0s linear var(--duration-slow);
+  }
+  html[data-party-drop] .party-ball {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .party-ball__drop {
+    position: absolute;
+    top: 0;
+    left: calc(var(--ball) / -2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--ball);
+    transform: translateY(-100%);
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+  html[data-party-drop] .party-ball__drop {
+    transform: translateY(0);
+    transition: transform var(--duration-reveal) var(--ease-bounce);
+  }
+  .party-ball__line {
+    width: var(--border-hairline);
+    height: var(--ball-line);
+    background: var(--color-mute-on-ink);
+  }
+  .party-ball__ball {
+    display: block;
+    width: var(--ball);
+    height: var(--ball);
+  }
+  /* All greys: a mid grey at the rim, paler tiles inside, the brightest up and to the left. */
+  .party-ball__ball [data-tile="rim"] {
+    fill: var(--color-mute-on-ink);
+  }
+  .party-ball__ball [data-tile="lit"] {
+    fill: var(--color-paper);
+  }
+  .party-ball__ball [data-tile="pale"] {
+    fill: color-mix(in srgb, var(--color-fill-soft) 50%, var(--color-paper));
+  }
+  .party-ball__ball [data-tile="mid"] {
+    fill: var(--color-fill-soft);
+  }
+  /* The tiles that catch the light swap colours on each beat. */
+  .party-ball__ball [data-tile="glint"] {
+    fill: var(--color-pink-soft);
+  }
+  .party-ball__ball [data-tile="glint"]:nth-of-type(odd) {
+    fill: var(--color-teal-soft);
+  }
+  html[data-party-beat="b"] .party-ball__ball [data-tile="glint"] {
+    fill: var(--color-orange-soft);
+  }
+  html[data-party-beat="b"] .party-ball__ball [data-tile="glint"]:nth-of-type(odd) {
+    fill: var(--color-green-soft);
+  }
+  /* Its light: eight soft beams from the ball's middle, turning slowly and fading out
+     with distance. A layer of its own over the page, tinting it as the other lights do. */
+  .party-rays {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-pet) - 1);
+    overflow: hidden;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      visibility 0s linear var(--duration-slow);
+  }
+  html[data-party-drop] .party-rays {
+    opacity: 0.7;
+    visibility: visible;
+    transition:
+      opacity var(--duration-reveal) var(--ease-out) var(--duration-slow),
+      visibility 0s;
+  }
+  html[data-party]:has([data-invaders]:not([hidden]), [data-pong]:not([hidden])) .party-rays {
+    z-index: calc(var(--z-game) + 2);
+  }
+  /* On the one ink page, light adds instead of tinting. */
+  html:has(main[data-page="404"]) .party-rays {
+    mix-blend-mode: screen;
+  }
+  .party-rays__beams {
+    position: absolute;
+    top: calc(var(--header-h) + var(--ball-line) + var(--ball) / 2 - 100vmax);
+    left: calc(50% - 100vmax);
+    width: 200vmax;
+    height: 200vmax;
+    background: conic-gradient(
+      transparent 0 8deg,
+      var(--color-pink-soft) 12deg 18deg,
+      transparent 22deg 53deg,
+      var(--color-teal-soft) 57deg 63deg,
+      transparent 67deg 98deg,
+      var(--color-orange-soft) 102deg 108deg,
+      transparent 112deg 143deg,
+      var(--color-green-soft) 147deg 153deg,
+      transparent 157deg 188deg,
+      var(--color-pink-soft) 192deg 198deg,
+      transparent 202deg 233deg,
+      var(--color-teal-soft) 237deg 243deg,
+      transparent 247deg 278deg,
+      var(--color-orange-soft) 282deg 288deg,
+      transparent 292deg 323deg,
+      var(--color-green-soft) 327deg 333deg,
+      transparent 337deg
+    );
+    mask-image: radial-gradient(closest-side, #000 0, transparent 70%);
+  }
+  html[data-party-drop] .party-rays__beams {
+    animation: party-rays 16s linear infinite;
+  }
+  @keyframes party-rays {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* The count before the drop, in the panel: a 3, a 2 and a 1 in square pixels, each landing
+     on its beat with a hop (the script draws and moves it). */
+  .party-crowd__count {
+    flex: none;
+    width: var(--space-3);
+    height: var(--space-5);
+    fill: var(--accent);
+    transform-origin: 50% 100%;
+  }
+  .party-crowd__count[data-off] {
+    display: none;
+  }
+
+  /* In the drop the bar is a clock: the script runs it down, and the seconds left sit
+     beside it. Figures of one width, so the panel does not twitch as they change. */
+  .party-crowd__left {
+    min-width: 2ch;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Four bars that bounce while the music sounds. */
+  .party-player__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: calc(var(--space-1) / 2);
+    height: var(--space-3);
+  }
+  .party-player__bars i {
+    width: calc(var(--space-1) / 2);
+    height: 100%;
+    background: var(--accent);
+    transform-origin: 50% 100%;
+    transform: scaleY(0.25);
+    animation: party-bar 520ms var(--ease-in-out) infinite alternate;
+    animation-play-state: paused;
+  }
+  .party-player__bars i:nth-child(2) {
+    animation-duration: 410ms;
+    animation-delay: -120ms;
+  }
+  .party-player__bars i:nth-child(3) {
+    animation-duration: 630ms;
+    animation-delay: -300ms;
+  }
+  .party-player__bars i:nth-child(4) {
+    animation-duration: 470ms;
+    animation-delay: -60ms;
+  }
+  html[data-party-playing] .party-player__bars i {
+    animation-play-state: running;
+  }
+  @keyframes party-bar {
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  .party-player__keys {
+    display: flex;
+    align-items: center;
+  }
+  .party-player__key,
+  .party-player__off {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--color-ink-soft);
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .party-player__key:active,
+  .party-player__off:active {
+    color: var(--color-ink);
+    transform: scale(0.9);
+  }
+  .party-player__icon {
+    width: var(--space-2);
+    height: var(--space-2);
+    fill: currentColor;
+  }
+  .party-player__icon--back {
+    transform: scaleX(-1);
+  }
+  .party-player__icon[data-icon="play"],
+  html[data-party-playing] .party-player__icon[data-icon="pause"] {
+    display: block;
+  }
+  .party-player__icon[data-icon="pause"],
+  html[data-party-playing] .party-player__icon[data-icon="play"] {
+    display: none;
+  }
+  /* Off: a cross of two hairlines, as on the results panel. */
+  .party-player__off::before,
+  .party-player__off::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--space-3);
+    height: var(--border-hairline);
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .party-player__off::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .party-player__key:hover,
+    .party-player__off:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  /* ── The rest of the page joins in ───────────────────────────────── */
+  @media (hover: hover) and (pointer: fine) {
+    html[data-party] a.tile .tile__media,
+    html[data-party] .next__card .next__media {
+      transition: transform var(--duration-base) var(--ease-bounce);
+    }
+    html[data-party] a.tile:hover .tile__media,
+    html[data-party] .next__card:hover .next__media {
+      transform: rotate(-1deg) scale(1.02);
+    }
+    html[data-party] li:nth-child(even) > a.tile:hover .tile__media {
+      transform: rotate(1deg) scale(1.02);
+    }
+  }
+  /* On every beat the script flips data-party-beat between "a" and "b"; each has its own
+     copy of the keyframes, so the move starts again each time. Pictures bob, the line under
+     the header flashes, the clock and the weather hop. Nothing there is to click moves its
+     words: a tile's picture bobs, its title stays put. */
+  html[data-party-beat="a"] :is(a.tile .tile__media, .next__media, .thumbs__media) {
+    animation: party-bob-a var(--party-beat, 500ms) var(--ease-out);
+  }
+  html[data-party-beat="b"] :is(a.tile .tile__media, .next__media, .thumbs__media) {
+    animation: party-bob-b var(--party-beat, 500ms) var(--ease-out);
+  }
+  html[data-party-beat="a"] :is(li:nth-child(even) > a.tile .tile__media, .thumbs__item:nth-child(even) .thumbs__media) {
+    animation-name: party-bob-b;
+  }
+  html[data-party-beat="b"] :is(li:nth-child(even) > a.tile .tile__media, .thumbs__item:nth-child(even) .thumbs__media) {
+    animation-name: party-bob-a;
+  }
+  @keyframes party-bob-a {
+    30% {
+      transform: translate3d(0, calc(var(--space-1) * -1), 0) rotate(-0.6deg);
+    }
+  }
+  @keyframes party-bob-b {
+    30% {
+      transform: translate3d(0, calc(var(--space-1) * -1.5), 0) rotate(0.6deg);
+    }
+  }
+  html[data-party-drop][data-party-beat] :is(a.tile .tile__media, .next__media, .thumbs__media) {
+    animation-timing-function: var(--ease-bounce);
+    scale: 1.02;
+  }
+  html[data-party-beat="a"] :is(.rail__weather, [data-rail-clock]) {
+    animation: party-hop-a var(--party-beat, 500ms) var(--ease-out);
+  }
+  html[data-party-beat="b"] :is(.rail__weather, [data-rail-clock]) {
+    animation: party-hop-b var(--party-beat, 500ms) var(--ease-out);
+  }
+  @keyframes party-hop-a {
+    30% {
+      translate: 0 calc(var(--space-1) * -1);
+    }
+  }
+  @keyframes party-hop-b {
+    30% {
+      translate: 0 calc(var(--space-1) * -1);
+    }
+  }
+  html[data-party-beat="a"] .site-header {
+    animation: party-line-a var(--party-beat, 500ms) var(--ease-out);
+  }
+  html[data-party-beat="b"] .site-header {
+    animation: party-line-b var(--party-beat, 500ms) var(--ease-out);
+  }
+  @keyframes party-line-a {
+    0%,
+    20% {
+      border-bottom-color: var(--accent);
+    }
+  }
+  @keyframes party-line-b {
+    0%,
+    20% {
+      border-bottom-color: var(--accent);
+    }
+  }
+
+  /* A click throws a few squares of confetti. */
+  .party-bit {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: calc(var(--z-cursor) - 1);
+    width: var(--space-1);
+    height: var(--space-1);
+    pointer-events: none;
+  }
+
+  /* The page's words, cut apart so each can move by itself. */
+  .party-word {
+    display: inline-block;
+    text-decoration: inherit;
+  }
+
+  @media (max-width: 560px) {
+    .party-player {
+      right: var(--space-4);
+    }
+    /* No room beside the player: the crowd sits above it. */
+    .party-crowd {
+      left: auto;
+      right: var(--space-4);
+      bottom: calc(var(--space-16) + var(--space-2) + var(--space-10) + var(--space-2));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .party-player__bars i,
+    html[data-party-beat] :is(a.tile .tile__media, .next__media, .thumbs__media, .rail__weather, [data-rail-clock], .site-header) {
+      animation: none;
+    }
+    .party-lights__glow,
+    .party-crowd,
+    .party-crowd__meter i {
+      transition: none;
+    }
+    html[data-party-drop] .party-lights__glow {
+      transform: none;
+    }
+    .party-ball__drop,
+    html[data-party-drop] .party-ball__drop {
+      transition: none;
+    }
+    .party-rays {
+      transition: none;
+    }
+    html[data-party-drop] .party-rays__beams {
+      animation: none;
+    }
+
+    .party-crew {
+      display: none;
+    }
+    .party-player__bars i {
+      transform: scaleY(0.6);
+    }
+    .party-player {
+      transform: none;
+      transition-property: opacity, visibility;
+    }
+    .party-player__key:active,
+    .party-player__off:active,
+    html[data-party] a.tile:hover .tile__media,
+    html[data-party] .next__card:hover .next__media,
+    html[data-party] li:nth-child(even) > a.tile:hover .tile__media {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import {
+    initParty,
+    partyFill,
+    partyNote,
+    partyState,
+    setParty,
+    skip,
+    startDrop,
+    togglePlay,
+    type PartyState,
+  } from "../../lib/party";
+  import type {} from "../../lib/pet-api";
+  import { getClub } from "../../lib/club";
+  import { STICKER_IDS } from "../../lib/stickers";
+  import { play } from "../../lib/sound";
+  import { fill, petLine, petLines } from "../../lib/pet-lines";
+
+  const SEEN_KEY = "site:party-seen";
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* What the pet says when the party is switched off. */
+  const OVER = petLines("party-over");
+  const pickOne = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]!;
+  const BITS = ["--color-pink", "--color-teal", "--color-green", "--color-orange"];
+
+  function sync(s: PartyState) {
+    document.querySelectorAll<HTMLElement>("[data-party-toggle]").forEach((t) => {
+      t.setAttribute("aria-checked", s.on ? "true" : "false");
+      // Locked, it stays in reach of Tab so the reason can be heard; it only does nothing.
+      if (s.unlocked) t.removeAttribute("aria-disabled");
+      else t.setAttribute("aria-disabled", "true");
+    });
+    // The pointer to the Sticker Club lasts until it is followed, or no longer needed.
+    if (s.unlocked || location.pathname.startsWith("/sticker-club")) hinted = false;
+    document.documentElement.toggleAttribute("data-party-hint", hinted);
+    const title = document.querySelector<HTMLElement>("[data-party-title]");
+    if (title && title.textContent !== s.title) title.textContent = s.title;
+    document
+      .querySelector<HTMLElement>("[data-party-play]")
+      ?.setAttribute("aria-label", s.playing ? "Pause the music" : "Play the music");
+    // The player is out of reach of the keyboard while the party is off.
+    document.querySelector<HTMLElement>("[data-party-player]")?.toggleAttribute("inert", !s.on);
+    if (!s.on) {
+      document.documentElement.removeAttribute("data-party-beat");
+      setCrowd(0);
+      // A count that was under way when the party stopped is put away.
+      const label = document.querySelector<HTMLElement>("[data-party-crowd-label]");
+      if (label && !s.dropping) label.textContent = "Hype";
+      document.querySelector("[data-party-crowd-count]")?.setAttribute("data-off", "");
+    }
+    paint(s, 0);
+    crewSync(s.on);
+  }
+
+  /* Thrown, he leaves squares of colour behind him, and coming down hard he lands on a note
+     and a puff of confetti. Both are read off him from outside: where he is each frame, and
+     the mark he puts on himself when he lands. */
+  let petAt: { x: number; y: number } | null = null;
+  let petTrail = 0;
+  let petTrailAt = 0;
+  function petTail(dt: number) {
+    // Thrown about the page, or batted back and forth in ping pong.
+    const pet = document.querySelector<HTMLElement>(".pet:is([data-mode='roam'], [data-mode='pong'])");
+    const r = pet && !pet.hasAttribute("data-dragging") ? window.pet?.rect() : null;
+    if (!r) {
+      petAt = null;
+      return;
+    }
+    const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const speed = petAt && dt > 0 ? Math.hypot(at.x - petAt.x, at.y - petAt.y) / dt : 0;
+    petAt = at;
+    const now = performance.now();
+    if (speed < 520 || speed > 9000 || now - petTrailAt < 28) return;
+    petTrailAt = now;
+    const sq = document.createElement("span");
+    sq.className = "party-bit";
+    sq.style.background = `var(${BITS[petTrail++ % BITS.length]})`;
+    document.body.append(sq);
+    sq
+      .animate(
+        [
+          { transform: `translate3d(${at.x - 2}px, ${at.y - 2}px, 0) scale(2.5)`, opacity: 0.9 },
+          { transform: `translate3d(${at.x - 2}px, ${at.y - 2}px, 0) scale(0.5) rotate(90deg)`, opacity: 0 },
+        ],
+        { duration: 520, easing: "ease-out", fill: "forwards" },
+      )
+      .finished.finally(() => sq.remove());
+  }
+  new MutationObserver(() => {
+    const pet = document.querySelector(".pet");
+    if (!pet?.hasAttribute("data-land") || !partyState().playing || calm.matches) return;
+    const r = window.pet?.rect();
+    if (!r) return;
+    partyNote();
+    burst(r.left + r.width / 2, r.bottom - 2, 10, 44, -Math.PI / 2);
+    cheer(0.1);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-land"], subtree: true });
+
+  /* ── Lights ──────────────────────────────────────────────────────────
+     Each tune has four colours; on every bar they move round one corner. */
+  function paint(s: PartyState, bar: number) {
+    document.querySelectorAll<HTMLElement>(".party-lights__glow").forEach((glow, i) => {
+      const token = s.palette[(i + bar) % s.palette.length]!;
+      const color = `var(${token})`;
+      if (glow.style.color !== color) glow.style.color = color;
+    });
+  }
+
+  /* ── The crowd ───────────────────────────────────────────────────────
+     Everything the visitor does adds to it and it drains slowly; full, it sets off the drop. */
+  let crowd = 0;
+  function setCrowd(to: number) {
+    crowd = Math.max(0, Math.min(1, to));
+    const meter = document.querySelector<HTMLElement>("[data-party-crowd]");
+    if (!meter) return;
+    meter.style.setProperty("--crowd", crowd.toFixed(3));
+    meter.setAttribute("aria-valuenow", String(Math.round(crowd * 100)));
+  }
+  function cheer(by: number) {
+    const s = partyState();
+    if (!s.on || !s.playing || s.dropping) return;
+    setCrowd(crowd + by);
+    if (crowd >= 1 && startDrop()) {
+      window.pet?.say(petLine("party-build"), 2400);
+      const label = document.querySelector<HTMLElement>("[data-party-crowd-label]");
+      if (label) label.textContent = "Get ready";
+    }
+  }
+
+  /** The count in: 3, 2, 1 in the panel, each a figure three squares by five, hopping in on its beat. */
+  const DIGITS: Record<number, string[]> = {
+    1: ["010", "110", "010", "010", "111"],
+    2: ["111", "001", "111", "100", "111"],
+    3: ["111", "001", "111", "001", "111"],
+  };
+  function count(n: number, ms: number) {
+    const fig = document.querySelector<SVGSVGElement>("[data-party-crowd-count]");
+    const rows = DIGITS[n];
+    if (!fig || !rows) return;
+    fig.replaceChildren();
+    rows.forEach((row, y) =>
+      [...row].forEach((on, x) => {
+        if (on !== "1") return;
+        const sq = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        sq.setAttribute("x", String(x));
+        sq.setAttribute("y", String(y));
+        sq.setAttribute("width", "1");
+        sq.setAttribute("height", "1");
+        fig.append(sq);
+      }),
+    );
+    fig.removeAttribute("data-off");
+    fig.animate(
+      [
+        { transform: "translateY(4px) scale(0.6)" },
+        { transform: "translateY(-6px) scale(1.15)", offset: 0.3 },
+        { transform: "translateY(0) scale(1)", offset: 0.6 },
+        { transform: "translateY(0) scale(1)" },
+      ],
+      { duration: Math.min(520, ms * 0.9), easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }
+
+  /* ── Confetti ────────────────────────────────────────────────────────
+     Squares in the four colours, thrown from a point: all round it for a click, up and
+     across from a corner for the drop. */
+  function burst(x: number, y: number, count: number, reach: number, aim?: number) {
+    if (calm.matches || document.hidden) return;
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement("span");
+      bit.className = "party-bit";
+      bit.style.background = `var(${BITS[(i + Math.floor(x)) % BITS.length]})`;
+      document.body.append(bit);
+      const a = aim === undefined ? (Math.PI * 2 * i) / count + Math.random() * 0.8 : aim + (Math.random() - 0.5) * 0.9;
+      const r = reach * (0.45 + Math.random() * 0.55);
+      const fall = aim === undefined ? 26 : reach * 0.5;
+      const mid = `translate3d(${x + Math.cos(a) * r}px, ${y + Math.sin(a) * r - 10}px, 0) rotate(${Math.random() * 180}deg)`;
+      const end = `translate3d(${x + Math.cos(a) * r * 1.3}px, ${y + Math.sin(a) * r + fall}px, 0) rotate(${Math.random() * 360}deg)`;
+      bit
+        .animate(
+          [
+            { transform: `translate3d(${x}px, ${y}px, 0)`, opacity: 1 },
+            { transform: mid, opacity: 1, offset: 0.45 },
+            { transform: end, opacity: 0 },
+          ],
+          { duration: aim === undefined ? 620 : 1100 + Math.random() * 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" },
+        )
+        .finished.finally(() => bit.remove());
+    }
+  }
+
+  /* ── The dancers ─────────────────────────────────────────────────────
+     A few small pets walk in from the sides and line up along the bottom of the window, or
+     on top of the footer once it is in view. They move to the beat, jump clear of the
+     pointer, and walk back into line. Positions are plain numbers; a frame writes one
+     transform each. */
+  interface Mini {
+    el: HTMLElement;
+    figure: HTMLElement;
+    sprite: Element | null;
+    x: number;
+    /** Height off the floor: 0 standing, negative in the air. */
+    y: number;
+    vx: number;
+    vy: number;
+    /** Not walking home before this time. */
+    wait: number;
+  }
+  const GAP = 44;
+  const WALK = 200;
+  const GRAVITY = 1400;
+  let crew: Mini[] = [];
+  let crewOn = false;
+  let crewRaf = 0;
+  let crewLast = 0;
+
+  const crewRoot = () => document.querySelector<HTMLElement>("[data-party-crew]");
+  const homeX = (i: number) => window.innerWidth / 2 + (i - (crew.length - 1) / 2) * GAP;
+  const sideX = (i: number) => (i < crew.length / 2 ? -GAP * (crew.length - i) : window.innerWidth + GAP * (i + 1));
+
+  function crewSync(on: boolean) {
+    const root = crewRoot();
+    if (!root || calm.matches) return;
+    if (on === crewOn) return;
+    crewOn = on;
+    if (on) {
+      if (!crew.length || !crew[0]!.el.isConnected) {
+        crew = Array.from(root.querySelectorAll<HTMLElement>("[data-crew]"), (el, i) => ({
+          el,
+          figure: el.querySelector<HTMLElement>(".party-crew__figure")!,
+          sprite: el.querySelector(".pet-sprite"),
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          wait: 0,
+        }));
+        crew.forEach((m, i) => (m.x = sideX(i)));
+      }
+      root.setAttribute("data-live", "");
+      // They come in one after another.
+      const now = performance.now();
+      crew.forEach((m, i) => (m.wait = now + 300 + i * 180));
+    }
+    if (!crewRaf) {
+      crewLast = performance.now();
+      crewRaf = requestAnimationFrame(crewTick);
+    }
+  }
+
+  function crewTick(now: number) {
+    crewRaf = 0;
+    const root = crewRoot();
+    if (!root) return;
+    const dt = Math.min(0.05, (now - crewLast) / 1000);
+    crewLast = now;
+    // Where their line is in the window, for the pointer; the page puts it there.
+    const floor = root.getBoundingClientRect().top;
+    const wide = window.innerWidth;
+    let gone = !crewOn;
+    if (crewOn) petTail(dt);
+    crew.forEach((m, i) => {
+      const target = crewOn ? homeX(i) : sideX(i);
+      let walking = false;
+      // The pointer comes through: up and away from it.
+      if (crewOn && m.y === 0 && Math.abs(m.x - mx) < 34 && Math.abs(floor - 12 - my) < 40) {
+        m.vy = -(380 + Math.random() * 160);
+        m.vx = (m.x >= mx ? 1 : -1) * (140 + Math.random() * 160);
+        m.y = -0.01;
+        m.wait = now + 700 + Math.random() * 500;
+        m.figure.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${m.vx > 0 ? 360 : -360}deg)` }], {
+          duration: 520,
+          easing: "ease-out",
+        });
+      }
+      if (m.y < 0) {
+        m.vy += GRAVITY * dt;
+        m.x = Math.max(12, Math.min(wide - 12, m.x + m.vx * dt));
+        m.y = Math.min(0, m.y + m.vy * dt);
+        if (m.y === 0) m.vx = m.vy = 0;
+      } else if (now > m.wait) {
+        const d = target - m.x;
+        if (Math.abs(d) > 0.5) {
+          m.x += Math.sign(d) * Math.min(Math.abs(d), WALK * dt);
+          walking = true;
+        }
+      }
+      if (m.sprite && m.sprite.hasAttribute("data-walking") !== walking) m.sprite.toggleAttribute("data-walking", walking);
+      m.el.style.transform = `translate3d(${(m.x - 10).toFixed(1)}px, ${m.y.toFixed(1)}px, 0)`;
+      if (!crewOn && m.x > -GAP && m.x < wide + GAP) gone = false;
+    });
+    if (gone) {
+      root.removeAttribute("data-live");
+      return;
+    }
+    if (!document.hidden) crewRaf = requestAnimationFrame(crewTick);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && crew.length && !crewRaf && crewRoot()?.hasAttribute("data-live")) {
+      crewLast = performance.now();
+      crewRaf = requestAnimationFrame(crewTick);
+    }
+  });
+
+  /** One beat of the tune's dance, for whoever is standing in line. */
+  function crewBeat(s: PartyState, beat: number, ms: number, drop: boolean) {
+    if (!crewOn || calm.matches) return;
+    const duration = Math.min(520, ms * 0.85);
+    crew.forEach((m, i) => {
+      if (m.y < 0) return;
+      const side = (beat + i) % 2 ? 1 : -1;
+      const frames: Keyframe[] = drop
+        ? [
+            { transform: "translateY(0) scaleY(0.8)" },
+            { transform: `translateY(-22px) rotate(${side * 14}deg) scaleY(1.08)`, offset: 0.4 },
+            { transform: "translateY(0) scaleY(1)" },
+          ]
+        : s.dance === "sway"
+          ? [{ transform: "rotate(0deg)" }, { transform: `rotate(${side * 14}deg)`, offset: 0.4 }, { transform: "rotate(0deg)" }]
+          : s.dance === "wave"
+            ? [{ transform: "translateY(0)" }, { transform: "translateY(-11px)", offset: 0.4 }, { transform: "translateY(0)" }]
+            : [
+                { transform: "translateY(0)" },
+                { transform: `translateY(-6px) rotate(${side * 6}deg)`, offset: 0.35 },
+                { transform: "translateY(0)" },
+              ];
+      m.figure.animate(frames, { duration, easing: "cubic-bezier(0.23, 1, 0.32, 1)", delay: !drop && s.dance === "wave" ? i * 70 : 0 });
+    });
+  }
+
+  /* ── The pet is the DJ ───────────────────────────────────────────────
+     A poke is a drum fill and a move, a different one each time. The move is put on the
+     button around him, which nothing else animates, so it never fights his own dancing. */
+  const MOVES: Keyframe[][] = [
+    [{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(-18px) rotate(180deg)", offset: 0.5 }, { transform: "translateY(0) rotate(360deg)" }],
+    [
+      { transform: "translateY(0) scaleY(0.75)" },
+      { transform: "translateY(-30px) scaleY(1.1)", offset: 0.45 },
+      { transform: "translateY(0) scaleY(1)" },
+    ],
+    [
+      { transform: "translateX(0) rotate(0deg)" },
+      { transform: "translateX(-22px) rotate(-8deg)", offset: 0.35 },
+      { transform: "translateX(18px) rotate(-8deg)", offset: 0.75 },
+      { transform: "translateX(0) rotate(0deg)" },
+    ],
+  ];
+  let move = 0;
+  function petMove(frames: Keyframe[], duration: number) {
+    if (calm.matches) return;
+    const pet = document.querySelector<HTMLElement>(".pet[data-mode='roam'] [data-pet-hit]");
+    pet?.animate(frames, { duration, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }
+
+  /** The first time the switch can be used, it is pointed out and the pet celebrates. Once ever. */
+  let celebrating = false;
+  function announce(s: PartyState) {
+    if (!s.unlocked || celebrating) return;
+    try {
+      if (localStorage.getItem(SEEN_KEY)) return;
+    } catch {
+      return;
+    }
+    celebrating = true;
+    document.documentElement.setAttribute("data-party-new", "");
+    window.setTimeout(() => document.documentElement.removeAttribute("data-party-new"), 9000);
+    // After the sticker's own moment has had its say.
+    window.setTimeout(() => celebrate(), 5200);
+  }
+
+  /* The one celebration: a leap with a full spin, a smaller hop after it, and the news. */
+  const LEAP: Keyframe[] = [
+    { transform: "translateY(0) rotate(0deg)", offset: 0 },
+    { transform: "translateY(calc(var(--space-16) * -1)) rotate(180deg)", offset: 0.3 },
+    { transform: "translateY(0) rotate(360deg)", offset: 0.58 },
+    { transform: "translateY(calc(var(--space-6) * -1)) rotate(360deg)", offset: 0.78 },
+    { transform: "translateY(0) rotate(360deg)", offset: 1 },
+  ];
+  /** He waits until he is on his own feet (not mid-game, not carrying a sticker in), then celebrates. */
+  function celebrate(tries = 0) {
+    if (window.pet && window.pet.mode() !== "roam" && tries < 60) {
+      window.setTimeout(() => celebrate(tries + 1), 500);
+      return;
+    }
+    celebrating = false;
+    // Marked as seen only now, so a page left before he got to it still gets its moment.
+    try {
+      localStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* No storage: he may celebrate again on another page. */
+    }
+    if (partyState().on) return;
+    petMove(LEAP, 1200);
+    window.pet?.say(petLine("party-unlocked"), 4200);
+  }
+
+  document.addEventListener("party:change", (e) => {
+    sync(e.detail);
+    announce(e.detail);
+  });
+
+  /* ── Locked ──────────────────────────────────────────────────────────
+     The switch is there from the first visit, and until every sticker is found a press
+     gets a rattle, a jiggle, the pet saying how many are left, and a dot on the Sticker
+     Club link. */
+  let hinted = false;
+  let lockedNo = 0;
+  function locked(toggle: HTMLElement) {
+    play("locked");
+    if (!calm.matches) {
+      toggle.animate(
+        [0, -3, 3, -2, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 320, easing: "ease-out" },
+      );
+    }
+    const total = STICKER_IDS.length;
+    const have = getClub().found.filter((id) => STICKER_IDS.includes(id)).length;
+    const left = total - have;
+    const lines = petLines(have === 0 ? "party-locked-none" : left === 1 ? "party-locked-one" : "party-locked-some");
+    window.pet?.say(fill(lines[lockedNo++ % lines.length]!, { left, have }), 3200);
+    hinted = true;
+    document.documentElement.setAttribute("data-party-hint", "");
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    const toggle = el.closest<HTMLElement>("[data-party-toggle]");
+    if (toggle && !partyState().unlocked) {
+      locked(toggle);
+    } else if (toggle) {
+      const next = !partyState().on;
+      setParty(next);
+      window.setTimeout(() => window.pet?.say(next ? petLine("party-on") : pickOne(OVER), next ? 2200 : 2800), 300);
+    } else if (el.closest("[data-party-off]")) {
+      setParty(false);
+      window.setTimeout(() => window.pet?.say(pickOne(OVER), 2800), 300);
+      document.querySelector<HTMLElement>("[data-party-toggle]")?.focus({ preventScroll: true });
+    } else if (el.closest("[data-party-play]")) togglePlay();
+    else if (el.closest("[data-pet-hit]")) {
+      if (!partyState().playing) return;
+      partyFill();
+      petMove(MOVES[move++ % MOVES.length]!, 640);
+      cheer(0.12);
+    } else {
+      const by = el.closest<HTMLElement>("[data-party-skip]")?.dataset.partySkip;
+      if (by) skip(by === "-1" ? -1 : 1);
+    }
+  });
+  // A throw at the wall, or a shake, is worth a lot.
+  document.addEventListener("pet:walled", () => cheer(0.2));
+  document.addEventListener("pet:shaken", () => cheer(0.2));
+
+  // Everything lands on the beat.
+  let flip = false;
+  document.addEventListener("party:beat", (e) => {
+    if (calm.matches) return;
+    const { beat, ms, bar, down, drop, toDrop } = e.detail;
+    const s = partyState();
+    const root = document.documentElement;
+    flip = !flip;
+    root.style.setProperty("--party-beat", `${Math.round(Math.min(520, ms * 0.85))}ms`);
+    root.setAttribute("data-party-beat", flip ? "a" : "b");
+    if (down) paint(s, bar);
+    document
+      .querySelector<HTMLElement>("[data-party-lights]")
+      ?.animate([{ opacity: 1 }, { opacity: drop ? 0.7 : 0.8 }], { duration: ms * 0.9, easing: "ease-out" });
+    // The cursor swells with it.
+    document
+      .querySelector<HTMLElement>("[data-site-cursor][data-visible] .cursor__dot")
+      ?.animate([{ transform: `scale(${drop ? 1.7 : 1.35})` }, { transform: "scale(1)" }], {
+        duration: ms * 0.6,
+        easing: "ease-out",
+        composite: "add",
+      });
+    crewBeat(s, beat, ms, drop);
+    if (toDrop >= 1 && toDrop <= 3) count(toDrop, ms);
+    if (drop) {
+      // Cannons in both bottom corners, and everybody jumps.
+      const h = window.innerHeight;
+      const w = window.innerWidth;
+      burst(0, h, 16, h * 0.7, -Math.PI / 3);
+      burst(w, h, 16, h * 0.7, (-Math.PI * 2) / 3);
+      petMove(MOVES[1]!, Math.min(520, ms * 0.85));
+    } else if (crowd > 0) {
+      setCrowd(crowd - 0.012);
+    }
+  });
+  // The drop is on a clock: the hype bar runs down over it, with the seconds left beside it.
+  let dropClock: Animation | null = null;
+  let dropTick = 0;
+  document.addEventListener("party:drop", (e) => {
+    const label = document.querySelector<HTMLElement>("[data-party-crowd-label]");
+    const left = document.querySelector<HTMLElement>("[data-party-crowd-left]");
+    const bar = document.querySelector<HTMLElement>("[data-party-crowd] i");
+    dropClock?.cancel();
+    dropClock = null;
+    window.clearInterval(dropTick);
+    if (label) label.textContent = e.detail.on ? "Drop" : "Hype";
+    if (left) left.hidden = !e.detail.on;
+    document.querySelector("[data-party-crowd-count]")?.setAttribute("data-off", "");
+    if (!e.detail.on) {
+      setCrowd(0);
+      return;
+    }
+    window.pet?.say(petLine("party-drop"), 2000);
+    const ends = performance.now() + e.detail.ms;
+    const show = () => {
+      if (left) left.textContent = `${Math.max(0, Math.ceil((ends - performance.now()) / 1000))}s`;
+    };
+    show();
+    dropTick = window.setInterval(show, 250);
+    dropClock =
+      bar?.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: e.detail.ms, easing: "linear" }) ?? null;
+  });
+
+  // A click anywhere throws confetti and plays a note that fits the tune.
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!partyState().on || document.hidden || !e.isPrimary) return;
+      burst(e.clientX - 2, e.clientY - 2, 12, 52);
+      partyNote();
+      cheer(0.06);
+    },
+    { passive: true },
+  );
+
+  /* Every word on the page shies away from the pointer and springs back, as the title did on
+     the old welcome screen, and the push throbs with the beat. Words are cut apart once the
+     party is on; where each one rests is measured in one pass and kept, so a frame only does
+     arithmetic, and only the few words near the pointer are ever moved. */
+  const RADIUS = 95;
+  const STRENGTH = 26;
+  /* Text that is typed into, redrawn by a script, or part of something that moves by itself;
+     and anything there is to click, which has to stay where the pointer expects it. */
+  const SKIP =
+    "a, button, summary, label, [role='button'], [role='tab'], [role='slider'], [role='switch'], " +
+    "script, style, svg, pre, code, input, textarea, select, option, time, [contenteditable], [aria-live], " +
+    ".pet, [data-sticker-card], [data-party-player], .party-crowd, [data-invaders], [data-pong], [data-results], .spots, " +
+    ".party-word, [data-no-shove]";
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  interface Word {
+    el: HTMLElement;
+    /** Where it rests, in the window, when last measured. */
+    cx: number;
+    cy: number;
+    x: number;
+    y: number;
+  }
+  let words: Word[] = [];
+  let stale = true;
+  let mx = -9999;
+  let my = -9999;
+  let kick = 0;
+  let shoving = 0;
+
+  function splitWords() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) =>
+        !node.nodeValue?.trim() || node.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
+    const texts: Text[] = [];
+    while (walker.nextNode()) texts.push(walker.currentNode as Text);
+    for (const text of texts) {
+      // In a flex or grid row each word would become an item of its own, with the row's gap.
+      const lay = text.parentElement ? getComputedStyle(text.parentElement).display : "";
+      if (lay.includes("flex") || lay.includes("grid")) continue;
+      const parts = document.createDocumentFragment();
+      for (const part of text.data.split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) {
+          parts.append(part);
+          continue;
+        }
+        const word = document.createElement("span");
+        word.className = "party-word";
+        word.textContent = part;
+        parts.append(word);
+      }
+      text.replaceWith(parts);
+    }
+    /* A clock rewrites its own text, so it is moved whole. */
+    document.querySelectorAll<HTMLElement>("time:not(.party-word)").forEach((el) => {
+      if (!el.parentElement?.closest(SKIP)) el.classList.add("party-word");
+    });
+    words = Array.from(document.querySelectorAll<HTMLElement>(".party-word"), (el) => ({ el, cx: 0, cy: 0, x: 0, y: 0 }));
+    stale = true;
+  }
+
+  function measureWords() {
+    stale = false;
+    words = words.filter((w) => w.el.isConnected);
+    for (const w of words) {
+      const r = w.el.getBoundingClientRect();
+      // Measured from where the word rests, not from where it has been pushed to.
+      w.cx = r.width ? r.left + r.width / 2 - w.x : -9999;
+      w.cy = r.top + r.height / 2 - w.y;
+    }
+  }
+
+  function shove() {
+    shoving = 0;
+    const on = partyState().on && !calm.matches && fine.matches;
+    if (on && stale) measureWords();
+    let busy = false;
+    kick *= 0.9;
+    for (const w of words) {
+      let tx = 0;
+      let ty = 0;
+      if (on) {
+        const dx = w.cx - mx;
+        const dy = w.cy - my;
+        if (dx < RADIUS && dx > -RADIUS && dy < RADIUS && dy > -RADIUS) {
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < RADIUS) {
+            const force = (1 - dist / RADIUS) ** 1.4 * STRENGTH * (1 + kick);
+            tx = (dx / dist) * force;
+            ty = (dy / dist) * force;
+          }
+        }
+      }
+      if (!tx && !ty && !w.x && !w.y) continue;
+      w.x += (tx - w.x) * 0.18;
+      w.y += (ty - w.y) * 0.18;
+      if (!tx && !ty && Math.abs(w.x) < 0.05 && Math.abs(w.y) < 0.05) {
+        w.x = w.y = 0;
+        w.el.style.transform = "";
+      } else {
+        busy = true;
+        w.el.style.transform = `translate3d(${w.x.toFixed(2)}px, ${w.y.toFixed(2)}px, 0)`;
+      }
+    }
+    if (busy) shoving = requestAnimationFrame(shove);
+  }
+  const wakeShove = () => {
+    if (!shoving && words.length && !document.hidden) shoving = requestAnimationFrame(shove);
+  };
+  /* Anything that moves the page under the pointer means measuring again, the next time it matters. */
+  const outdate = () => {
+    stale = true;
+  };
+  window.addEventListener("scroll", outdate, { passive: true, capture: true });
+  window.addEventListener("resize", outdate, { passive: true });
+  document.addEventListener("pet:layout", outdate);
+  document.addEventListener("click", () => window.setTimeout(outdate, 400));
+
+  /* The player gets out of the way of the pet: see .party-player[data-through]. */
+  function seeThrough() {
+    const player = document.querySelector<HTMLElement>("[data-party-player]");
+    if (!player) return;
+    const p = player.getBoundingClientRect();
+    const r = window.pet?.rect();
+    const on = mx >= p.left && mx <= p.right && my >= p.top && my <= p.bottom;
+    const behind = !!r && r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom;
+    const onPet = !!r && mx >= r.left - 4 && mx <= r.right + 4 && my >= r.top - 4 && my <= r.bottom + 4;
+    player.toggleAttribute("data-through", on && behind);
+    player.toggleAttribute("data-grab", on && behind && onPet);
+  }
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch" || !partyState().on) return;
+      mx = e.clientX;
+      my = e.clientY;
+      seeThrough();
+      if (words.length) wakeShove();
+    },
+    { passive: true },
+  );
+  document.addEventListener("party:beat", () => {
+    kick = 0.6;
+    wakeShove();
+  });
+  document.addEventListener("party:change", (e) => {
+    if (e.detail.on && !words.length) splitWords();
+    wakeShove();
+  });
+
+  document.addEventListener("astro:page-load", () => {
+    initParty();
+    sync(partyState());
+    announce(partyState());
+    words = [];
+    if (partyState().on) splitWords();
+  });
+</script>

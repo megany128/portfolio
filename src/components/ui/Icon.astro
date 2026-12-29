@@ -1,9 +1,9 @@
 ---
 /*
-  Icon — the six glyphs, drawn through a CSS mask so they
+  Icon — the seven glyphs, drawn through a CSS mask so they
   take `currentColor` (mute in the header, accent-soft in the footer).
 */
-export type IconName = "email" | "x" | "linkedin" | "github" | "copy" | "pencil";
+export type IconName = "email" | "x" | "linkedin" | "github" | "copy" | "pencil" | "resume";
 
 interface Props {
   name: IconName;
@@ -19,6 +19,7 @@ const SIZES: Record<IconName, [number, number]> = {
   github: [16, 15.6053],
   copy: [12, 12],
   pencil: [12, 12],
+  resume: [20, 20],
 };
 
 const { name, size, class: className } = Astro.props;

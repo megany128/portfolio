@@ -47,7 +47,7 @@
  * Type roles. Six roles cover every text layer in the Figma file.
  */
 @layer components {
-  /* 12/16 — the default voice. Almost everything. */
+  /* 14/20 — the default voice. Almost everything. */
   .t-body {
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -57,12 +57,12 @@
     font-variation-settings: "opsz" var(--opsz-text);
   }
 
-  /* 12 bold — the one highlighted word, card names inherit the weight. */
+  /* Bold — the one highlighted word, card names inherit the weight. */
   .t-strong {
     font-weight: var(--font-weight-bold);
   }
 
-  /* 12 italic — captions, hints, quiet asides. */
+  /* 14/20 italic — captions, hints, quiet asides. */
   .t-aside {
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -71,7 +71,7 @@
     font-variation-settings: "opsz" var(--opsz-aside);
   }
 
-  /* 16/21 — footer email. */
+  /* 18/24 — footer email. */
   .t-lead {
     font-family: var(--font-sans);
     font-size: var(--text-lead);
@@ -80,7 +80,7 @@
     font-variation-settings: "opsz" var(--opsz-aside);
   }
 
-  /* 16/21 italic — the footer quote. */
+  /* 18/24 italic — the footer quote. */
   .t-quote {
     font-family: var(--font-sans);
     font-size: var(--text-lead);
@@ -89,7 +89,7 @@
     font-variation-settings: "opsz" var(--opsz-aside);
   }
 
-  /* 24/31 bold — page headline (sticker club). */
+  /* 24/32 bold — page headline (sticker club). */
   .t-title {
     font-family: var(--font-sans);
     font-size: var(--text-title);
@@ -98,7 +98,27 @@
     font-variation-settings: "opsz" var(--opsz-text);
   }
 
-  /* 12/14 mono caps — navigation and section labels. */
+  /* 32/40 — the heading of a case-study section. */
+  .t-display {
+    font-family: var(--font-sans);
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: -0.01em;
+    font-variation-settings: "opsz" var(--opsz-display);
+    text-wrap: balance;
+  }
+  /* 24/32 — a heading inside a section. */
+  .t-heading {
+    font-family: var(--font-sans);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: var(--font-weight-regular);
+    font-variation-settings: "opsz" var(--opsz-display);
+    text-wrap: balance;
+  }
+
+  /* 14/20 mono caps — navigation and section labels. */
   .t-label {
     font-family: var(--font-mono);
     font-size: var(--text-label);

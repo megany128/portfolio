@@ -13,8 +13,13 @@ interface Props {
   id: StickerId;
   /** On the visitor's own card: placed on the card itself, so it can be peeled off and moved. */
   free?: boolean;
+  /** On another visitor's card: where they moved it to, as fractions of the card, and its tilt. */
+  at?: { x: number; y: number; r: number };
 }
-const { id, free = false } = Astro.props;
+const { id, free = false, at } = Astro.props;
+const placed = at
+  ? `left: ${at.x * 100}%; top: ${at.y * 100}%; transform: translate(-50%, -50%) rotate(${at.r}deg)`
+  : undefined;
 const sticker = STICKERS.find((s) => s.id === id)!;
 ---
 
@@ -24,8 +29,9 @@ const sticker = STICKERS.find((s) => s.id === id)!;
       class="sticker"
       data-sticker={id}
       data-free={free ? "" : undefined}
+      data-placed={at ? "" : undefined}
       hidden={free}
-      style={free ? `--sticker-art: url("${sticker.art}")` : undefined}
+      style={free ? `--sticker-art: url("${sticker.art}")` : placed}
     >
       <span class="sticker__front">
         <img class="sticker__art" src={sticker.art} alt={sticker.name} draggable="false" />
@@ -60,11 +66,14 @@ const sticker = STICKERS.find((s) => s.id === id)!;
     rotate: var(--sticker-tilt);
   }
   /* Free stickers are sized from the card and positioned by left/top. */
-  .sticker[data-free] {
+  .sticker[data-free],
+  .sticker[data-placed] {
     --sticker-w: 15.92cqw;
     --sticker-h: 18.23cqw;
     translate: none;
     rotate: none;
+  }
+  .sticker[data-free] {
     touch-action: none;
     will-change: transform;
   }

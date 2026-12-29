@@ -15,12 +15,18 @@ import { HATS } from "../../lib/club";
 ---
 
 <div class="pet" data-site-pet data-zone="footer" data-dir="1" data-mode="roam" transition:persist="site-pet">
-  <button class="pet__hit" type="button" data-pet-hit aria-label="Pet">
+  <button
+    class="pet__hit"
+    type="button"
+    data-pet-hit
+    aria-label="Pet. Enter pokes him, Up opens his hats, Left and Right shake him."
+  >
     <span class="pet__figure">
       <span class="pet__hat" data-pet-hat>
         {HATS.map((h) => <Hat hat={h.id} />)}
       </span>
       <PetSprite />
+      <img class="pet__carry" data-pet-carry alt="" draggable="false" hidden />
       <span class="pet__wand">
         <svg viewBox="0 0 8 22" shape-rendering="crispEdges" aria-hidden="true">
           <rect x="-2" y="13" width="5" height="2"></rect>
@@ -102,13 +108,111 @@ import { HATS } from "../../lib/club";
   }
   /* A game has him: keep him above its layer, still under the cursor. */
   .pet[data-mode="invaders"],
-  .pet[data-mode="trivia"] {
+  .pet[data-mode="pong"],
+  .pet[data-mode="maze"] {
     z-index: calc(var(--z-game) + 1);
+  }
+  /* Walked about by a game, not picked up. */
+  .pet[data-mode="maze"] .pet__hit,
+  .pet[data-mode="carry"] .pet__hit {
+    pointer-events: none;
+  }
+  /* The 404 page is ink from edge to edge, so there he is drawn the other way round: a paper
+     body with ink eyes. His hat keeps its colours. (The other games bring their own ground,
+     and he is ink on it as usual.) */
+  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) {
+    color: var(--color-paper);
+    --hat-ink: var(--color-paper);
+    --hat-detail: var(--color-ink);
+  }
+  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) :is(.pet-sprite__body, .pet-sprite__leg) {
+    fill: var(--color-paper);
+  }
+  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__eye {
+    fill: var(--color-ink);
+  }
+  html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__swirl {
+    stroke: var(--color-ink);
+  }
+  /* And what he says there is on plain paper, so it reads on the ink. */
+  html:has(main[data-page="404"]) .pet .pet__say {
+    background: var(--color-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html:has(main[data-page="404"]) .pet .pet__say .bubble {
+    background: none;
+    color: var(--color-ink);
+  }
+  /* That page is a maze, and he is in it from the start: he is not seen wandering about
+     before it has him. (If the maze cannot start, the page says so and he is let out.) */
+  html:has(main[data-page="404"]:not([data-maze-off])) .pet[data-mode="roam"] {
+    visibility: hidden;
+  }
+  /* Running: the same two steps, quicker. */
+  .pet[data-running] .pet-sprite[data-walking] .pet-sprite__leg--l {
+    animation-duration: 200ms;
+  }
+  .pet[data-running] .pet-sprite[data-walking] .pet-sprite__leg--r {
+    animation-duration: 200ms;
+    animation-delay: -100ms;
+  }
+
+  /* Something held over his head: a sticker he is bringing to its card. It steps with him. */
+  .pet__carry {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--pet-lift) - var(--space-1));
+    width: calc(var(--pet-w) * 1.25);
+    max-width: none;
+    height: auto;
+    translate: -50% 0;
+    rotate: 5deg;
+    pointer-events: none;
+  }
+  /* What he says goes above what he holds. */
+  .pet:has(.pet__carry:not([hidden])) .pet__above {
+    bottom: calc(100% + var(--pet-lift) + var(--pet-w) * 1.44 + var(--space-2));
+  }
+  .pet__carry[hidden] {
+    display: none;
+  }
+  .pet:has(.pet-sprite[data-walking]) .pet__carry {
+    animation: pet-carry 360ms steps(1, end) infinite;
+  }
+  @keyframes pet-carry {
+    50% {
+      translate: -50% calc(var(--space-1) / -2);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pet:has(.pet-sprite[data-walking]) .pet__carry {
+      animation: none;
+    }
+  }
+
+  /* Ping pong: legs and hat tucked away, he is a square that spins about its middle. */
+  .pet[data-mode="pong"] .pet__hat,
+  .pet[data-mode="pong"] .pet__wand {
+    visibility: hidden;
+  }
+  /* His legs draw up under him. */
+  .pet[data-mode="pong"] .pet-sprite__leg {
+    animation: none;
+    transform: translateY(-9.6px);
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  .pet[data-mode="pong"] .pet__figure {
+    transform-origin: 50% calc(var(--pet-w) / 2);
+    transform: rotate(var(--pet-spin, 0deg));
+    transition: none;
+  }
+  .pet[data-mode="pong"] .pet__hit {
+    pointer-events: none;
   }
 
   /* The arrow keys steer him in a game: no focus ring while they do. */
-  .pet[data-mode="invaders"] .pet__hit:focus-visible,
-  .pet[data-mode="trivia"] .pet__hit:focus-visible {
+  .pet[data-mode="invaders"] .pet__hit:focus-visible {
     outline: none;
   }
 
@@ -173,7 +277,7 @@ import { HATS } from "../../lib/club";
   }
   .pet .pet-sprite__swirl {
     transform-box: fill-box;
-    transform-origin: 50% 60%; /* the spiral's own centre: its box is taller above it */
+    transform-origin: 50% 50%;
   }
   .pet[data-face="dizzy"] .pet-sprite__swirl {
     animation: pet-eye-spin 700ms linear infinite;
@@ -517,112 +621,92 @@ import { HATS } from "../../lib/club";
   import { HAT_ART, HAT_UNITS } from "../../lib/hats";
   import { STICKER_IDS } from "../../lib/stickers";
   import { play } from "../../lib/sound";
+  import { partyTried } from "../../lib/party";
   import type { PetApi, PetMode } from "../../lib/pet-api";
+  import { fill, petLine, petLines, type PetGroupId } from "../../lib/pet-lines";
+  import { whereGroups } from "../../lib/pet-where";
 
-  /* ── What he says ──────────────────────────────────────────────────── */
-  const FIRST = "You found me!";
-  const FREE = "I'm free!!!";
+  /* ── What he says ──────────────────────────────────────────────────
+     The words themselves are in lib/pet-lines, where the admin page can change them. */
+  const FIRST = petLine("first-hello");
+  const FREE = petLine("freed");
   /* Clicked in the footer before he has ever been let out, in order. */
-  const FOOTER_CLICKS = ["hi!", "oh hi", "let me out!", "can you get me out of here?", "drag me out, please"];
-  const FOOTER_PLEAS = [
-    "let me out!",
-    "can you get me out of here?",
-    "drag me out, please",
-    "pick me up and drag me up there",
-    "LET ME OUT!!!",
-    "it's cramped down here",
-  ];
-  const CLICK_MILD = ["heya!", "hi there", "sup", "yo", "oh hi"];
-  const CLICK_MEH = ["still here", "again?", "hi again", "yes?", "pspsps"];
-  const CLICK_ANNOYED = ["why do you keep poking me?", "stop that", "okay okay", "quit it", "enough."];
-  const CLICK_DONE = ["rude.", "really?", "ow.", "i'm not a button", "stop!"];
-  const DRAG = ["where are you taking me?", "put me down!", "wheeee", "careful, careful", "oh no"];
-  const DRAG_OUT = ["yes! up, up!", "keep going!", "to the page!"];
-  const DROP = ["phew", "back to it", "thanks i guess", "okay okay"];
-  const SO_CLOSE = ["so close!", "higher! onto the page!", "almost. try again?"];
-  const FREE_AGAIN = ["free again!", "fresh air!", "much better"];
-  const BACK_HOME = ["back home", "cozy in here", "okay okay i'll stay"];
-  const DIZZY = ["whoaa....", "ugh.", "...stars", "head spinny"];
-  const IDLE = ["just walking", "dum de dum", "anyone there?", "hmm", "psst", "megan hasn't fed me in three days"];
+  const FOOTER_CLICKS = petLines("footer-clicks");
+  const FOOTER_PLEAS = petLines("footer-pleas");
+  const CLICK_MILD = petLines("click-mild");
+  const CLICK_MEH = petLines("click-meh");
+  const CLICK_ANNOYED = petLines("click-annoyed");
+  const CLICK_DONE = petLines("click-done");
+  /* Once a visit: {nth} is the count of every poke he has ever had. */
+  const POKE_COUNT = petLine("poke-count");
+  const DRAG = petLines("drag");
+  const DRAG_OUT = petLines("drag-out");
+  const DROP = petLines("drop");
+  const SO_CLOSE = petLines("so-close");
+  const FREE_AGAIN = petLines("free-again");
+  const BACK_HOME = petLines("back-home");
+  const DIZZY = petLines("dizzy");
+  const IDLE = petLines("idle");
   /* What he notices about the page he is on. */
-  const PAGE_WORK = ["megan made all of these", "click one. they're good.", "which one first?"];
-  const PAGE_CASE = ["this one's a long read", "so many screens", "scroll, i'll hold on", "read to the end. trust me."];
-  const PAGE_ABOUT = ["that's megan!", "click the photos", "the fifth photo is odd...", "she likes board games"];
-  const PAGE_SYSTEM = ["so this is what i'm made of", "everything in its place", "look at all the colours", "hey, that's me!"];
-  const DRAW_TIP = "psst. you can draw on your card";
-  const PAGE_CLUB_NONE = ["no stickers yet...", "they're hidden all over", "find one and you get a card"];
-  const PAGE_CLUB_SOME = ["oooh, look at your stickers", "nice card!", "you can draw on your card", "try peeling one off"];
-  const PAGE_CLUB_ALL = ["oooh, look at all your stickers", "a full card!!", "you found every one", "peel one off. go on."];
+  const PAGE_WORK = petLines("page-work");
+  const PAGE_CASE = petLines("page-case");
+  /* Only until the hat at the end of a case study is found. */
+  const PAGE_CASE_HINT = petLine("page-case-hint");
+  /* What he knows about each case study, said along with the lines above. */
+  const PAGE_CASES: Record<string, string[]> = {
+    "gcal-wrapped": petLines("page-case-gcal-wrapped"),
+    splunk: petLines("page-case-splunk"),
+    lingofable: petLines("page-case-lingofable"),
+    "cu-reviews": petLines("page-case-cu-reviews"),
+  };
+  const PAGE_ABOUT = petLines("page-about");
+  const PAGE_SYSTEM = petLines("page-system");
+  /* Only until the hat hidden on that page is found. */
+  const PAGE_SYSTEM_HINT = petLine("page-system-hint");
+  const PAGE_LOST = petLines("page-lost");
+  const STICKER_NEW = petLines("sticker-new");
+  const STICKER_ALL = petLine("sticker-all");
+  const KEY_OUT = petLine("key-out");
+  const DRAW_TIP = petLine("draw-tip");
+  /* What he says to the first three pokes on the Sticker Club page. */
+  const CARD_TIPS = petLines("card-tips");
+  const PARTY_ASK = petLines("party-ask");
+  /* Poked while the party is on. */
+  const PARTY_POKE = petLines("party-poke");
+  const PARTY = petLines("party");
+  const PAGE_CLUB_NONE = petLines("page-club-none");
+  const PAGE_CLUB_SOME = petLines("page-club-some");
+  /* With the lines above while some are still to find: {found} and {left} are counts. */
+  const CLUB_PROGRESS = petLine("club-progress");
+  const PAGE_CLUB_ALL = petLines("page-club-all");
   /* Only where there is something to stand on. */
-  const IDLE_LEDGES = ["i bet i could stand on one of those...", "try dropping me on something!"];
-  const IDLE_FOOTER = [
-    "dum de dum",
-    "anyone there?",
-    "psst",
-    "hello? up there?",
-    "it's cramped down here",
-    "i can see the page from here...",
-    "megan hasn't fed me in three days",
-  ];
-  const IDLE_HOME = ["cozy in here", "just walking", "dum de dum", "hmm"];
-  const IDLE_NO_HATS = ["i've lost my hats...", "seen a hat anywhere?"];
-  const IDLE_SOME_HATS = ["nice hat, right?", "i think i have more hats somewhere", "i could change hats, you know"];
-  const LEDGE_LAND = [
-    "nice view up here",
-    "i can see everything!",
-    "ooh a perch",
-    "cozy spot",
-    "i live here now",
-    "higher ground!",
-    "king of the hill",
-    "don't look down",
-  ];
-  const LEDGE_IDLE = [
-    "kinda high up huh",
-    "wonder what's below",
-    "living on the edge",
-    "i'm supervising",
-    "overseeing operations",
-    "this is my domain now",
-    "megan can't reach me up here",
-    "contemplating existence",
-    "this project looks cool",
-    "i'm guarding this one",
-    "click it! click it!",
-    "megan worked hard on this",
-    "i helped (i didn't)",
-  ];
-  const LEDGE_FALL = [
-    "AHHH",
-    "woah woah woah",
-    "not again!",
-    "gravity why",
-    "i slipped!!",
-    "mayday mayday",
-    "aaand down we go",
-  ];
+  const IDLE_LEDGES = petLines("idle-ledges");
+  const IDLE_FOOTER = petLines("idle-footer");
+  const IDLE_HOME = petLines("idle-home");
+  const IDLE_PONG = petLines("idle-pong");
+  const IDLE_NO_HATS = petLines("idle-no-hats");
+  const IDLE_SOME_HATS = petLines("idle-some-hats");
+  /* How many hats are still to find: {n}. */
+  const HATS_LEFT_ONE = petLine("hats-left-one");
+  const HATS_LEFT_MANY = petLine("hats-left-many");
+  const LEDGE_LAND = petLines("ledge-land");
+  const LEDGE_IDLE = petLines("ledge-idle");
+  /* Only when what he is standing on is one of the projects. */
+  const LEDGE_IDLE_TILE = petLines("ledge-idle-tile");
+  const LEDGE_FALL = petLines("ledge-fall");
   /* The page moves under him while he is up on something. */
-  const LEDGE_WOBBLE = [
-    "w-woah!",
-    "hey! steady!",
-    "earthquake!!",
-    "whoaaa",
-    "i'm gonna fall!",
-    "hold on hold on",
-    "the ground is moving!",
-    "stop scrolling!",
-    "ahhh shaky!",
-    "too wobbly!!",
-  ];
-  const HAT_THANKS = ["ooh, for me?", "thanks!", "how do i look?", "fits great"];
-  const HAT_WIZARD = ["i'm a wizard!!", "abracadabra!", "ooh. fancy."];
-  const HAT_ALL = "that's all my hats!";
-  const HAT_HINT_MOUSE = "right-click me to change hats";
-  const HAT_HINT_TOUCH = "press and hold me to change hats";
+  const LEDGE_WOBBLE = petLines("ledge-wobble");
+  const HAT_THANKS = petLines("hat-thanks");
+  const HAT_WIZARD = petLines("hat-wizard");
+  const HAT_ALL = petLine("hat-all");
+  const HAT_HINT_MOUSE = petLine("hat-hint-mouse");
+  const HAT_HINT_TOUCH = petLine("hat-hint-touch");
   /** How long a press is held, without moving, before the wardrobe opens. */
   const HOLD_MS = 480;
-  const HAT_SWAP = ["how do i look?", "ooh, fancy", "this one's nice", "very me"];
-  const HAT_OFF = ["hat off", "just me"];
+  /** How fast (px/s) a thrown pet must meet the side of the screen to start ping pong. */
+  const WALL_SPEED = 420;
+  const HAT_SWAP = petLines("hat-swap");
+  const HAT_OFF = petLines("hat-off");
 
   /* ── Engine ────────────────────────────────────────────────────────── */
   type FloorKind = "footer-floor" | "footer-top" | "ledge" | "drop";
@@ -685,6 +769,9 @@ import { HATS } from "../../lib/club";
     let bubble!: HTMLElement;
     let tray!: HTMLElement;
     let live!: HTMLElement;
+    let carryEl: HTMLImageElement | null = null;
+    /** A sticker has been found and he has not yet said so. */
+    let stickerOwed = false;
 
     let W = 32;
     let H = 38;
@@ -702,7 +789,7 @@ import { HATS } from "../../lib/club";
     let floors: Floor[] = [];
     /* The footer's top edge, or the bottom of the screen while it is out of sight. */
     let ground: Floor | null = null;
-    /* The footer's floor, or the bottom of the screen while it is out of sight. */
+    /* The footer's floor. It stays with the footer. */
     let base: Floor | null = null;
     const strips: { top: HTMLElement | null; base: HTMLElement | null } = { top: null, base: null };
     let stripX = 0;
@@ -735,6 +822,9 @@ import { HATS } from "../../lib/club";
     let justDragged = false;
     let dragFromFooter = false;
     let fromDrag = false;
+    /** In the air from a throw, until he lands. */
+    let tossed = false;
+    let wallLock = false;
     let pending: string[] | null = null;
     let flips: number[] = [];
     let lastSign = 0;
@@ -796,19 +886,22 @@ import { HATS } from "../../lib/club";
     };
 
     /* What he remembers about this visitor, beyond the club. */
-    type Memory = { met?: boolean; hint?: boolean; draw?: boolean };
+    type Memory = { met?: boolean; hint?: boolean; draw?: boolean; pong?: boolean; tips?: number };
+    let kept: Memory = {};
     const memory = (): Memory => {
       try {
-        return JSON.parse(localStorage.getItem(MEM_KEY) || "{}") || {};
+        return { ...kept, ...(JSON.parse(localStorage.getItem(MEM_KEY) || "{}") || {}) };
       } catch {
-        return {};
+        return kept;
       }
     };
     const remember = (patch: Memory) => {
+      // Kept here too, so with storage blocked he still remembers until the page is left.
+      kept = { ...kept, ...patch };
       try {
         localStorage.setItem(MEM_KEY, JSON.stringify({ ...memory(), ...patch }));
       } catch {
-        /* Private mode: he forgets. */
+        /* Private mode: he forgets when the page goes. */
       }
     };
 
@@ -918,14 +1011,11 @@ import { HATS } from "../../lib/club";
     }
 
     /**
-     * Where one of the two grounds is now, in document px. Both come up with
-     * the bottom of the screen, except the footer's floor before he has been
-     * let out: until then the footer is where he stays.
+     * Where one of the two grounds is now, in document px. The footer's top
+     * edge comes up with the bottom of the screen. The footer's floor never
+     * does: shut in or put back there, the footer is where he stays.
      */
-    const lineOf = (f: Floor) =>
-      f === base && !freed
-        ? footerBottom
-        : Math.min(f === ground ? footerTop : footerBottom, window.scrollY + window.innerHeight);
+    const lineOf = (f: Floor) => (f === base ? footerBottom : Math.min(footerTop, window.scrollY + window.innerHeight));
 
     /** Keeps both grounds, and him if he stands on one, level with the screen. */
     function syncGround() {
@@ -992,7 +1082,7 @@ import { HATS } from "../../lib/club";
       const held = (f: Floor | null, el: HTMLElement | null) => !!f && !!el && root.parentNode === el;
       if (!press) {
         const free = !fixed && mode === "roam" && state !== "glide";
-        const want = !free ? null : floor && floor === ground ? strips.top : floor && floor === base && freed ? strips.base : null;
+        const want = free && floor && floor === ground ? strips.top : null;
         const at = held(ground, strips.top) ? strips.top : held(base, strips.base) ? strips.base : null;
         if (want !== at) (want ?? document.body).append(root);
       }
@@ -1231,12 +1321,21 @@ import { HATS } from "../../lib/club";
     function stepFall(dt: number) {
       vy += GRAVITY * dt;
       x += vx * dt;
-      if (x < 0) {
-        x = 0;
+      if (x < 0 || x > docW - W) {
+        const side = x < 0 ? "left" : "right";
+        const speed = Math.abs(vx);
+        x = x < 0 ? 0 : docW - W;
         vx = -vx * 0.3;
-      } else if (x > docW - W) {
-        x = docW - W;
-        vx = -vx * 0.3;
+        // Thrown hard at the side of the screen: that starts a game of ping pong.
+        if (tossed && mode === "roam" && freed && speed > WALL_SPEED && !wallLock) {
+          wallLock = true;
+          window.setTimeout(() => (wallLock = false), 1500);
+          // Ping pong has been found: he stops hinting at it.
+          if (!memory().pong) remember({ pong: true });
+          document.dispatchEvent(
+            new CustomEvent("pet:walled", { detail: { side, y: y - H / 2 - window.scrollY, speed, vy } }),
+          );
+        }
       }
       const ny = y + vy * dt;
       if (vy >= 0) {
@@ -1255,6 +1354,7 @@ import { HATS } from "../../lib/club";
 
     function land(f: Floor) {
       const speed = vy;
+      tossed = false;
       y = f.y;
       vx = vy = 0;
       floor = f;
@@ -1284,6 +1384,7 @@ import { HATS } from "../../lib/club";
       }
       if (f.kind === "drop" && dragged && f.el) {
         beginRest(2600);
+        // The line under the fifth photo on About is just somewhere to sit.
         document.dispatchEvent(new CustomEvent("pet:drop", { detail: { zone: f.zone, target: f.el } }));
       } else {
         beginRest(rand(500, 1200));
@@ -1333,15 +1434,21 @@ import { HATS } from "../../lib/club";
     /** Lines about the page he is on. */
     function pageLines(): string[] {
       const path = location.pathname.replace(/\/+$/, "") || "/";
+      if (document.querySelector('[data-page="404"]')) return PAGE_LOST;
       if (path === "/") return PAGE_WORK;
-      if (path.startsWith("/work/")) return PAGE_CASE;
+      const club = getClub();
+      // A hint is no use once what it points at has been found.
+      if (path.startsWith("/work/")) {
+        const general = club.hats.includes("party") ? PAGE_CASE : [...PAGE_CASE, PAGE_CASE_HINT];
+        return [...general, ...(PAGE_CASES[path.slice("/work/".length)] ?? [])];
+      }
       if (path === "/about") return PAGE_ABOUT;
-      if (path.startsWith("/design-system")) return PAGE_SYSTEM;
+      if (path.startsWith("/design-system")) return club.hats.includes("wizard") ? PAGE_SYSTEM : [...PAGE_SYSTEM, PAGE_SYSTEM_HINT];
       if (path === "/sticker-club") {
         const found = getClub().found.length;
         if (!found) return PAGE_CLUB_NONE;
         const left = STICKER_IDS.length - found;
-        return left > 0 ? [...PAGE_CLUB_SOME, `${found} down, ${left} to go`] : PAGE_CLUB_ALL;
+        return left > 0 ? [...PAGE_CLUB_SOME, fill(CLUB_PROGRESS, { found, left })] : PAGE_CLUB_ALL;
       }
       return [];
     }
@@ -1367,11 +1474,23 @@ import { HATS } from "../../lib/club";
     function idlePool(): string[] {
       const club = getClub();
       const here = pageLines();
+      // With the party on he still mostly talks about where he is, with the music now and then.
+      const html = document.documentElement;
+      if (html.hasAttribute("data-party-playing")) return [...here, ...here, ...IDLE, pick(PARTY), pick(PARTY)];
       if (!club.freed) return [...IDLE_FOOTER, ...here];
       if (zone === "footer") return [...IDLE_HOME, ...here];
       const pool = floor?.kind === "ledge" ? [...LEDGE_IDLE, ...here] : [...IDLE, ...here, ...here];
+      if (floor?.kind === "ledge" && floor.el?.closest("a.tile")) pool.push(...LEDGE_IDLE_TILE);
+      const left = hatsLeft(club);
+      if (left > 0 && club.hats.length) pool.push(fill(left === 1 ? HATS_LEFT_ONE : HATS_LEFT_MANY, { n: left }));
       if (floor?.kind !== "ledge" && floors.some((f) => f.kind === "ledge")) pool.push(...IDLE_LEDGES);
       if (hatsLeft(club) > 0) pool.push(...(club.hats.length ? IDLE_SOME_HATS : IDLE_NO_HATS));
+      if (!club.found.includes("pong")) pool.push(...IDLE_PONG);
+      // The party is there to be had and is off: a visitor who has never tried it hears about
+      // it; one who has is only reminded once in a while.
+      if (html.hasAttribute("data-party-unlocked") && !html.hasAttribute("data-party") && (!partyTried() || Math.random() < 0.3)) {
+        pool.push(pick(PARTY_ASK));
+      }
       return pool;
     }
 
@@ -1383,8 +1502,25 @@ import { HATS } from "../../lib/club";
         if (state !== "walk" && state !== "rest") return;
         if (hovered || trayOpen || dizzy || press || speaking) return;
         if (performance.now() - spokeAt < 8000) return;
-        say(pick(idlePool()));
+        say(whereLine() ?? pick(idlePool()));
       }, ms);
+    }
+
+    /* Now and then (about one idle line in six, never two running, never the same
+       kind twice running) he says something about where Megan is: the hour there, or
+       the sky. Only on a page whose rail shows them; the party keeps its own lines. */
+    let whereLast = false;
+    let whereGroup: PetGroupId | null = null;
+    function whereLine(): string | null {
+      const was = whereLast;
+      whereLast = false;
+      if (was || document.documentElement.hasAttribute("data-party") || Math.random() >= 1 / 6) return null;
+      const groups = whereGroups().filter((g) => g !== whereGroup);
+      const group = groups[Math.floor(Math.random() * groups.length)];
+      if (!group) return null;
+      whereLast = true;
+      whereGroup = group;
+      return pick(petLines(group));
     }
 
     function scheduleBlink() {
@@ -1541,7 +1677,7 @@ import { HATS } from "../../lib/club";
         if (id === "wizard") say(pick(HAT_WIZARD), 2400, { hold: true, aloud: true });
         else if (isNew && hatsLeft(club) === 0) say(HAT_ALL, 2400, { hold: true, aloud: true });
         else say(pick(HAT_THANKS), 2200, { hold: true, aloud: true });
-        if (club.hats.length >= 1 && !memory().hint) {
+        if (club.hats.length >= 1 && !memory().hint && onScreen) {
           remember({ hint: true });
           window.setTimeout(() => say(hatHint(), 3600, { force: true, hold: true, aloud: true }), 2400);
         }
@@ -1607,7 +1743,26 @@ import { HATS } from "../../lib/club";
     }
 
     /* ── Clicks ──────────────────────────────────────────────────────── */
-    function onClick() {
+    let partyAsks = 0;
+    let partyPokes = 0;
+    let keyPokes = 0;
+    let keyFlips: number[] = [];
+    let keyDir = 0;
+    function onClick(e: MouseEvent) {
+      // By keyboard there is no dragging him out: the third press and he climbs out himself.
+      if (e.detail === 0 && !freed && mode === "roam" && memory().met && ++keyPokes >= 3) {
+        keyPokes = 0;
+        closeTray();
+        liberate();
+        say(KEY_OUT, 2800, { force: true, hold: true, aloud: true });
+        y = Math.min(footerTop, window.scrollY + window.innerHeight) - H;
+        vx = 0;
+        vy = -260;
+        state = "fall";
+        floor = null;
+        wake();
+        return;
+      }
       if (justDragged) {
         justDragged = false;
         return;
@@ -1628,6 +1783,25 @@ import { HATS } from "../../lib/club";
         say(FIRST, 2600, { force: true, hold: true, aloud: true });
         return;
       }
+      // On the Sticker Club page his first few answers are what the card can do.
+      const tips = memory().tips ?? 0;
+      if (tips < CARD_TIPS.length && location.pathname.startsWith("/sticker-club") && getClub().found.length > 0) {
+        remember({ tips: tips + 1, draw: true });
+        void countPoke();
+        face("happy");
+        say(CARD_TIPS[tips]!, 3600, { force: true, hold: true, aloud: true });
+        return;
+      }
+      // Every sticker found and the party off. Before the visitor has ever tried it he asks
+      // at the first poke and every third after; once they have, only every ninth.
+      const html = document.documentElement;
+      const partyOff = html.hasAttribute("data-party-unlocked") && !html.hasAttribute("data-party");
+      if (partyOff && (partyTried() ? partyPokes++ % 9 === 8 : partyPokes++ % 3 === 0)) {
+        void countPoke();
+        face("happy");
+        say(PARTY_ASK[partyAsks++ % PARTY_ASK.length]!, 2800, { force: true, aloud: true });
+        return;
+      }
       const now = performance.now();
       const counted = countPoke();
       // Once a visit he says how many times the world has poked him: straight
@@ -1644,7 +1818,7 @@ import { HATS } from "../../lib/club";
         void counted.then((n) => {
           // Only if nothing else has happened to him while the count came back.
           if (!bound || mode !== "roam" || dizzy || state === "drag" || clickedAt !== at) return;
-          if (n > 0) say(`this is the ${ordinal(n)} time someone has poked me :(`, 3200, { force: true, aloud: true });
+          if (n > 0) say(fill(POKE_COUNT, { nth: ordinal(n) }), 3200, { force: true, aloud: true });
           else say(pick(CLICK_MILD), undefined, { aloud: true });
         });
         return;
@@ -1654,6 +1828,9 @@ import { HATS } from "../../lib/club";
         const line = footerClicks < FOOTER_CLICKS.length ? FOOTER_CLICKS[footerClicks]! : pick(FOOTER_PLEAS);
         footerClicks++;
         say(line, undefined, { aloud: true });
+      } else if (html.hasAttribute("data-party")) {
+        // With the party on he has better things to do than be poked.
+        say(pick(PARTY_POKE), undefined, { aloud: true });
       } else {
         clicks = now - clickedAt > 6000 ? 1 : clicks + 1;
         const pool = clicks <= 2 ? CLICK_MILD : clicks <= 4 ? CLICK_MEH : clicks <= 7 ? CLICK_ANNOYED : CLICK_DONE;
@@ -1663,14 +1840,39 @@ import { HATS } from "../../lib/club";
     }
 
     /** Adds one to the count of every poke he has ever had, and gives the new total (0 if it can't be had). */
-    function countPoke(): Promise<number> {
-      const ask = fetch("/api/pet-pokes", { method: "POST" })
+    let pokesOwed = 0;
+    let pokeTimer = 0;
+    let pokedOnce = false;
+    const sendPokes = (n: number) =>
+      fetch("/api/pet-pokes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ n }),
+        keepalive: true,
+      })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { pokes?: number } | null) => Number(d?.pokes) || 0)
         .catch(() => 0);
+    const flushPokes = () => {
+      window.clearTimeout(pokeTimer);
+      if (!pokesOwed) return;
+      void sendPokes(Math.min(20, pokesOwed));
+      pokesOwed = 0;
+    };
+    /** Counts a poke. The first one goes straight away, for the tally he quotes; the rest go
+        together once the poking stops, so a flurry is one request. */
+    function countPoke(): Promise<number> {
+      if (pokedOnce) {
+        pokesOwed += 1;
+        window.clearTimeout(pokeTimer);
+        pokeTimer = window.setTimeout(flushPokes, 2500);
+        return Promise.resolve(0);
+      }
+      pokedOnce = true;
       const late = new Promise<number>((done) => window.setTimeout(() => done(0), 1200));
-      return Promise.race([ask, late]);
+      return Promise.race([sendPokes(1), late]);
     }
+    window.addEventListener("pagehide", flushPokes);
 
     /** Opens or closes the wardrobe, if he has a hat and is free to change. */
     function toggleTray(focus: boolean) {
@@ -1690,14 +1892,28 @@ import { HATS } from "../../lib/club";
     }
 
     function onHitKey(e: KeyboardEvent) {
-      if (e.key !== "ArrowUp" || mode !== "roam") return;
+      if (mode !== "roam") return;
+      // Left and right in quick turns shake him, as a hand would.
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !trayOpen && !e.repeat) {
+        e.preventDefault();
+        const dir = e.key === "ArrowLeft" ? -1 : 1;
+        const now = performance.now();
+        if (dir !== keyDir) keyFlips = [...keyFlips.filter((t) => now - t < 1500), now];
+        keyDir = dir;
+        if (keyFlips.length >= 5) {
+          keyFlips = [];
+          makeDizzy();
+        }
+        return;
+      }
+      if (e.key !== "ArrowUp") return;
       e.preventDefault();
       if (!trayOpen) toggleTray(true);
     }
 
     /* ── Dragging ────────────────────────────────────────────────────── */
     function onDown(e: PointerEvent) {
-      if (press || e.button !== 0 || mode === "trivia") return; // one pointer at a time
+      if (press || e.button !== 0 || mode === "pong" || mode === "maze" || mode === "carry") return; // one pointer at a time
       press = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType };
       ptr.x = e.clientX;
       ptr.y = e.clientY;
@@ -1830,6 +2046,7 @@ import { HATS } from "../../lib/club";
         const room = Math.max(0, y - H - (fixed ? 0 : window.scrollY) - TOSS_ROOM);
         const up = Math.min(TOSS_UP, Math.sqrt(2 * GRAVITY * room));
         vx = clamp(((b.x - a.x) / ms) * 1000 * 0.6, -TOSS_X, TOSS_X);
+        tossed = true;
         vy = clamp(((b.y - a.y) / ms) * 1000 * 0.6, -up, TOSS_DOWN);
       }
 
@@ -1911,6 +2128,7 @@ import { HATS } from "../../lib/club";
       }
       mode = next;
       root.dataset.mode = next;
+      root.removeAttribute("data-running");
       state = inHand ? "drag" : "rest";
       floor = null;
       vx = vy = 0;
@@ -1924,9 +2142,19 @@ import { HATS } from "../../lib/club";
         setFixed(true);
         invMoving = true;
         wake();
-      } else if (next === "trivia") {
-        setFixed(false);
+      } else if (next === "pong") {
+        dizzy = false;
+        window.clearTimeout(dizzyTimer);
+        face("normal");
+        setFixed(true);
+      } else if (next === "maze" || next === "carry") {
+        dizzy = false;
+        window.clearTimeout(dizzyTimer);
+        face("normal");
+        setFixed(true);
       } else {
+        carry(null);
+        root.style.removeProperty("--pet-spin");
         setFixed(false);
         if (prev === "invaders") unlockShake();
         startFall();
@@ -2014,8 +2242,9 @@ import { HATS } from "../../lib/club";
     }
 
     /** A game stands him somewhere, walking or still. */
-    function stand(tx: number, ty: number, d: -1 | 0 | 1 = 0) {
+    function stand(tx: number, ty: number, d: -1 | 0 | 1 = 0, run = false) {
       if (!bound || mode === "roam" || press) return;
+      root.toggleAttribute("data-running", run && !!d);
       if (glide) {
         const g = glide;
         glide = null;
@@ -2031,14 +2260,42 @@ import { HATS } from "../../lib/club";
       render();
     }
 
+    /** Ping pong: he is the ball. Puts the centre of his body at a point on screen, turned by `deg`. */
+    function ball(cx: number, cy: number, deg: number) {
+      if (!bound || mode !== "pong") return;
+      x = cx - W / 2;
+      y = cy - W / 2 + H; // his body is a square as wide as he is; his feet hang below it
+      state = "rest";
+      floor = null;
+      root.style.setProperty("--pet-spin", `${reduce.matches ? 0 : Math.round(deg)}deg`);
+      render();
+    }
+
+    /** Holds a picture over his head; null puts it down and says where on screen it was. */
+    function carry(src: string | null): DOMRect | null {
+      if (!bound || !carryEl) return null;
+      if (src) {
+        if (carryEl.getAttribute("src") !== src) carryEl.src = src;
+        carryEl.hidden = false;
+        // He is taking it to the card himself: there is nothing left to announce.
+        stickerOwed = false;
+        return null;
+      }
+      const at = carryEl.hidden ? null : carryEl.getBoundingClientRect();
+      carryEl.hidden = true;
+      return at;
+    }
+
     const api: PetApi = {
       rect: () => (bound ? hit.getBoundingClientRect() : new DOMRect()),
       say: (text, ms) => say(text, ms, { force: true, aloud: true }),
       setMode,
       mode: () => mode,
+      ball,
       moveTo,
       stand,
       face,
+      carry,
     };
     window.pet = api;
 
@@ -2109,6 +2366,17 @@ import { HATS } from "../../lib/club";
       const fresh = el !== root || !bound;
       if (fresh) bind(el);
       measure();
+      if (!fresh && nav && mode !== "roam") {
+        // A game does not outlive its page. The one thing he keeps hold of is a sticker he is
+        // bringing to the Sticker Club: he waits off the side of the screen for the page to call him in.
+        if (carryEl && !carryEl.hidden && location.pathname.startsWith("/sticker-club")) {
+          setMode("carry");
+          x = -W * 2;
+          y = Math.min(window.innerHeight, footerTop - window.scrollY);
+        } else {
+          setMode("roam");
+        }
+      }
       if (fresh || !placed) {
         place();
       } else if (nav && mode === "roam") {
@@ -2161,6 +2429,7 @@ import { HATS } from "../../lib/club";
       bubble = sayEl.querySelector<HTMLElement>(".bubble")!;
       tray = el.querySelector<HTMLElement>("[data-pet-tray]")!;
       live = el.querySelector<HTMLElement>("[data-pet-live]")!;
+      carryEl = el.querySelector<HTMLImageElement>("[data-pet-carry]");
       bound = true;
       placed = false;
       const box = hit.getBoundingClientRect();
@@ -2238,6 +2507,21 @@ import { HATS } from "../../lib/club";
     }
 
     document.addEventListener("club:change", () => syncHats());
+
+    // Party mode: he dances, a hop and a lean on every beat of the music.
+    document.addEventListener("party:beat", (e) => {
+      if (!bound || mode !== "roam" || reduce.matches || document.hidden || !onScreen) return;
+      if (state === "drag" || state === "fall" || state === "glide" || dizzy || press) return;
+      const lean = e.detail.beat % 2 ? 7 : -7;
+      hit.querySelector<HTMLElement>(".pet__figure")?.animate(
+        [
+          { transform: "translateY(0) rotate(0deg)" },
+          { transform: `translateY(-5px) rotate(${lean}deg)`, offset: 0.35 },
+          { transform: "translateY(0) rotate(0deg)" },
+        ],
+        { duration: Math.min(520, e.detail.ms * 0.85), easing: EASE_OUT },
+      );
+    });
     document.addEventListener("pet:hat", (e) => catchHat(e.detail.hat, e.detail.from));
     // A page moved one of his perches (the card carousel): read the floors again.
     document.addEventListener("pet:layout", () => scheduleMeasure(40));
@@ -2319,6 +2603,21 @@ import { HATS } from "../../lib/club";
     });
     // A sticker found anywhere on the site rings the same small bell.
     document.addEventListener("club:found", () => play("chime"));
+    // And he says so, once whatever he was doing (or saying) is over.
+    const tellSticker = () => {
+      if (!stickerOwed || !bound) return;
+      if (mode !== "roam") return; // a game is on: pet:game-over comes back to this
+      stickerOwed = false;
+      if (location.pathname.startsWith("/sticker-club")) return;
+      const all = STICKER_IDS.every((id) => getClub().found.includes(id));
+      face("happy");
+      say(all ? STICKER_ALL : pick(STICKER_NEW), 3400, { force: true, hold: true, aloud: true });
+    };
+    document.addEventListener("club:found", () => {
+      stickerOwed = true;
+      window.setTimeout(tellSticker, 3000);
+    });
+    document.addEventListener("pet:game-over", () => window.setTimeout(tellSticker, 900));
     document.addEventListener("astro:after-swap", arrive);
     document.addEventListener("astro:page-load", arrive);
     arrive();

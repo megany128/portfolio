@@ -1,9 +1,10 @@
 ---
 /*
-  Games — the stage for the pet's two hidden games.
+  Games — the stage for the pet's hidden games.
   Invaders (shake the pet) plays on a full-viewport pixel canvas above the
-  page; Trivia (drop the pet on the fifth photo's caption on About) plays in
-  place, so only its styles live here. Both end on the same results panel.
+  page, and ends on the results panel.
+  Ping pong (throw the pet at the side of the screen) has a court of its own
+  over the page, and its own small result.
   The game code loads only when the pet starts a game.
 */
 ---
@@ -24,32 +25,81 @@
   </div>
 </div>
 
+<div class="game-pong" data-pong data-no-text-cursor hidden>
+  <div class="game-pong__score" aria-hidden="true">
+    <p class="game-pong__side">
+      <span class="game-pong__points" data-pong-score="left">0</span>
+      <span class="t-label" data-pong-who="left"></span>
+    </p>
+    <p class="game-pong__side">
+      <span class="game-pong__points" data-pong-score="right">0</span>
+      <span class="t-label" data-pong-who="right"></span>
+    </p>
+  </div>
+  <div class="game-pong__paddle" data-pong-paddle="left"></div>
+  <div class="game-pong__paddle" data-pong-paddle="right"></div>
+  <div class="game-pong__hud t-label" data-pong-hud>
+    <p>Ping pong <span class="game-pong__rule">· First to 3</span></p>
+    <button class="game-action link-quiet t-label" type="button" data-pong-quit data-cursor="grow">
+      <span class="game-pong__quit-key">Esc to quit</span>
+      <span class="game-pong__quit-tap">Quit</span>
+    </button>
+  </div>
+  <p class="sr-only" role="status" aria-live="polite" data-pong-live></p>
+
+  <div
+    class="game-pong__end"
+    data-pong-end
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="game-pong-end-title"
+    aria-describedby="game-pong-end-note"
+    hidden
+  >
+    <button class="game-results__close" type="button" data-pong-close data-cursor="grow" aria-label="Close"></button>
+    <header class="game-pong__end-head">
+      <p class="t-label c-mute">Ping pong</p>
+      <p class="t-title" id="game-pong-end-title" data-pong-end-title></p>
+    </header>
+    <p class="t-aside c-mute" id="game-pong-end-note" data-pong-end-note hidden>
+      Go and check out your <a class="link-inline" href="/sticker-club" data-cursor="grow">new sticker</a>!
+    </p>
+    <button class="button t-body" type="button" data-pong-again data-cursor="grow">Play again</button>
+  </div>
+</div>
+
 <div class="game-results" data-results hidden>
   <div
     class="game-results__panel"
     data-results-panel
     role="dialog"
     aria-modal="true"
-    aria-labelledby="game-results-game"
-    aria-describedby="game-results-score"
+    aria-label="Results"
     tabindex="-1"
   >
     <button class="game-results__close" type="button" data-results-close data-cursor="grow" aria-label="Close"></button>
     <header class="game-results__head">
-      <p class="t-label c-mute" id="game-results-game" data-results-game></p>
-      <p class="t-title" id="game-results-score" data-results-score></p>
+      <p class="t-label c-mute" data-results-game></p>
+      <p class="t-title"><span class="sr-only">Score </span><span data-results-score></span></p>
     </header>
+    <p class="t-body c-mute" data-results-sticker hidden>
+      Go and check out your <a class="link-inline" href="/sticker-club" data-cursor="grow">new sticker</a>!
+    </p>
 
     <form class="game-results__form" data-results-form method="dialog" novalidate>
       <input
         class="game-results__name t-body"
         data-results-name
         type="text"
-        name="name"
+        name="score-label"
         maxlength="24"
         placeholder="Your name"
         aria-label="Your name"
         autocomplete="off"
+        data-1p-ignore
+        data-lpignore="true"
+        data-bwignore
+        data-form-type="other"
         autocapitalize="words"
         spellcheck="false"
       />
@@ -138,6 +188,141 @@
     }
   }
 
+  /* ── Ping pong: played on top of the page, which shows through ──────── */
+  .game-pong {
+    --pong-top: 0px; /* the bottom of the bar across the top; set when a game starts */
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    overflow: hidden;
+    /* The page stays in view behind the game, let down enough for the play to read. */
+    background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+    color: var(--color-ink);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Sits over the site header, same measure, like the invaders' bar. */
+  .game-pong__hud {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--page-pad);
+    background: var(--color-paper);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    white-space: nowrap;
+  }
+  .game-pong__quit-key {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 480px) {
+    .game-pong__quit-key {
+      display: inline;
+    }
+    .game-pong__quit-tap {
+      display: none;
+    }
+  }
+  /* The paddles float: no tracks, no net. Yours is in your colour. */
+  .game-pong__paddle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--space-2);
+    background: var(--color-ink);
+    outline: none; /* the keys move it, and it is its own indicator */
+  }
+  .game-pong__paddle[role="slider"] {
+    background: var(--accent);
+    will-change: transform;
+  }
+  /* During play the pointer moves the paddle, so the site's cursor dot steps back. */
+  .cursor[data-mode="play"]:not([data-over]) .cursor__dot {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+  /* The score: big, quiet, behind the play. */
+  .game-pong__score {
+    position: absolute;
+    inset: var(--pong-top) 0 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    pointer-events: none;
+    /* Ink, let down a little: clear on the paper and on a picture behind it. */
+    color: color-mix(in srgb, var(--color-ink) 56%, transparent);
+  }
+  .game-pong__side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .game-pong__points {
+    font-family: var(--font-mono);
+    font-size: calc(var(--text-title) * 6);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .game-pong__points[data-pop] {
+    animation: game-pong-pop var(--duration-base) var(--ease-bounce);
+  }
+  @keyframes game-pong-pop {
+    0% {
+      transform: scale(0.85);
+      color: var(--color-ink);
+    }
+  }
+  /* The result: a small panel in the middle of the court. */
+  .game-pong__end {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: calc(100% - var(--page-pad) * 2);
+    max-width: calc(var(--space-16) * 5);
+    padding: var(--space-6);
+    background: var(--color-paper);
+    border: var(--border-hairline) solid var(--color-line);
+    transform: translate(-50%, -50%);
+    animation: game-pong-end var(--duration-base) var(--ease-out);
+  }
+  .game-pong__end[hidden] {
+    display: none;
+  }
+  @keyframes game-pong-end {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.97);
+    }
+  }
+  .game-pong__end .button {
+    align-self: stretch;
+  }
+  .game-pong[data-over] .game-pong__paddle,
+  .game-pong[data-over] .game-pong__rail {
+    visibility: hidden;
+  }
+  @media (max-width: 560px) {
+    .game-pong__points {
+      font-size: calc(var(--text-title) * 3);
+    }
+    .game-pong__rule {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-pong__points[data-pop],
+    .game-pong__end {
+      animation: none;
+    }
+  }
+
   /* ── Text buttons shared by the games ─────────────────────────────── */
   .game-action {
     position: relative;
@@ -213,9 +398,11 @@
     color: var(--color-mute);
     opacity: 1;
   }
+  /* Focus: the hairline thickens into the accent, where a ring would box the field in. */
   .game-results__name:focus-visible {
     outline: none;
-    border-bottom-color: var(--color-ink);
+    padding-bottom: calc(var(--space-1) - var(--border-hairline));
+    border-bottom: calc(var(--border-hairline) * 2) solid var(--accent);
   }
   .game-results__status:empty {
     display: none;
@@ -283,94 +470,9 @@
     }
   }
 
-  /* ── Trivia: the fifth photo's caption on About, while a game is on ──
-     The question takes the caption's place, in the caption's own style. The
-     line and its labels slide lower to give him room to stand under it;
-     they are out of the flow, so nothing else on the page moves. */
-  .about__caption[data-trivia] {
-    scroll-margin-block: var(--space-16);
-  }
-  .about__caption[data-trivia] .spots {
-    transform: translateY(calc(var(--space-16) + var(--space-2)));
-  }
-  /* He walks on the line; the time left runs down over it, towards the middle. */
-  .about__caption[data-trivia] .spots__line {
-    position: relative;
-    background: var(--color-line);
-  }
-  .game-trivia__time {
-    position: absolute;
-    inset: 0;
-    background: var(--color-ink);
-    transform-origin: center;
-  }
-  .about__caption[data-trivia] .spots__labels {
-    gap: var(--space-2);
-    align-items: start;
-  }
-  /* The seconds left, between the answers and under where he waits. */
-  .game-trivia__clock {
-    flex: none;
-    width: var(--space-10);
-    text-align: center;
-    color: var(--color-ink);
-    font-variant-numeric: tabular-nums;
-    transition: color var(--duration-fast) var(--ease-hover);
-  }
-  .game-trivia__clock[data-low] {
-    color: var(--accent);
-  }
-  /* A wrong answer takes time off: the seconds jolt. */
-  .game-trivia__clock[data-hit] {
-    animation: game-trivia-hit var(--duration-slow) var(--ease-out);
-  }
-  @keyframes game-trivia-hit {
-    0% {
-      color: var(--accent);
-      transform: translateY(var(--space-1));
-    }
-  }
-  .game-trivia__score {
-    margin-top: var(--space-2);
-    color: var(--color-mute);
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-  .about__caption[data-trivia] [data-spot] {
-    outline: none;
-    flex: 1 1 0;
-    min-width: 0;
-    text-align: center;
-    overflow-wrap: anywhere;
-    user-select: none;
-    -webkit-user-select: none;
-    transition:
-      color var(--duration-fast) var(--ease-hover),
-      transform var(--duration-press) var(--ease-out);
-  }
-  .about__caption[data-trivia] [data-spot]:active {
-    color: var(--color-ink);
-    transform: scale(0.97);
-  }
-  .about__caption[data-trivia] [data-spot][data-state="right"] {
-    color: var(--accent);
-  }
-  .about__caption[data-trivia] [data-spot][data-state="wrong"] {
-    color: var(--color-fill);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .about__caption[data-trivia] [data-spot]:not([data-state]):hover {
-      color: var(--color-ink);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .game-trivia__clock[data-hit] {
-      animation: none;
-    }
     .game-action:active,
-    .game-results__close:active,
-    .about__caption[data-trivia] [data-spot]:active {
+    .game-results__close:active {
       transform: none;
     }
     .game-results,
@@ -386,14 +488,19 @@
 <script>
   import { quitActive } from "../../scripts/games/session";
 
-  // The pet starts both games; their code is fetched only then.
+  // The pet starts the games; their code is fetched only then.
   document.addEventListener("pet:shaken", () => {
     void import("../../scripts/games/invaders").then((m) => m.startInvaders());
   });
-  document.addEventListener("pet:drop", (e) => {
-    if (e.detail?.zone !== "spots") return;
-    const target = e.detail.target;
-    void import("../../scripts/games/trivia").then((m) => m.startTrivia(target));
+
+  // Fetched ahead of time, so a throw at the wall starts the game in the same frame.
+  const warmPong = () => void import("../../scripts/games/pong");
+  if ("requestIdleCallback" in window) requestIdleCallback(warmPong, { timeout: 4000 });
+  else setTimeout(warmPong, 2000);
+  document.addEventListener("pet:walled", (e) => {
+    const hit = e.detail;
+    if (!hit) return;
+    void import("../../scripts/games/pong").then((m) => m.startPong(hit));
   });
 
   // Leaving the page ends whatever is running and hands the pet back.

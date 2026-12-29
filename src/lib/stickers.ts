@@ -9,13 +9,6 @@ export const STICKERS = [
     art: "/images/stickers-club/pet.svg",
   },
   {
-    id: "hats",
-    name: "The hats",
-    how: "Find the pet's missing hats around the site.",
-    hint: "He's lost his hats. They're lying around somewhere.",
-    art: "/images/stickers-club/hat.svg",
-  },
-  {
     id: "invaders",
     name: "The invaders",
     how: "Shake the pet until he's dizzy, then fend off the spaceships.",
@@ -23,11 +16,18 @@ export const STICKERS = [
     art: "/images/stickers-club/rocket.svg",
   },
   {
-    id: "trivia",
-    name: "The trivia",
-    how: "Drop the pet on the fifth photo's caption on About and get three right.",
-    hint: "The fifth photo on About has room for a visitor.",
-    art: "/images/stickers-club/trivia.svg",
+    id: "pong",
+    name: "The ping pong",
+    how: "Fling the pet at the side of the screen and win a game of ping pong.",
+    hint: "He bounces. Try throwing him at the side of the screen.",
+    art: "/images/stickers-club/pong.svg",
+  },
+  {
+    id: "maze",
+    name: "The 404",
+    how: "Find a page that doesn't exist, and take the pet through the dark to the sticker.",
+    hint: "Not every address leads somewhere. Try one that doesn't.",
+    art: "/images/stickers-club/lost.svg",
   },
 ] as const;
 

@@ -6,6 +6,7 @@
 */
 import Sticker from "./Sticker.astro";
 import { STICKER_IDS, type StickerId } from "../../lib/stickers";
+import type { Placement } from "../../lib/club";
 
 interface Props {
   name: string;
@@ -13,13 +14,29 @@ interface Props {
   date: string;
   color?: "ink" | "pink" | "teal" | "green" | "orange";
   found?: StickerId[];
+  /** Stickers the card's owner moved off their slots. */
+  placements?: Partial<Record<StickerId, Placement>>;
   /** The visitor's own card: the page lets its name be edited. */
   editable?: boolean;
   /** A drawing on the card (path to an image). */
   drawing?: string;
+  /** A visitor's own drawing, made over the whole card (address of an image the card's size). */
+  ink?: string;
   class?: string;
 }
-const { name, date, color = "ink", found = [], editable = false, drawing, class: className } = Astro.props;
+const {
+  name,
+  date,
+  color = "ink",
+  found = [],
+  placements = {},
+  editable = false,
+  drawing,
+  ink,
+  class: className,
+} = Astro.props;
+const moved = found.filter((id) => placements[id]);
+const onSlot = (id: StickerId) => found.includes(id) && !placements[id];
 ---
 
 <article
@@ -40,15 +57,25 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     <ol class="card__slots" aria-label="Stickers">
       {
         STICKER_IDS.map((id) => (
-          <li class="card__slot" data-slot={id} data-filled={found.includes(id) ? "" : undefined}>
+          <li class="card__slot" data-slot={id} data-filled={onSlot(id) ? "" : undefined}>
             <svg class="card__ring" viewBox="0 0 70 70" aria-hidden="true">
               <circle cx="35" cy="35" r="33.5" />
             </svg>
-            {found.includes(id) && <Sticker id={id} />}
+            {onSlot(id) && <Sticker id={id} />}
           </li>
         ))
       }
     </ol>
+    {
+      moved.length > 0 && (
+        <div class="card__moved">
+          {moved.map((id) => (
+            <Sticker id={id} at={placements[id]} />
+          ))}
+        </div>
+      )
+    }
+    {ink && <img class="card__ink" src={ink} alt="" loading="lazy" decoding="async" draggable="false" />}
     <slot />
   </div>
 </article>
@@ -83,6 +110,42 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     justify-content: space-between;
     height: 100%;
     padding: var(--card-pad);
+  }
+  /* Party mode: the card is holographic foil. Bands of the four soft colours and a streak of
+     light lie over it, and slide with --card-foil as the card turns. */
+  :global(html[data-party]) .card__face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(
+        105deg,
+        transparent 38%,
+        color-mix(in srgb, var(--color-paper) 70%, transparent) 50%,
+        transparent 62%
+      ),
+      repeating-linear-gradient(
+        115deg,
+        var(--color-pink-soft) 0%,
+        var(--color-teal-soft) 12.5%,
+        var(--color-green-soft) 25%,
+        var(--color-orange-soft) 37.5%,
+        var(--color-pink-soft) 50%
+      );
+    background-size:
+      300% 100%,
+      200% 200%;
+    background-position:
+      calc(50% + var(--card-foil, 0) * 70%) 0,
+      calc(var(--card-foil, 0) * 90%) 0;
+    mix-blend-mode: soft-light;
+    opacity: 0.9;
+  }
+  /* The stickers sit on the foil, not under it. */
+  :global(html[data-party]) .card__slots,
+  :global(html[data-party]) .card__moved {
+    z-index: 1;
   }
   .card__id {
     position: relative;
@@ -121,6 +184,20 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     width: 22.32%;
     pointer-events: none;
   }
+  /* Drawn over the whole card, as the visitor drew it. */
+  .card__ink {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* Stickers the owner moved lie on the card itself, wherever they left them. */
+  .card__moved {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
   .card__slots {
     position: relative;
     display: flex;
@@ -138,12 +215,7 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     overflow: visible;
   }
   /* A sticker sitting in its slot covers the ring. */
-  .card__ring {
-    transition: opacity var(--duration-fast) var(--ease-hover);
-  }
-  .card__slot[data-filled] .card__ring {
-    opacity: 0;
-  }
+  /* The ring is always there: a sticker sitting on its slot simply lies over it. */
   .card__ring circle {
     fill: none;
     stroke: var(--color-paper);

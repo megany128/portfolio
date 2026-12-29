@@ -1,15 +1,16 @@
 /*
-  What the two games share: only one of them (or its results panel) is ever
+  What the games share: only one of them (or its results panel) is ever
   active, and whatever is active can be told to quit, which is how Escape and
   page navigation clean up.
 */
 import type { PetApi } from "../../lib/pet-api";
 
-export type GameId = "invaders" | "trivia";
+export type GameId = "invaders" | "pong" | "maze";
 
 export const GAME_NAMES: Record<GameId, string> = {
   invaders: "Invaders",
-  trivia: "Trivia",
+  pong: "Ping pong",
+  maze: "404",
 };
 
 let active: { id: GameId; quit: () => void } | null = null;

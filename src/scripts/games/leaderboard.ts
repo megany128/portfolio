@@ -1,6 +1,7 @@
 /*
   The results panel both games end on: the score, a name field to save it,
   the top ten, a "Play again" button and a cross to close. The markup lives in Games.astro.
+  While it is open the page behind is inert, and a click on the veil closes it.
 */
 import { getClub } from "../../lib/club";
 import { GAME_NAMES, type GameId } from "./session";
@@ -15,6 +16,10 @@ export interface ResultsOptions {
   score: number;
   /** A line under the score, shown until a save replaces it. */
   message?: string;
+  /** This run found a sticker: the panel says so. */
+  sticker?: boolean;
+  /** Where focus goes on closing, when the game let go of it before the panel opened. */
+  returnTo?: HTMLElement | null;
   /** "Play again" was chosen. The panel is already closed. */
   onAgain: () => void;
   /** Closed any other way (Close, Escape, navigation). */
@@ -59,16 +64,23 @@ export function openResults(opts: ResultsOptions): () => void {
   const closeButton = find<HTMLButtonElement>("close");
 
   const score = Math.max(0, Math.min(SCORE_MAX, Math.round(opts.score)));
-  const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const focused = document.activeElement;
+  const returnTo =
+    focused instanceof HTMLElement && focused !== document.body ? focused : (opts.returnTo ?? null);
+  /** Everything beside the panel, made inert while it is open. */
+  const behind: HTMLElement[] = [];
   const requests = new AbortController();
   let closed = false;
   let saving = false;
 
   find("game").textContent = GAME_NAMES[opts.game];
   find("score").textContent = String(score);
+  panel.setAttribute("aria-label", `${GAME_NAMES[opts.game]} results. Score ${score}.`);
+  find("sticker").hidden = !opts.sticker;
   status.textContent = opts.message ?? "";
   form.hidden = score === 0;
-  input.value = (lastName ?? getClub().name ?? "").slice(0, NAME_MAX);
+  const known = lastName ?? getClub().name;
+  input.value = (typeof known === "string" ? known : "").slice(0, NAME_MAX);
   save.disabled = false;
 
   /** Rows are built with textContent only: names come from other visitors. */
@@ -192,6 +204,11 @@ export function openResults(opts: ResultsOptions): () => void {
     }
   }
 
+  /** A click on the veil, outside the panel, closes it. */
+  function onVeil(e: MouseEvent) {
+    if (e.target === root) close();
+  }
+
   function teardown() {
     closed = true;
     requests.abort();
@@ -199,6 +216,9 @@ export function openResults(opts: ResultsOptions): () => void {
     form.removeEventListener("submit", submit);
     again.removeEventListener("click", playAgain);
     closeButton.removeEventListener("click", close);
+    root!.removeEventListener("click", onVeil);
+    behind.forEach((el) => el.removeAttribute("inert"));
+    behind.length = 0;
     root!.hidden = true;
     delete root!.dataset.open;
     delete form.dataset.saved;
@@ -222,6 +242,15 @@ export function openResults(opts: ResultsOptions): () => void {
   form.addEventListener("submit", submit);
   again.addEventListener("click", playAgain);
   closeButton.addEventListener("click", close);
+  root.addEventListener("click", onVeil);
+
+  // The page behind can't be reached, by pointer, keyboard or screen reader.
+  for (const el of Array.from(root.parentElement?.children ?? [])) {
+    if (el === root || !(el instanceof HTMLElement) || el.hasAttribute("inert")) continue;
+    if (el.matches("script, style")) continue;
+    el.setAttribute("inert", "");
+    behind.push(el);
+  }
 
   root.hidden = false;
   // Next frame, so the entrance transition has a starting state to leave.

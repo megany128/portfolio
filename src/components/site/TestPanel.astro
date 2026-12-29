@@ -1,0 +1,277 @@
+---
+/*
+  TestPanel — Megan's own controls for trying the site in any accent colour and at any
+  number of stickers found.
+  It opens on three quick clicks of the quote in the footer, and only in a browser that is
+  signed in to the admin pages (the server is asked whether the token still holds). On the
+  dev server on this machine no sign-in is needed.
+  It changes nothing but this browser's own accent and sticker store.
+*/
+import { STICKERS } from "../../lib/stickers";
+import { ACCENTS } from "../../lib/site";
+---
+
+<section class="test-panel" data-test-panel data-no-shove aria-label="Test controls" hidden transition:persist="test-panel">
+  <header class="test-panel__head">
+    <h2 class="t-label">Test controls</h2>
+    <button class="test-panel__close" type="button" data-test-close data-cursor="grow" aria-label="Close test controls"></button>
+  </header>
+  <div class="test-panel__group">
+    <p class="t-body c-mute" id="test-accent">Accent colour</p>
+    <div class="test-panel__accents" role="radiogroup" aria-labelledby="test-accent">
+      {
+        ACCENTS.map((a) => (
+          <button
+            class="test-panel__accent"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label={a}
+            data-test-accent={a}
+            data-cursor="grow"
+            style={`--swatch: var(--color-${a})`}
+          />
+        ))
+      }
+    </div>
+  </div>
+  <p class="t-body c-mute">Stickers found. The page reloads on a change.</p>
+  <ul class="test-panel__list">
+    {
+      STICKERS.map((s) => (
+        <li>
+          <label class="test-panel__row t-body" data-cursor="grow">
+            <input type="checkbox" data-test-sticker={s.id} />
+            {s.name}
+          </label>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="test-panel__all t-body">
+    <button class="link-inline" type="button" data-test-set="all" data-cursor="grow">All four</button>
+    <button class="link-inline" type="button" data-test-set="none" data-cursor="grow">None</button>
+  </p>
+</section>
+
+<style>
+  .test-panel {
+    position: fixed;
+    top: calc(var(--header-h) + var(--space-4));
+    right: var(--page-pad);
+    z-index: var(--z-popover);
+    display: grid;
+    gap: var(--space-3);
+    width: calc(var(--space-16) * 4);
+    max-width: calc(100vw - var(--page-pad) * 2);
+    padding: var(--space-4);
+    color: var(--color-ink);
+    background: var(--color-paper);
+    box-shadow: inset 0 0 0 var(--border-hairline) var(--color-line);
+  }
+  .test-panel[hidden] {
+    display: none;
+  }
+  .test-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .test-panel__close {
+    position: relative;
+    width: var(--space-6);
+    height: var(--space-6);
+    margin: calc(var(--space-1) * -1);
+    color: var(--color-mute);
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  .test-panel__close::before,
+  .test-panel__close::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--space-3);
+    height: var(--border-hairline);
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .test-panel__close::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+  .test-panel__group {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .test-panel__accents {
+    display: flex;
+    gap: var(--space-2);
+  }
+  /* A swatch; the one in use carries an ink ring, a gap of paper inside it. */
+  .test-panel__accent {
+    width: var(--space-6);
+    height: var(--space-6);
+    background: var(--swatch);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .test-panel__accent[aria-checked="true"] {
+    box-shadow:
+      0 0 0 2px var(--color-paper),
+      0 0 0 3px var(--color-ink);
+  }
+  .test-panel__accent:active {
+    transform: scale(0.94);
+  }
+  .test-panel__list {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .test-panel__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .test-panel__row input {
+    width: var(--space-4);
+    height: var(--space-4);
+    margin: 0;
+    accent-color: var(--color-ink);
+  }
+  .test-panel__all {
+    display: flex;
+    gap: var(--space-4);
+    color: var(--color-mute);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .test-panel__accent:active {
+      transform: none;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .test-panel__close:hover {
+      color: var(--color-ink);
+    }
+  }
+</style>
+
+<script>
+  import { getClub, updateClub } from "../../lib/club";
+  import { STICKER_IDS, type StickerId } from "../../lib/stickers";
+  import { ACCENTS, type Accent } from "../../lib/site";
+
+  const TOKEN_KEY = "admin_token";
+  /* Kept for the tab, so the panel is still there after the reload a change makes. */
+  const OPEN_KEY = "site:test-panel";
+  const panel = () => document.querySelector<HTMLElement>("[data-test-panel]");
+
+  const ACCENT_KEY = "site:accent";
+
+  function fill() {
+    const accent = document.documentElement.dataset.accent;
+    document.querySelectorAll<HTMLElement>("[data-test-accent]").forEach((swatch) => {
+      swatch.setAttribute("aria-checked", String(swatch.dataset.testAccent === accent));
+    });
+    const found = getClub().found;
+    document.querySelectorAll<HTMLInputElement>("[data-test-sticker]").forEach((box) => {
+      box.checked = found.includes(box.dataset.testSticker as StickerId);
+    });
+  }
+
+  function show(on: boolean) {
+    const el = panel();
+    if (!el) return;
+    el.hidden = !on;
+    try {
+      if (on) sessionStorage.setItem(OPEN_KEY, "1");
+      else sessionStorage.removeItem(OPEN_KEY);
+    } catch {
+      /* No storage: it closes with the page. */
+    }
+    if (on) fill();
+  }
+
+  /** True only where this browser holds an admin token the server still accepts. */
+  async function signedIn(): Promise<boolean> {
+    let token = "";
+    try {
+      token = localStorage.getItem(TOKEN_KEY) ?? "";
+    } catch {
+      return false;
+    }
+    // The dev server on this machine asks for no token: the server still decides.
+    if (!token && !import.meta.env.DEV) return false;
+    try {
+      const res = await fetch("/api/admin/club-cards?counts=1", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The store as it would be with exactly these stickers found, the new ones not yet seen. */
+  function setFound(next: StickerId[]) {
+    const club = getClub();
+    const found = STICKER_IDS.filter((id) => next.includes(id));
+    const placements = Object.fromEntries(Object.entries(club.placements).filter(([id]) => found.includes(id as StickerId)));
+    // Short of all four, the party locks again and its unlocking can be watched afresh.
+    if (found.length < STICKER_IDS.length) {
+      try {
+        localStorage.removeItem("site:party");
+        localStorage.removeItem("site:party-seen");
+      } catch {
+        /* No storage: nothing was kept to clear. */
+      }
+    }
+    updateClub({
+      found,
+      seen: club.seen.filter((id) => found.includes(id)),
+      placements,
+      // The pet's own sticker is being let out of the footer.
+      freed: found.includes("pet"),
+    });
+    location.reload();
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    if (el.closest("[data-test-unlock]")) {
+      if (e.detail === 3) void signedIn().then((ok) => ok && show(true));
+      return;
+    }
+    if (el.closest("[data-test-close]")) return show(false);
+    const accent = el.closest<HTMLElement>("[data-test-accent]")?.dataset.testAccent as Accent | undefined;
+    if (accent && ACCENTS.includes(accent)) {
+      // Kept as this browser's accent, the way a visitor keeps the one they were dealt.
+      try {
+        localStorage.setItem(ACCENT_KEY, accent);
+      } catch {
+        /* No storage: it lasts until the next page. */
+      }
+      document.documentElement.dataset.accent = accent;
+      return fill();
+    }
+    const set = el.closest<HTMLElement>("[data-test-set]")?.dataset.testSet;
+    if (set) setFound(set === "all" ? [...STICKER_IDS] : []);
+  });
+
+  document.addEventListener("change", (e) => {
+    const box = e.target instanceof HTMLInputElement && e.target.matches("[data-test-sticker]") ? e.target : null;
+    if (!box) return;
+    const boxes = [...document.querySelectorAll<HTMLInputElement>("[data-test-sticker]")];
+    setFound(boxes.filter((b) => b.checked).map((b) => b.dataset.testSticker as StickerId));
+  });
+
+  document.addEventListener("astro:page-load", () => {
+    let open = false;
+    try {
+      open = sessionStorage.getItem(OPEN_KEY) === "1" && (import.meta.env.DEV || !!localStorage.getItem(TOKEN_KEY));
+    } catch {
+      /* No storage: it stays shut. */
+    }
+    if (open) show(true);
+  });
+</script>

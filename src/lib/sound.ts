@@ -1,7 +1,7 @@
 /*
   Sound — a handful of small, quiet sounds, synthesised on the spot (there
   are no audio files). Nothing plays until the visitor has clicked, tapped or
-  pressed a key, and everything goes through one low master volume.
+  pressed a key, and everything goes through one master volume and a limiter.
 
   `play(name)` is safe to call anywhere: it does nothing on the server,
   before the first gesture, while the tab is hidden, or when sound is off
@@ -14,21 +14,48 @@ export type SoundName =
   | "chime" // a sticker found: the notification
   | "fanfare" // every sticker found
   | "hat" // a hat collected or put on
-  | "right" // trivia: a right answer
-  | "wrong" // trivia: a wrong answer
   | "shot" // invaders: a laser
   | "hit" // invaders: a ship destroyed
   | "power" // invaders: a power-up collected
   | "hurt" // invaders: a life lost
-  | "over"; // a game ending
+  | "over" // a game ending
+  | "paddle" // ping pong: off a paddle
+  | "wall" // ping pong: off the top or bottom
+  | "point" // ping pong: a point scored
+  | "miss" // ping pong: the ball got past your paddle
+  | "return" // ping pong: the other paddle sends it back
+  | "serve" // ping pong: the ball is let go
+  | "win" // ping pong: the game is yours
+  | "lamp" // the 404 maze: a sprout widens his light
+  | "skitter" // the 404 maze: a bug close by, and after him
+  | "locked"; // the party switch tried before every sticker is found
 
 const KEY = "site:sound";
-const MASTER = 0.16;
+const MASTER = 0.26;
+/** The games play a step louder than the page: they are the thing in front, and often over the music. */
+const GAME_LIFT = 1.5;
+const GAME: ReadonlySet<SoundName> = new Set<SoundName>([
+  "shot",
+  "hit",
+  "power",
+  "hurt",
+  "over",
+  "paddle",
+  "return",
+  "wall",
+  "serve",
+  "point",
+  "miss",
+  "win",
+  "lamp",
+  "skitter",
+]);
 /** The least time between two plays of the same sound, so nothing machine-guns. */
-const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 250, stick: 120 };
+const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 250, stick: 120, paddle: 60, return: 60, wall: 60, skitter: 900 };
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
+let loud: GainNode | null = null;
 let unlocked = false;
 let noise: AudioBuffer | null = null;
 const lastAt = new Map<SoundName, number>();
@@ -60,7 +87,17 @@ function unlock() {
     ctx = new Ctor();
     out = ctx.createGain();
     out.gain.value = MASTER;
-    out.connect(ctx.destination);
+    // A limiter last, so a pile-up of effects never clips.
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -6;
+    limit.knee.value = 6;
+    limit.ratio.value = 12;
+    limit.attack.value = 0.003;
+    limit.release.value = 0.12;
+    out.connect(limit).connect(ctx.destination);
+    loud = ctx.createGain();
+    loud.gain.value = GAME_LIFT;
+    loud.connect(out);
   } catch {
     ctx = null;
   }
@@ -156,14 +193,6 @@ const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) =>
   },
   // A small pop.
   hat: (c, d, t) => tone(c, d, t, { from: 520, to: 880, for: 0.09, gain: 0.5, type: "triangle" }),
-  right: (c, d, t) => {
-    tone(c, d, t, { from: 587.33, for: 0.16, gain: 0.45 });
-    tone(c, d, t, { from: 880, at: 0.08, for: 0.3, gain: 0.45 });
-  },
-  wrong: (c, d, t) => {
-    tone(c, d, t, { from: 311.13, for: 0.2, gain: 0.5, type: "triangle" });
-    tone(c, d, t, { from: 233.08, at: 0.12, for: 0.35, gain: 0.5, type: "triangle" });
-  },
   // The games are pixelled, so their sounds are square, but kept very quiet.
   shot: (c, d, t) => tone(c, d, t, { from: 880, to: 440, for: 0.07, gain: 0.1, type: "square" }),
   hit: (c, d, t) => hiss(c, d, t, { for: 0.1, from: 900, to: 300, gain: 0.4 }),
@@ -176,6 +205,48 @@ const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) =>
   over: (c, d, t) => {
     [392, 329.63, 261.63].forEach((f, i) => tone(c, d, t, { from: f, at: i * 0.16, for: 0.4, gain: 0.4, type: "triangle" }));
   },
+  // Ping pong: a higher blip off a paddle, a lower one off the top or bottom.
+  // Ping pong is heard as much as seen: a bright knock off your paddle, a duller one off
+  // the other, and a low one off the top and bottom.
+  paddle: (c, d, t) => {
+    tone(c, d, t, { from: 740, to: 587.33, for: 0.08, gain: 0.5, type: "triangle" });
+    hiss(c, d, t, { for: 0.03, from: 2400, to: 1200, gain: 0.25 });
+  },
+  return: (c, d, t) => {
+    tone(c, d, t, { from: 494, to: 392, for: 0.08, gain: 0.45, type: "triangle" });
+    hiss(c, d, t, { for: 0.03, from: 1800, to: 900, gain: 0.2 });
+  },
+  wall: (c, d, t) => tone(c, d, t, { from: 247, to: 196, for: 0.07, gain: 0.45, type: "triangle" }),
+  serve: (c, d, t) => tone(c, d, t, { from: 392, to: 587.33, for: 0.12, gain: 0.35, type: "triangle" }),
+  // Small dry feet on a hard floor, not far off.
+  skitter: (c, d, t) => {
+    [0, 0.055, 0.1, 0.165].forEach((at, i) => hiss(c, d, t, { at, for: 0.03, from: 3400 - i * 220, gain: 0.2, q: 3 }));
+  },
+  // A small light coming up brighter.
+  lamp: (c, d, t) => {
+    hiss(c, d, t, { for: 0.03, from: 2000, to: 800, gain: 0.25 });
+    tone(c, d, t, { from: 165, to: 247, at: 0.02, for: 0.45, gain: 0.35, type: "triangle" });
+  },
+  // A latch tried and holding: two short, low knocks.
+  locked: (c, d, t) => {
+    tone(c, d, t, { from: 196, to: 165, for: 0.05, gain: 0.4, type: "triangle" });
+    tone(c, d, t, { from: 165, to: 139, at: 0.09, for: 0.07, gain: 0.4, type: "triangle" });
+    hiss(c, d, t, { for: 0.02, from: 1400, to: 700, gain: 0.15 });
+  },
+  win: (c, d, t) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+      tone(c, d, t, { from: f, at: i * 0.1, for: i === 3 ? 0.45 : 0.16, gain: 0.4, type: "triangle" }),
+    );
+  },
+  point: (c, d, t) => {
+    tone(c, d, t, { from: 392, for: 0.12, gain: 0.45, type: "triangle" });
+    tone(c, d, t, { from: 587.33, at: 0.1, for: 0.28, gain: 0.45, type: "triangle" });
+  },
+  // The same two notes turned over and sagging: the point went the other way.
+  miss: (c, d, t) => {
+    tone(c, d, t, { from: 293.66, for: 0.14, gain: 0.45, type: "triangle" });
+    tone(c, d, t, { from: 196, to: 147, at: 0.12, for: 0.36, gain: 0.45, type: "triangle" });
+  },
 };
 
 export function play(name: SoundName) {
@@ -185,7 +256,7 @@ export function play(name: SoundName) {
   lastAt.set(name, now);
   try {
     if (ctx.state === "suspended") void ctx.resume();
-    SOUNDS[name](ctx, out, ctx.currentTime + 0.005);
+    SOUNDS[name](ctx, GAME.has(name) && loud ? loud : out, ctx.currentTime + 0.005);
   } catch {
     /* Sound is never worth an error. */
   }

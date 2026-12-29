@@ -11,6 +11,7 @@ import { findSticker } from "../../lib/club";
 import { openResults } from "./leaderboard";
 import { announceGameOver, claim, pet, reducedMotion, release, setQuit, token } from "./session";
 import { play } from "../../lib/sound";
+import { fill, petLine } from "../../lib/pet-lines";
 
 /** One call per moment worth hearing. */
 const sfx = (name: "shot" | "hit" | "power" | "hurt" | "over") => play(name);
@@ -118,10 +119,10 @@ const POWER_ART: Record<Power, readonly string[]> = {
   life: ["#######", "#######", "##.#.##", "#######", "#######", ".#...#.", ".#...#."],
 };
 const POWER_LINE: Record<Power, string> = {
-  spread: "Triple shot!",
-  rapid: "Rapid fire!",
-  shield: "Shield!",
-  life: "Extra life!",
+  spread: petLine("invaders-spread"),
+  rapid: petLine("invaders-rapid"),
+  shield: petLine("invaders-shield"),
+  life: petLine("invaders-life"),
 };
 /** The powers he can be carrying, as the HUD names them. */
 const POWER_NAME = { spread: "Triple", rapid: "Rapid", shield: "Shield" } as const;
@@ -146,6 +147,8 @@ interface Ship {
   diving: boolean;
   /** Milliseconds until a hanging ship swoops. */
   diveIn: number;
+  /** Which hat it wears while the party is on; given the first time it is drawn. */
+  hat?: number;
 }
 interface Shot {
   x: number;
@@ -201,6 +204,32 @@ export function startInvaders() {
   const accent = token("--accent");
   const paper = token("--color-paper");
   const sprites = SHIPS.map((s) => s.frames.map((f) => sprite(f, ink)));
+  /** The pet's three hats at a ship's size, as [x from the middle, rows above the ship, width, colour]. */
+  const hatPink = token("--color-pink");
+  const hatTeal = token("--color-teal");
+  const hatYellow = token("--color-hat-yellow");
+  const hatLeaf = token("--color-hat-leaf");
+  const hatStem = token("--color-hat-stem");
+  const HATS: [number, number, number, string][][] = [
+    [
+      [0, 4, 1, hatTeal],
+      [0, 3, 1, hatPink],
+      [-1, 2, 3, hatPink],
+      [-2, 1, 5, hatPink],
+    ],
+    [
+      [-2, 3, 5, hatYellow],
+      [-2, 2, 5, hatYellow],
+      [-4, 1, 9, hatYellow],
+    ],
+    [
+      [-2, 3, 2, hatLeaf],
+      [1, 3, 2, hatLeaf],
+      [0, 2, 1, hatStem],
+      [0, 1, 1, hatStem],
+    ],
+  ];
+  let hatNo = 0;
   /** Each pickup twice over: its mark in accent, and in paper for the filled frame. */
   const icons = Object.fromEntries(
     (Object.keys(POWER_ART) as Power[]).map((k) => [k, [sprite(POWER_ART[k], accent), sprite(POWER_ART[k], paper)]]),
@@ -243,6 +272,14 @@ export function startInvaders() {
   let wave = 1;
   let lives = LIVES;
   let ships: Ship[] = [];
+  // With the party on the ships hop on every beat of the music. It is only how they are
+  // drawn: where a ship is, and what hits it, does not change.
+  let beatAt = -Infinity;
+  let beatSide = 1;
+  document.addEventListener("party:beat", (e) => {
+    beatAt = performance.now();
+    beatSide = e.detail.beat % 2 ? 1 : -1;
+  });
   /** Ships of this wave still to fly in. */
   let toSpawn = 0;
   let spawnIn = 0;
@@ -261,6 +298,8 @@ export function startInvaders() {
   let rapidFor = 0;
   let shield = false;
   let kills = 0;
+  /** This run found the sticker: the results panel says so. */
+  let earned = false;
   let dropped = false;
   let lastShotSfx = 0;
 
@@ -558,7 +597,7 @@ export function startInvaders() {
     sfx("over");
     window.clearTimeout(faceTimer);
     pet()?.face("sad");
-    pet()?.say("Game over");
+    pet()?.say(petLine("invaders-over"));
   }
 
   /* ── Every frame ───────────────────────────────────────────────────── */
@@ -666,13 +705,15 @@ export function startInvaders() {
     }
 
     if (!ships.length && toSpawn <= 0) {
+      // The first wave cleared finds the sticker, whatever happens next.
+      if (findSticker("invaders")) earned = true;
       wave += 1;
       state = "between";
       pauseIn = WAVE_PAUSE_MS;
       shots = [];
       hud();
       react("happy");
-      pet()?.say(`Wave ${wave}!`);
+      pet()?.say(fill(petLine("invaders-wave"), { n: wave }));
       return;
     }
 
@@ -699,9 +740,21 @@ export function startInvaders() {
 
   function draw() {
     ctx!.clearRect(0, 0, W, H);
+    const hop = !reducedMotion() && performance.now() - beatAt < 130;
+    const party = document.documentElement.hasAttribute("data-party");
     for (const s of ships) {
       const img = sprites[PATHS[s.path].kind]![frameNo]!;
-      ctx!.drawImage(img, Math.round(s.x), Math.round(s.y), s.w, s.h);
+      const x = Math.round(s.x) + (hop ? beatSide : 0);
+      const y = Math.round(s.y) - (hop ? 2 : 0);
+      ctx!.drawImage(img, x, y, s.w, s.h);
+      if (!party) continue;
+      // Everyone at the party has a hat on.
+      s.hat ??= hatNo++ % HATS.length;
+      const mid = x + Math.floor(s.w / 2);
+      for (const [dx, up, w, colour] of HATS[s.hat]!) {
+        ctx!.fillStyle = colour;
+        ctx!.fillRect(mid + dx, y - up, w, 1);
+      }
     }
     ctx!.fillStyle = ink;
     for (const s of shots) ctx!.fillRect(s.x, Math.round(s.y), SHOT_W, SHOT_H);
@@ -808,6 +861,7 @@ export function startInvaders() {
     rapidFor = 0;
     shield = false;
     kills = 0;
+    earned = false;
     dropped = false;
     showPowers();
 
@@ -827,7 +881,7 @@ export function startInvaders() {
     const p = pet();
     p?.setMode("invaders");
     p?.face("normal");
-    p?.say("Here they come!");
+    p?.say(petLine("invaders-start"));
 
     last = performance.now();
     if (!document.hidden) raf = requestAnimationFrame(frame);
@@ -866,12 +920,14 @@ export function startInvaders() {
   /** The lives ran out. */
   function finish() {
     const final = score;
-    findSticker("invaders");
+    // A run that ends before a wave is cleared still finds it.
+    if (findSticker("invaders")) earned = true;
     announceGameOver("invaders", final);
     stop();
     const close = openResults({
       game: "invaders",
       score: final,
+      sticker: earned,
       onAgain: begin,
       onClose: () => release("invaders"),
     });

@@ -181,7 +181,10 @@
       const mode = node?.closest<HTMLElement>("[data-cursor-mode]")?.dataset.cursorMode;
       if (mode) el.dataset.mode = mode;
       else delete el.dataset.mode;
-      if (node?.closest('[data-surface="accent"], [data-cursor-on="accent"]')) el.dataset.on = "accent";
+      // A button turns the accent colour under the pointer, so the dot goes paper-white there too.
+      // Something held that has been carried off a coloured surface says so itself ("page").
+      const held = node?.closest<HTMLElement>("[data-cursor-on]")?.dataset.cursorOn === "page";
+      if (!held && node?.closest('[data-surface="accent"], [data-cursor-on="accent"], .button:not(:disabled)')) el.dataset.on = "accent";
       else delete el.dataset.on;
     };
 
