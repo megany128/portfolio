@@ -1,20 +1,30 @@
 ---
 /*
   Rail — the bio column on the left of every page, with Megan's local time
-  pinned to the bottom of it.
+  pinned to the bottom of it. On a long page the bio gives way to a contents
+  list: a case study's sections, with the one being read marked, or the pages
+  of the design system. There the way back to the top takes the clock's place.
+  It stays on screen as the page scrolls.
 */
 import { BIO, DEFAULT_LOCATION } from "../../lib/site";
 
 interface Props {
   city?: string;
   timeZone?: string;
+  /** Sections of the page, in order. */
+  toc?: { id: string; label: string }[];
+  /** Sibling pages, in order (the design system). */
+  pages?: { href: string; label: string; current?: boolean }[];
   class?: string;
 }
 const {
   city = DEFAULT_LOCATION.city,
   timeZone = DEFAULT_LOCATION.timeZone,
+  toc = [],
+  pages = [],
   class: className,
 } = Astro.props;
+const listed = toc.length > 0 || pages.length > 0;
 
 function formatTime(tz: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -29,12 +39,64 @@ function formatTime(tz: string) {
 ---
 
 <aside class:list={["rail t-body", className]}>
-  <div class="rail__bio">
-    {BIO.map((line) => <p>{line}</p>)}
+  <div class="rail__top">
+    {
+      !listed && (
+        <div class="rail__bio">
+          {BIO.map((line) => <p>{line}</p>)}
+        </div>
+      )
+    }
+    {
+      toc.length > 0 && (
+        <nav class="rail__toc" aria-label="On this page" data-rail-toc>
+          <a class="nav-link" href="/" data-cursor="grow">
+            <span aria-hidden="true">←</span> Work
+          </a>
+          <ol class="rail__list">
+            {toc.map((item) => (
+              <li>
+                <a class="rail__link nav-link" href={`#${item.id}`} data-cursor="grow">
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+    {
+      pages.length > 0 && (
+        <nav class="rail__toc" aria-label="Design system">
+          <ol class="rail__list rail__list--pages">
+            {pages.map((item) => (
+              <li>
+                <a
+                  class="rail__link nav-link"
+                  href={item.href}
+                  aria-current={item.current ? "page" : undefined}
+                  data-cursor="grow"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
   </div>
-  <p class="rail__clock">
-    <time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}
-  </p>
+  {
+    listed ? (
+      <a class="rail__up nav-link" href="#main" data-rail-up data-cursor="grow">
+        <span class="rail__arrow" aria-hidden="true">↑</span> Back to top
+      </a>
+    ) : (
+      <p class="rail__clock">
+        <time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}
+      </p>
+    )
+  }
 </aside>
 
 <style>
@@ -46,15 +108,107 @@ function formatTime(tz: string) {
     flex: none;
     width: var(--rail-w);
     color: var(--color-ink);
+    --rail-inset: calc(var(--space-4) + var(--space-3)); /* the page's own top and bottom padding */
   }
   .rail__bio {
     display: flex;
     flex-direction: column;
     gap: var(--text-body--line-height);
   }
+  /* The column is as tall as the page: the bio and contents stay at the top
+     of the screen and the clock at the bottom of it while the page scrolls. */
+  .rail__top,
+  .rail__clock,
+  .rail__up {
+    position: sticky;
+  }
+  .rail__top {
+    top: var(--rail-inset);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+  }
+  .rail__toc,
+  .rail__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .rail__toc {
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+  /* The section being read: ink, with the accent dot beside it. */
+  .rail__link {
+    position: relative;
+    display: block;
+    white-space: normal;
+  }
+  .rail__link::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--space-3) * -1);
+    top: calc(50% - var(--dot-size) / 2);
+    width: var(--dot-size);
+    height: var(--dot-size);
+    background: var(--accent);
+    transform: scale(0);
+    transition: transform var(--duration-base) var(--ease-bounce);
+  }
+  .rail__link[aria-current] {
+    color: var(--color-ink);
+  }
+  .rail__link[aria-current]::before {
+    transform: none;
+  }
+  /* A short window has no room for the list above the clock: the way back stays. */
+  @media (max-height: 640px) {
+    .rail__list:not(.rail__list--pages) {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail__link::before {
+      transition: none;
+    }
+  }
   .rail__clock {
+    bottom: var(--rail-inset);
     color: var(--color-mute);
     font-variant-numeric: tabular-nums;
+  }
+  /* The way back up: appears once the top is out of sight. */
+  .rail__up {
+    bottom: var(--rail-inset);
+    align-self: flex-start;
+    display: inline-flex;
+    gap: var(--space-2);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out),
+      visibility 0s linear var(--duration-base);
+  }
+  .rail__up[data-show] {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .rail__arrow {
+    display: inline-block;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rail__up:hover .rail__arrow {
+      transform: translateY(calc(var(--space-1) * -0.5));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail__up:hover .rail__arrow {
+      transform: none;
+    }
   }
 
   @media (max-width: 900px) {
@@ -63,10 +217,122 @@ function formatTime(tz: string) {
       max-width: 40ch;
       gap: var(--space-4);
     }
+    .rail__top,
+    .rail__clock {
+      position: static;
+    }
+    .rail__list,
+    .rail__up {
+      display: none;
+    }
+    /* Sibling pages stay, as a row that wraps. */
+    .rail__list--pages {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-6);
+    }
+    .rail__list--pages .rail__link::before {
+      display: none;
+    }
   }
 </style>
 
 <script>
+  /* The contents list: marks the section under the top third of the screen,
+     and scrolls to a section when its name is clicked. */
+  let spy: AbortController | null = null;
+  function wireToc() {
+    spy?.abort();
+    const nav = document.querySelector<HTMLElement>("[data-rail-toc]");
+    if (!nav) return;
+    spy = new AbortController();
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>(".rail__link"));
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let queued = false;
+    const mark = () => {
+      queued = false;
+      const line = window.innerHeight * 0.33;
+      let current = 0;
+      targets.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top <= line) current = i;
+      });
+      // At the very end of the page the last section may never reach the line.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        targets.forEach((el, i) => {
+          if (el && el.getBoundingClientRect().top < window.innerHeight) current = i;
+        });
+      }
+      links.forEach((a, i) => {
+        if (i === current) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      });
+    };
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(mark);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true, signal: spy.signal });
+    window.addEventListener("resize", onScroll, { signal: spy.signal });
+    nav.addEventListener(
+      "click",
+      (e) => {
+        const a = (e.target as Element).closest<HTMLAnchorElement>(".rail__link");
+        const el = a && targets[links.indexOf(a)];
+        if (!a || !el) return;
+        e.preventDefault();
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+        history.replaceState(history.state, "", a.hash);
+      },
+      { signal: spy.signal },
+    );
+    mark();
+  }
+  document.addEventListener("astro:page-load", wireToc);
+
+  /* Back to top: shown once the page has moved half a screen, and it takes
+     the keyboard back to the start of the page with it. */
+  let upSpy: AbortController | null = null;
+  function wireUp() {
+    upSpy?.abort();
+    const up = document.querySelector<HTMLAnchorElement>("[data-rail-up]");
+    if (!up) return;
+    upSpy = new AbortController();
+    let queued = false;
+    const sync = () => {
+      queued = false;
+      up.toggleAttribute("data-show", window.scrollY > window.innerHeight / 2);
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(sync);
+      },
+      { passive: true, signal: upSpy.signal },
+    );
+    up.addEventListener(
+      "click",
+      (e) => {
+        e.preventDefault();
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+        if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+        const main = document.getElementById("main");
+        if (main) {
+          main.tabIndex = -1;
+          main.focus({ preventScroll: true });
+        }
+      },
+      { signal: upSpy.signal },
+    );
+    sync();
+  }
+  document.addEventListener("astro:page-load", wireUp);
+
   /* Megan's time, not the visitor's: ticks on the minute in her time zone. */
   function wire() {
     document.querySelectorAll<HTMLTimeElement>("[data-rail-clock]").forEach((el) => {

@@ -1,7 +1,8 @@
 ---
 /*
-  CaseStudy — the reading column of a case-study page. Sets the voice (muted
-  body text, emphasis in ink) and the rhythm between sections.
+  CaseStudy — the column of a case-study page. Text and media share its two
+  edges. Sets the voice (muted body text, emphasis in ink) and the rhythm:
+  wide between sections, close inside them.
 */
 ---
 
@@ -13,8 +14,8 @@
   .case {
     display: flex;
     flex-direction: column;
-    gap: var(--space-16);
-    max-width: var(--content-w);
+    gap: var(--space-10);
+    max-width: var(--case-w);
   }
   /* Emphasis is a colour step, not a weight. */
   .case :global(strong) {
@@ -23,10 +24,7 @@
   }
   .case :global(strong.t-strong) {
     font-weight: var(--font-weight-bold);
-    color: var(--accent);
-  }
-  .case :global(:is(p, li, h1, h2, h3, h4, blockquote)) {
-    max-width: 64ch;
+    color: var(--color-ink);
   }
   .case :global(ol.list) {
     list-style: decimal;

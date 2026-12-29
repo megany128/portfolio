@@ -15,6 +15,7 @@
       <span>Score <span data-invaders-score>0</span></span>
       <span>Wave <span data-invaders-wave>1</span></span>
       <span>Lives <span data-invaders-lives>3</span></span>
+      <span class="game-invaders__powers" data-invaders-powers></span>
     </p>
     <button class="game-invaders__quit game-action link-quiet t-label" type="button" data-invaders-quit data-cursor="grow">
       <span class="game-invaders__quit-key">Esc to quit</span>
@@ -33,6 +34,7 @@
     aria-describedby="game-results-score"
     tabindex="-1"
   >
+    <button class="game-results__close" type="button" data-results-close data-cursor="grow" aria-label="Close"></button>
     <header class="game-results__head">
       <p class="t-label c-mute" id="game-results-game" data-results-game></p>
       <p class="t-title" id="game-results-score" data-results-score></p>
@@ -51,17 +53,14 @@
         autocapitalize="words"
         spellcheck="false"
       />
-      <button class="game-action link t-label" type="submit" data-results-save data-cursor="grow">Save score</button>
+      <button class="game-action link t-label" type="submit" data-results-save data-cursor="grow">Save</button>
     </form>
     <p class="game-results__status t-aside c-mute" data-results-status role="status" aria-live="polite"></p>
 
     <ol class="game-results__board t-body" data-results-board aria-label="Top scores" hidden></ol>
     <p class="t-aside c-mute" data-results-note></p>
 
-    <div class="game-results__actions">
-      <button class="game-action link t-label" type="button" data-results-again data-cursor="grow">Play again</button>
-      <button class="game-action link-quiet t-label" type="button" data-results-close data-cursor="grow">Close</button>
-    </div>
+    <button class="button t-body" type="button" data-results-again data-cursor="grow">Play again</button>
   </div>
 </div>
 
@@ -98,9 +97,34 @@
   }
   .game-invaders__stats {
     display: flex;
-    gap: var(--space-4);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+  /* What he is carrying, named beside the score with the time it has left. */
+  .game-invaders__powers {
+    display: contents;
+  }
+  .game-invaders__power {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--accent);
+  }
+  .game-invaders__power[hidden] {
+    display: none;
+  }
+  .game-invaders__power-bar {
+    width: var(--space-10);
+    height: var(--space-1);
+    background: var(--color-line);
+  }
+  .game-invaders__power-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left center;
   }
   .game-invaders__quit-key {
     display: none;
@@ -152,6 +176,7 @@
     opacity: 1;
   }
   .game-results__panel {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -222,39 +247,97 @@
   .game-results__row[data-own] .game-results__rank {
     color: var(--accent);
   }
-  .game-results__actions {
-    display: flex;
-    gap: var(--space-6);
+  /* Close: a cross of two hairlines in the panel's corner. */
+  .game-results__close {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--color-mute);
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .game-results__close::before,
+  .game-results__close::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--space-4);
+    height: var(--border-hairline);
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .game-results__close::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+  .game-results__close:active {
+    color: var(--color-ink);
+    transform: scale(0.9);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .game-results__close:hover {
+      color: var(--color-ink);
+    }
   }
 
-  /* ── Trivia: the fifth photo's caption on About, while a game is on ── */
+  /* ── Trivia: the fifth photo's caption on About, while a game is on ──
+     The question takes the caption's place, in the caption's own style. The
+     line and its labels slide lower to give him room to stand under it;
+     they are out of the flow, so nothing else on the page moves. */
   .about__caption[data-trivia] {
-    scroll-margin-block: var(--space-6);
+    scroll-margin-block: var(--space-16);
   }
-  /* Room for two lines, so the line below does not jump between questions. */
-  .about__caption[data-trivia] .about__caption-text {
-    min-height: calc(var(--text-body--line-height) * 2);
-    color: var(--color-ink);
-  }
-  .about__caption[data-trivia] .game-trivia__score {
-    color: var(--color-mute);
-    font-variant-numeric: tabular-nums;
-  }
-  /* Back in the flow under the question, with headroom for the pet. */
   .about__caption[data-trivia] .spots {
-    position: relative;
-    inset: auto;
-    margin-top: calc(var(--space-16) + var(--space-4));
+    transform: translateY(calc(var(--space-16) + var(--space-2)));
   }
-  /* The line shrinks towards the middle, where he waits. */
+  /* He walks on the line; the time left runs down over it, towards the middle. */
   .about__caption[data-trivia] .spots__line {
+    position: relative;
+    background: var(--color-line);
+  }
+  .game-trivia__time {
+    position: absolute;
+    inset: 0;
+    background: var(--color-ink);
     transform-origin: center;
   }
   .about__caption[data-trivia] .spots__labels {
-    gap: var(--space-4);
+    gap: var(--space-2);
     align-items: start;
   }
+  /* The seconds left, between the answers and under where he waits. */
+  .game-trivia__clock {
+    flex: none;
+    width: var(--space-10);
+    text-align: center;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  .game-trivia__clock[data-low] {
+    color: var(--accent);
+  }
+  /* A wrong answer takes time off: the seconds jolt. */
+  .game-trivia__clock[data-hit] {
+    animation: game-trivia-hit var(--duration-slow) var(--ease-out);
+  }
+  @keyframes game-trivia-hit {
+    0% {
+      color: var(--accent);
+      transform: translateY(var(--space-1));
+    }
+  }
+  .game-trivia__score {
+    margin-top: var(--space-2);
+    color: var(--color-mute);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
   .about__caption[data-trivia] [data-spot] {
+    outline: none;
     flex: 1 1 0;
     min-width: 0;
     text-align: center;
@@ -282,7 +365,11 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .game-trivia__clock[data-hit] {
+      animation: none;
+    }
     .game-action:active,
+    .game-results__close:active,
     .about__caption[data-trivia] [data-spot]:active {
       transform: none;
     }

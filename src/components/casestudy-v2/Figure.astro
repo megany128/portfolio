@@ -2,7 +2,8 @@
 /*
   Figure — an image or a looping video as a plain rectangle, with an optional
   caption. `size` holds it to a share of the column; `ratio` gives a set of
-  figures one shape; `span` widens it inside Columns.
+  figures one shape ("wide" only caps the height, for a hero); `span` widens
+  it inside Columns.
 */
 import { MEDIA_SIZES } from "./media-sizes";
 
@@ -14,7 +15,7 @@ interface Props {
   smallSrc?: string;
   poster?: string;
   size?: "full" | "two-thirds" | "half" | "third";
-  ratio?: "tile" | "card";
+  ratio?: "tile" | "card" | "wide";
   fit?: "cover" | "contain";
   span?: 2;
   eager?: boolean;
@@ -37,7 +38,14 @@ const [width, height] = MEDIA_SIZES[src] ?? [];
 const hasCaption = Boolean(caption) || Astro.slots.has("default");
 ---
 
-<figure class="figure" data-pet-ledge data-size={size} data-ratio={ratio} data-fit={ratio ? fit : undefined} data-span={span}>
+<figure
+  class="figure"
+  data-pet-ledge
+  data-size={size}
+  data-ratio={ratio}
+  data-fit={ratio && ratio !== "wide" ? fit : undefined}
+  data-span={span}
+>
   {
     isVideo ? (
       <video
@@ -108,6 +116,11 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
   }
   .figure[data-ratio="card"] :is(img, video) {
     aspect-ratio: var(--card-ratio);
+  }
+  /* A hero: never taller than 16:9 of the column, cropped evenly if it is. */
+  .figure[data-ratio="wide"] :is(img, video) {
+    max-height: calc(var(--case-w) * 9 / 16);
+    object-fit: cover;
   }
   .figure[data-fit="cover"] :is(img, video) {
     object-fit: cover;

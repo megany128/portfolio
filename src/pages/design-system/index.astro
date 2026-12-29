@@ -14,7 +14,7 @@ const accents = ["pink", "teal", "green", "orange"];
         <ul class="ds-cards">
           {DS_ITEMS.map((i) => (
             <li>
-              <a class="ds-card" href={`/design-system/${i.slug}`}>
+              <a class="ds-card" data-pet-ledge href={`/design-system/${i.slug}`}>
                 <span class="ds-card__preview" aria-hidden="true">
                   {i.slug === "colour" && (
                     <span class="pv-colours">

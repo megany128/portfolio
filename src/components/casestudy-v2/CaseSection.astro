@@ -1,7 +1,8 @@
 ---
 /*
-  CaseSection — one part of a case study: a mono label, a one-line heading,
-  then whatever the part contains. `sub` nests it inside another section.
+  CaseSection — one part of a case study: a mono label, a heading a step
+  larger than the text, then whatever the part contains. `sub` nests it inside
+  another section, with a heading at text size.
 */
 interface Props {
   id?: string;
@@ -19,7 +20,7 @@ const Heading = sub ? "h3" : "h2";
       <div class="section__head">
         {label && heading && <p class="t-label c-mute">{label}</p>}
         {label && !heading && <Heading class="t-label c-mute">{label}</Heading>}
-        {heading && <Heading class="t-body c-ink">{heading}</Heading>}
+        {heading && <Heading class:list={[sub ? "t-body" : "t-lead", "c-ink"]}>{heading}</Heading>}
       </div>
     )
   }
@@ -34,6 +35,11 @@ const Heading = sub ? "h3" : "h2";
     min-width: 0;
     scroll-margin-top: var(--space-6);
   }
+  /* A hairline closes each part before the next begins. */
+  .section:not(.section--sub) {
+    padding-top: var(--space-10);
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
   .section--sub {
     padding-top: var(--space-6);
   }
@@ -41,5 +47,15 @@ const Heading = sub ? "h3" : "h2";
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+  }
+  /* Media stands a little off the text before it, and further from what follows. */
+  .section > :global(:is(.figure, .columns, .tabs)) {
+    margin-top: var(--space-2);
+  }
+  .section > :global(:is(.figure, .columns, .tabs) + *) {
+    margin-top: var(--space-4);
+  }
+  .section > :global(.statement) {
+    margin-block: var(--space-2);
   }
 </style>

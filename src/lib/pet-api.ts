@@ -16,15 +16,20 @@ export interface PetApi {
   /** Show a line in the bubble. `ms` defaults to a length-based duration. */
   say(text: string, ms?: number): void;
   /**
-   * `invaders`: no gravity, no walking; the pet follows the pointer (and the
-   * left/right arrow keys) along the bottom of the viewport.
-   * `trivia`: no gravity, no walking, no dragging; the game places it with moveTo().
+   * `invaders`: he does not move himself. He is carried with the pointer (or
+   * pushed with the left/right arrow keys) and drops when let go.
+   * `trivia`: no gravity, no dragging; the game places him with moveTo() and stand().
    * `roam`: back to normal; the pet falls to the nearest floor and walks on.
    */
   setMode(mode: PetMode): void;
   mode(): PetMode;
   /** Glide to a viewport position (the pet's bottom-centre). Resolves on arrival. */
   moveTo(x: number, y: number, ms?: number): Promise<void>;
+  /**
+   * In a game: stand him at a viewport position (his bottom-centre) at once.
+   * `dir` is the way he is walking: -1 left, 1 right, 0 standing still.
+   */
+  stand(x: number, y: number, dir?: -1 | 0 | 1): void;
   /** Eyes: "dizzy" spins them, "happy" and "sad" are brief reactions. */
   face(expression: "normal" | "dizzy" | "happy" | "sad"): void;
 }
@@ -40,6 +45,8 @@ declare global {
     "pet:drop": CustomEvent<{ zone: string; target: HTMLElement }>;
     /** A hat on the page was clicked. The pet flies it over from `from` and collects it. */
     "pet:hat": CustomEvent<{ hat: HatId; from: HTMLElement }>;
+    /** A page moved or changed one of his perches; he reads the floors again. */
+    "pet:layout": CustomEvent<void>;
     /** A game finished and handed the pet back. */
     "pet:game-over": CustomEvent<{ game: "invaders" | "trivia"; score: number }>;
   }

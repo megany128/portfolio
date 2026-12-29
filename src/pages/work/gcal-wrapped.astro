@@ -76,12 +76,25 @@ const reflections = [
     body: "I\u2019ve designed and shipped side projects before, but never with anyone else. Despite the tight timeline and late nights, working with Simon was the most fun I\u2019ve ever had creating something. It\u2019s super awesome being able to bounce ideas off of someone else, and our strengths complemented each other perfectly.",
   },
 ];
+/* The page's sections, for the contents list in the rail. */
+const toc = [
+  { id: "overview", label: "Overview" },
+  { id: "context", label: "Context" },
+  { id: "spicing", label: "Spicing things up" },
+  { id: "data", label: "Collecting data" },
+  { id: "ideation", label: "GCal wrapping" },
+  { id: "design", label: "Lowfi ideation" },
+  { id: "marketing", label: "A myriad of designs" },
+  { id: "launch", label: "The SF spirit" },
+  { id: "reflection", label: "Reflection" },
+];
 ---
 
 <SiteLayout
   title="GCal Wrapped — Megan Yap"
   description="A Google Calendar Wrapped for college students. Generated 23K+ wraps across 350+ colleges and 100+ countries."
   active="work"
+  toc={toc}
 >
   <CaseStudy>
     <CaseHeader
@@ -446,6 +459,7 @@ const reflections = [
       title="Splunk self-healing pipeline"
       href="/work/splunk"
       blurb="Designed feature diagnosing data ingestion alerts through AI-powered root cause analysis and remediation."
+      image="/images/work/splunk/hero-banner.gif"
     />
   </CaseStudy>
 </SiteLayout>

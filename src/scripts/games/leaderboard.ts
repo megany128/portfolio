@@ -1,6 +1,6 @@
 /*
   The results panel both games end on: the score, a name field to save it,
-  the top ten, and "Play again" / "Close". The markup lives in Games.astro.
+  the top ten, a "Play again" button and a cross to close. The markup lives in Games.astro.
 */
 import { getClub } from "../../lib/club";
 import { GAME_NAMES, type GameId } from "./session";
@@ -97,8 +97,8 @@ export function openResults(opts: ResultsOptions): () => void {
       board.append(row(own.rank, { name: own.name, score }, true));
     }
     board.hidden = board.childElementCount === 0;
-    note.textContent = board.hidden ? "No scores yet" : "";
-    note.hidden = !board.hidden;
+    note.textContent = "";
+    note.hidden = true;
   }
 
   function showNote(text: string) {

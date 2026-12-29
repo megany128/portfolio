@@ -39,7 +39,7 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       <h1 class="t-title c-ink" data-club-title></h1>
       <p class="club__sub t-aside c-mute">
         <span data-club-sub></span>
-        <button class="link-quiet" type="button" data-club-hint hidden>Give me a hint</button>
+        <button class="link-inline" type="button" data-club-hint hidden>Give me a hint</button>
       </p>
     </header>
 
@@ -67,7 +67,11 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
             {STICKER_IDS.map((id) => <Sticker id={id} free />)}
           </div>
         </StickerCard>
+        <button class="club__under club__clear link-inline t-aside" type="button" data-club-clear>
+          Clear drawing
+        </button>
       </div>
+      <button class="club__under club__back button t-body" type="button" data-club-back>Back to my card</button>
     </div>
   </section>
   <canvas slot="after" class="confetti" data-confetti aria-hidden="true"></canvas>
@@ -80,10 +84,16 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     flex-direction: column;
     align-items: center;
     gap: var(--space-16);
-    /* Past cards run off both edges of the window. */
+    /* The cards run out to both edges of the window, and dissolve before they get there
+       (and before the bottom of the section) instead of being cut off. */
+    --club-edge: clamp(var(--page-pad), 5vw, var(--space-16));
     margin-inline: calc(var(--page-pad) * -1);
     padding: calc(var(--space-10) + var(--space-2)) var(--page-pad) var(--space-30);
     overflow: clip;
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--club-edge), #000 calc(100% - var(--club-edge)), transparent),
+      linear-gradient(to bottom, #000 calc(100% - var(--space-16)), transparent);
+    mask-composite: intersect;
   }
 
   .club__copy {
@@ -117,6 +127,10 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
   }
 
   .club__stage {
+    /* Cards away from the middle go soft and hazy: by this much at most. */
+    --club-far-blur: var(--space-1);
+    --club-far-dim: 0.24;
+
     position: relative;
     display: flex;
     justify-content: center;
@@ -141,24 +155,25 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     user-select: none;
     -webkit-user-select: none;
     will-change: transform;
-    transition: opacity var(--duration-base) var(--ease-hover);
   }
 
-  /* The visitor's own card comes up from below and settles. */
+  /* The visitor's own card is one of the cards in the row, and gives the row its height.
+     It comes up from below and settles in the middle; the script moves it from there. */
   .club__main {
     position: relative;
-    /* Above every past card, whose order runs from 0 to about 60. */
-    z-index: 100;
     width: min(var(--card-w), 100%);
     opacity: 0;
-    transform: translateY(60%) rotate(4deg);
-    transition:
-      opacity var(--duration-slow) var(--ease-out),
-      transform var(--duration-reveal) var(--ease-drawer);
+    will-change: transform;
   }
-  .club[data-ready]:not([data-mode="empty"]) .club__main {
-    opacity: 1;
-    transform: none;
+  /* Away from the middle it is a card like the others: a click brings it back. */
+  .club__main:not([data-centred]) {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .club__main:not([data-centred]) .club__ink,
+  .club__main:not([data-centred]) :global(.card__name),
+  .club__main:not([data-centred]) :global(.sticker) {
+    pointer-events: none;
   }
   /* With no card yet, the drifting cards have the whole section. */
   .club[data-mode="empty"] {
@@ -199,12 +214,68 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
   .club__stickers :global(.sticker) {
     pointer-events: auto;
   }
+  /* Only the name takes the pointer: the rest of the card is for drawing. */
+  .club__main :global(.card__id) {
+    pointer-events: none;
+  }
+  .club__main :global(.card__name) {
+    pointer-events: auto;
+  }
   .club__main :global(.card__name) {
     outline: none;
     caret-color: var(--color-paper);
   }
   .club__main :global(.card__name[contenteditable]) {
     text-overflow: clip;
+  }
+
+  /* One control under the cards: clear the drawing while the visitor's card is in the middle,
+     go back to it once another one is. Out of the flow, so nothing moves. */
+  .club__under {
+    position: absolute;
+    left: 50%;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .club__clear {
+    top: calc(100% + var(--space-2));
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-mute);
+    translate: -50% 0;
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      opacity var(--duration-fast) var(--ease-hover),
+      visibility 0s var(--duration-fast);
+  }
+  /* The way back is a button, and comes up into place. */
+  .club__back {
+    top: calc(100% + var(--space-4));
+    z-index: 300;
+    translate: -50% var(--space-1);
+    transition:
+      background-color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out),
+      opacity var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out),
+      visibility 0s var(--duration-fast);
+  }
+  .club__main[data-centred] .club__clear[data-shown],
+  .club__back[data-shown] {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .club__back[data-shown] {
+    translate: -50% 0;
+  }
+  .club__clear:active {
+    color: var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .club__clear:hover {
+      color: var(--color-ink);
+    }
   }
 
   .confetti {
@@ -217,10 +288,12 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .club__copy,
-    .club__main {
+    .club__copy {
       transform: none;
       transition: opacity var(--duration-base) var(--ease-hover);
+    }
+    .club__back {
+      translate: -50% 0;
     }
     .club__sub[data-swapping] {
       filter: none;
@@ -234,12 +307,30 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
   import type { Placement } from "../lib/club";
   import { generateVisitorName } from "../lib/visitor-name";
   import type {} from "../lib/pet-api";
+  import { play } from "../lib/sound";
 
   /* Slot centres on the card, as fractions of its width and height. */
   const SLOT_X = [0.1492, 0.3831, 0.6169, 0.8508];
   const SLOT_Y = 0.7417;
   const TILT = 5.03;
   const NAME_MAX = 24;
+  /* Peeling: how fast the fold crosses a sticker as it is pulled, as a share of its size per
+     pixel-for-pixel of travel; how far across before it comes off; what stays curled in the hand. */
+  const PEEL_RATE = 0.9;
+  const PEEL_OFF = 0.8;
+  const PEEL_CURL = 0.14;
+  /* It holds on at first: about this many pixels of pull go into overcoming the glue. */
+  const PEEL_GRIP = 14;
+  /* The fold never crosses faster than this (share of the sticker per second), so a quick pull still peels. */
+  const PEEL_SPEED = 4.5;
+  /* A sticker pasted for the first time is smoothed down towards its lower left corner. */
+  const PASTE_FOLD: [number, number] = [Math.SQRT1_2, -Math.SQRT1_2];
+  /* The fan: how far the cards beside the middle one are turned away and tipped, in degrees,
+     and how much of the arc's drop they follow. */
+  const FAN_TURN = 30;
+  const FAN_TIP = 5.3;
+  const FAN_DROP = 2 / 3;
+  const FAN_COS = Math.cos((FAN_TURN * Math.PI) / 180);
   /* Cards with nothing found yet drift around the words. x, y from the stage centre. */
   const SCATTER: [number, number, number, number][] = [
     [-520, -24, -1, 0.62],
@@ -289,8 +380,9 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     const face = card.querySelector<HTMLElement>(".card__face")!;
     const nameEl = card.querySelector<HTMLElement>("[data-card-name]")!;
     const dateEl = card.querySelector<HTMLElement>("[data-card-date]")!;
-    const editBtn = card.querySelector<HTMLButtonElement>("[data-card-edit]");
     const canvas = root.querySelector<HTMLCanvasElement>("[data-club-canvas]")!;
+    const clearBtn = root.querySelector<HTMLButtonElement>("[data-club-clear]");
+    const backBtn = root.querySelector<HTMLButtonElement>("[data-club-back]");
     const past = [...root.querySelectorAll<HTMLElement>("[data-past]")];
     const confettiCanvas = document.querySelector<HTMLCanvasElement>("[data-confetti]");
 
@@ -351,13 +443,29 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     dateEl.textContent =
       state.issued ?? `${two(today.getMonth() + 1)}/${two(today.getDate())}/${two(today.getFullYear() % 100)}`;
 
-    const startEdit = () => {
+    /* Editing starts with a caret: where the name was clicked, or at its end. */
+    const startEdit = (at?: { x: number; y: number }) => {
       if (nameEl.isContentEditable) return;
       nameEl.contentEditable = "plaintext-only";
       if (!nameEl.isContentEditable) nameEl.contentEditable = "true";
       nameEl.focus();
       const range = document.createRange();
       range.selectNodeContents(nameEl);
+      range.collapse(false);
+      if (at) {
+        const doc = document as unknown as {
+          caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+          caretRangeFromPoint?: (x: number, y: number) => Range | null;
+        };
+        const pos = doc.caretPositionFromPoint?.(at.x, at.y);
+        const hit = pos
+          ? { node: pos.offsetNode, offset: pos.offset }
+          : ((r) => r && { node: r.startContainer, offset: r.startOffset })(doc.caretRangeFromPoint?.(at.x, at.y));
+        if (hit && nameEl.contains(hit.node)) {
+          range.setStart(hit.node, hit.offset);
+          range.collapse(true);
+        }
+      }
       const sel = getSelection();
       sel?.removeAllRanges();
       sel?.addRange(range);
@@ -371,8 +479,7 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       nameEl.scrollLeft = 0;
       updateClub({ name });
     };
-    nameEl.addEventListener("click", startEdit, { signal });
-    editBtn?.addEventListener("click", startEdit, { signal });
+    nameEl.addEventListener("click", (e) => startEdit({ x: e.clientX, y: e.clientY }), { signal });
     nameEl.addEventListener("blur", commit, { signal });
     nameEl.addEventListener(
       "keydown",
@@ -408,6 +515,7 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     );
 
     /* ── Drawing on the card, in a lighter line than its own marks ────── */
+    let inking = false;
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -415,13 +523,30 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       ctx.lineJoin = "round";
       ctx.lineWidth = 6;
       ctx.strokeStyle = ctx.fillStyle = token("--color-paper") || "white";
+      /* Bumped by a clear, so a saved drawing still loading does not come back. */
+      let sheet = 0;
       if (state.drawing) {
         const img = new Image();
-        img.onload = () => alive && ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const mine = sheet;
+        img.onload = () => alive && mine === sheet && ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         img.src = state.drawing;
       }
+      clearBtn?.toggleAttribute("data-shown", !!state.drawing);
       let pen: { id: number; x: number; y: number } | null = null;
       let saveTimer = 0;
+      clearBtn?.addEventListener(
+        "click",
+        () => {
+          sheet++;
+          pen = null;
+          inking = false;
+          clearTimeout(saveTimer);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          updateClub({ drawing: null });
+          clearBtn.removeAttribute("data-shown");
+        },
+        { signal },
+      );
       const at = (e: PointerEvent) => {
         const r = canvas.getBoundingClientRect();
         return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
@@ -434,6 +559,8 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
           canvas.setPointerCapture(e.pointerId);
           const p = at(e);
           pen = { id: e.pointerId, ...p };
+          inking = true;
+          clearBtn?.setAttribute("data-shown", "");
           ctx.beginPath();
           ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
           ctx.fill();
@@ -460,6 +587,7 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       const lift = (e: PointerEvent) => {
         if (!pen || e.pointerId !== pen.id) return;
         pen = null;
+        inking = false;
         clearTimeout(saveTimer);
         saveTimer = window.setTimeout(() => updateClub({ drawing: canvas.toDataURL("image/png") }), 400);
         timers.push(saveTimer);
@@ -469,12 +597,93 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     }
 
     /* ── Stickers: pasted on, and peeled off to stick somewhere else ──── */
+    /* Called once when a sticker comes off the card. */
+    const onPeel = () => play("peel");
+    /* Called when a sticker is pressed down onto the card. */
+    const onStick = () => play("stick");
+
     const stickerEls = new Map<StickerId, HTMLElement>();
+    const layers = new Map<HTMLElement, { front: HTMLElement; back: HTMLElement }>();
     root.querySelectorAll<HTMLElement>("[data-club-stickers] [data-sticker]").forEach((el) => {
       stickerEls.set(el.dataset.sticker as StickerId, el);
       el.hidden = true;
       el.getAnimations().forEach((a) => a.cancel());
+      const front = el.querySelector<HTMLElement>(".sticker__front");
+      const back = el.querySelector<HTMLElement>(".sticker__back");
+      if (!front || !back) return;
+      layers.set(el, { front, back });
+      front.style.clipPath = "";
+      back.hidden = true;
     });
+
+    /* A fold is a straight line across the sticker. On one side it is still stuck down; the
+       other side has come up and lies folded back over the line, underside showing. */
+    type Pt = [number, number];
+    const cut = (pts: Pt[], ux: number, uy: number, s: number, sign: 1 | -1): Pt[] => {
+      const out: Pt[] = [];
+      const side = (q: Pt) => (q[0] * ux + q[1] * uy - s) * sign;
+      pts.forEach((a, i) => {
+        const b = pts[(i + 1) % pts.length];
+        const da = side(a);
+        const db = side(b);
+        if (da >= 0) out.push(a);
+        if ((da > 0 && db < 0) || (da < 0 && db > 0)) {
+          const t = da / (da - db);
+          out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+      });
+      return out;
+    };
+    const shape = (pts: Pt[]) =>
+      pts.length < 3
+        ? "inset(50%)"
+        : `polygon(${pts.map((q) => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(", ")})`;
+    /* f is how much has come up, 0…1, starting from the edge that faces away from (ux, uy). */
+    const setFold = (el: HTMLElement, ux: number, uy: number, f: number) => {
+      const layer = layers.get(el);
+      if (!layer) return;
+      if (f < 0.004 || (!ux && !uy)) {
+        layer.front.style.clipPath = "";
+        layer.back.hidden = true;
+        return;
+      }
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const box: Pt[] = [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ];
+      const along = box.map((q) => q[0] * ux + q[1] * uy);
+      const lo = Math.min(...along);
+      const s = lo + (Math.max(...along) - lo) * Math.min(f, 1);
+      layer.front.style.clipPath = shape(cut(box, ux, uy, s, 1));
+      layer.back.style.clipPath = shape(cut(box, ux, uy, s, -1));
+      /* The part that has come up, mirrored in the fold line. */
+      layer.back.style.transform =
+        `matrix(${(1 - 2 * ux * ux).toFixed(4)}, ${(-2 * ux * uy).toFixed(4)}, ${(-2 * ux * uy).toFixed(4)}, ` +
+        `${(1 - 2 * uy * uy).toFixed(4)}, ${(2 * s * ux).toFixed(2)}, ${(2 * s * uy).toFixed(2)})`;
+      layer.back.hidden = false;
+    };
+    const folding = new Map<HTMLElement, number>();
+    const stopFold = (el: HTMLElement) => {
+      cancelAnimationFrame(folding.get(el) ?? 0);
+      folding.delete(el);
+    };
+    /* Runs a fold from one amount to another. Down to nothing, it is the sticker being smoothed flat. */
+    const foldTo = (el: HTMLElement, ux: number, uy: number, a: number, b: number, ms: number, delay = 0) => {
+      stopFold(el);
+      const t0 = performance.now() + delay;
+      const step = (now: number) => {
+        if (!alive) return;
+        const t = clamp((now - t0) / ms, 0, 1);
+        setFold(el, ux, uy, a + (b - a) * (1 - (1 - t) ** 3));
+        if (t < 1) folding.set(el, requestAnimationFrame(step));
+        else folding.delete(el);
+      };
+      step(performance.now());
+    };
     const home = (id: StickerId): Placement => ({ x: SLOT_X[STICKER_IDS.indexOf(id)] ?? 0.5, y: SLOT_Y, r: TILT });
     const placed = (id: StickerId): Placement => getClub().placements[id] ?? home(id);
     const flat = (p: Placement) => `translate(-50%, -50%) rotate(${p.r}deg)`;
@@ -499,7 +708,9 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
         el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: "backwards" });
         return;
       }
-      /* Comes down at an angle, touches, gets pressed flat. */
+      /* Comes down at an angle, touches along one edge, and is smoothed flat from there. */
+      foldTo(el, PASTE_FOLD[0], PASTE_FOLD[1], 0.34, 0, 230, delay + 290);
+      later(onStick, delay + 460);
       el.animate(
         [
           { opacity: 0, transform: `translate(-50%, -50%) translateY(-70%) rotate(${p.r - 16}deg) scale(1.4)`, easing: EASE_OUT },
@@ -518,6 +729,25 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       pid: number;
       from: Placement;
       rect: DOMRect;
+      /* Still on the card with an edge coming up, or off it and in the hand. */
+      phase: "peel" | "held";
+      /* The pointer: where it went down and where it is. */
+      x0: number;
+      y0: number;
+      px: number;
+      py: number;
+      /* The fold: which way it travels across the sticker, in the sticker's own axes, and how far it has got. */
+      ux: number;
+      uy: number;
+      f: number;
+      cos: number;
+      sin: number;
+      w: number;
+      h: number;
+      /* When it came off, and where it is drawn while it catches up with the hand. */
+      offAt: number;
+      sx: number;
+      sy: number;
       /* Pointer offset from the sticker's centre, and where on it the grab is (−1…1). */
       ox: number;
       oy: number;
@@ -536,24 +766,81 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
     let dragRaf = 0;
     let top = 1;
 
+    /* Peeled far enough: it comes off, and is held by wherever the hand has got to. */
+    const detach = (d: Drag, now: number) => {
+      d.phase = "held";
+      d.offAt = now;
+      const cx = d.rect.left + d.from.x * d.rect.width;
+      const cy = d.rect.top + d.from.y * d.rect.height;
+      d.ox = clamp(d.px - cx, -d.w * 0.4, d.w * 0.4);
+      d.oy = clamp(d.py - cy, -d.h * 0.4, d.h * 0.4);
+      d.gx = d.ox / (d.w / 2);
+      d.gy = d.oy / (d.h / 2);
+      d.x = (d.px - d.ox - d.rect.left) / d.rect.width;
+      d.y = (d.py - d.oy - d.rect.top) / d.rect.height;
+      d.el.setAttribute("data-lifted", "");
+      onPeel();
+    };
+
     const drawDrag = (now: number) => {
       if (!drag) return;
       const d = drag;
       const dt = Math.min(0.032, (now - d.lastT) / 1000 || 0.016);
+      d.lastT = now;
+      dragRaf = requestAnimationFrame(drawDrag);
+
+      if (d.phase === "peel") {
+        /* How far the hand has pulled, turned into the sticker's own axes. */
+        const dx = d.px - d.x0;
+        const dy = d.py - d.y0;
+        const lx = dx * d.cos + dy * d.sin;
+        const ly = dy * d.cos - dx * d.sin;
+        const dist = Math.hypot(lx, ly);
+        if (reduce) {
+          if (dist > 4) detach(d, now);
+          return;
+        }
+        if (dist > 2) {
+          /* The fold runs across the pull, and turns with it without twitching. */
+          const k = d.ux || d.uy ? Math.min(1, dt * 24) : 1;
+          const ux = d.ux + (lx / dist - d.ux) * k;
+          const uy = d.uy + (ly / dist - d.uy) * k;
+          const len = Math.hypot(ux, uy) || 1;
+          d.ux = ux / len;
+          d.uy = uy / len;
+        }
+        const across = Math.abs(d.ux) * d.w + Math.abs(d.uy) * d.h || 1;
+        /* The glue gives slowly, then all at once: the first of the pull barely lifts the edge. */
+        const pulled = dist - PEEL_GRIP * (1 - Math.exp(-dist / PEEL_GRIP));
+        const want = dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
+        d.f = Math.min(want, d.f + PEEL_SPEED * dt);
+        setFold(d.el, d.ux, d.uy, d.f);
+        if (d.f >= PEEL_OFF) detach(d, now);
+        return;
+      }
+
       d.lift += (1 - d.lift) * Math.min(1, dt * 18);
+      /* Off the card, most of the fold falls flat; a little stays curled. */
+      if (!reduce && Math.abs(d.f - PEEL_CURL) > 0.002) {
+        d.f += (PEEL_CURL - d.f) * Math.min(1, dt * 16);
+        setFold(d.el, d.ux, d.uy, d.f);
+      }
+      /* It jumps into the hand, then moves exactly with it. */
+      const caught = reduce ? 1 : clamp((now - d.offAt) / 140, 0, 1);
+      const ease = 1 - (1 - caught) ** 3;
+      d.sx = d.from.x + (d.x - d.from.x) * ease;
+      d.sy = d.from.y + (d.y - d.from.y) * ease;
       /* Held by one point, it trails behind the hand and swings back. */
       const target = clamp(d.vx * 0.045, -22, 22);
       d.swingV += ((target - d.swing) * 220 - d.swingV * 16) * dt;
       d.swing += d.swingV * dt;
       d.vx *= Math.max(0, 1 - dt * 8);
-      const tx = (d.x - d.from.x) * d.rect.width;
-      const ty = (d.y - d.from.y) * d.rect.height;
+      const tx = (d.sx - d.from.x) * d.rect.width;
+      const ty = (d.sy - d.from.y) * d.rect.height;
       d.el.style.transform =
         `translate(-50%, -50%) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) perspective(480px) ` +
         `rotateX(${(d.gy * 16 * d.lift).toFixed(2)}deg) rotateY(${(-d.gx * 16 * d.lift).toFixed(2)}deg) ` +
         `rotate(${(d.from.r + d.swing).toFixed(2)}deg) scale(${(1 + 0.14 * d.lift).toFixed(3)})`;
-      d.lastT = now;
-      dragRaf = requestAnimationFrame(drawDrag);
     };
 
     const drop = (e: PointerEvent) => {
@@ -562,7 +849,15 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       drag = null;
       cancelAnimationFrame(dragRaf);
       d.el.removeAttribute("data-lifted");
+      if (d.phase === "peel") {
+        /* Let go before it came off: the edge rolls back down where it was. */
+        rest(d.el, d.from);
+        if (d.f > 0) foldTo(d.el, d.ux, d.uy, d.f, 0, 180 + 220 * d.f);
+        return;
+      }
       const from = d.el.style.transform;
+      /* Pressed down, the curl is smoothed out last. */
+      if (!reduce) foldTo(d.el, d.ux, d.uy, d.f, 0, 240, 80);
       const inside = d.x > 0.06 && d.x < 0.94 && d.y > 0.12 && d.y < 0.88;
       if (inside) {
         /* Close to its own slot it goes back in; anywhere else it never lands quite straight. */
@@ -576,11 +871,12 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
         else placements[d.id] = p;
         updateClub({ placements });
         rest(d.el, p);
-        if (reduce) return;
-        /* `from` is relative to the old spot: shift it so the press starts where the hand is. */
+        if (reduce) return onStick();
+        later(onStick, 140);
+        /* `from` is relative to the old spot: shift it so the press starts where the sticker is. */
         const start = from.replace(
           /translate3d\([^)]*\)/,
-          `translate3d(${((d.x - p.x) * d.rect.width).toFixed(1)}px, ${((d.y - p.y) * d.rect.height).toFixed(1)}px, 0)`,
+          `translate3d(${((d.sx - p.x) * d.rect.width).toFixed(1)}px, ${((d.sy - p.y) * d.rect.height).toFixed(1)}px, 0)`,
         );
         d.el.animate(
           [
@@ -592,7 +888,8 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
         );
       } else {
         rest(d.el, d.from);
-        if (reduce) return;
+        if (reduce) return onStick();
+        later(onStick, 280);
         d.el.animate([{ transform: from }, { transform: flat(d.from) }], { duration: 320, easing: EASE_OUT });
       }
     };
@@ -606,21 +903,36 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
           e.preventDefault();
           e.stopPropagation();
           el.getAnimations().forEach((a) => a.finish());
+          stopFold(el);
+          setFold(el, 0, 0, 0);
           const rect = face.getBoundingClientRect();
-          const r = el.getBoundingClientRect();
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
           const from = placed(id);
+          const turn = (from.r * Math.PI) / 180;
           drag = {
             id,
             el,
             pid: e.pointerId,
             from,
             rect,
-            ox: e.clientX - cx,
-            oy: e.clientY - cy,
-            gx: clamp((e.clientX - cx) / (r.width / 2), -1, 1),
-            gy: clamp((e.clientY - cy) / (r.height / 2), -1, 1),
+            phase: "peel",
+            x0: e.clientX,
+            y0: e.clientY,
+            px: e.clientX,
+            py: e.clientY,
+            ux: 0,
+            uy: 0,
+            f: 0,
+            cos: Math.cos(turn),
+            sin: Math.sin(turn),
+            w: el.offsetWidth,
+            h: el.offsetHeight,
+            offAt: 0,
+            sx: from.x,
+            sy: from.y,
+            ox: 0,
+            oy: 0,
+            gx: 0,
+            gy: 0,
             x: from.x,
             y: from.y,
             vx: 0,
@@ -633,7 +945,7 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
           /* The one being held goes on top of the others. */
           el.style.zIndex = String(++top);
           el.setPointerCapture(e.pointerId);
-          el.setAttribute("data-lifted", "");
+          /* The card under a slot's sticker is its ring: it shows as the sticker comes up. */
           ring(id, false);
           dragRaf = requestAnimationFrame(drawDrag);
         },
@@ -644,9 +956,13 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
         (e) => {
           if (!drag || e.pointerId !== drag.pid) return;
           const d = drag;
-          d.x = (e.clientX - d.ox - d.rect.left) / d.rect.width;
-          d.y = (e.clientY - d.oy - d.rect.top) / d.rect.height;
-          d.vx = d.vx * 0.6 + (e.clientX - d.lastX) * 24;
+          d.px = e.clientX;
+          d.py = e.clientY;
+          if (d.phase === "held") {
+            d.x = (e.clientX - d.ox - d.rect.left) / d.rect.width;
+            d.y = (e.clientY - d.oy - d.rect.top) / d.rect.height;
+            d.vx = d.vx * 0.6 + (e.clientX - d.lastX) * 24;
+          }
           d.lastX = e.clientX;
         },
         { signal },
@@ -655,38 +971,81 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       el.addEventListener("pointercancel", drop, { signal });
     });
 
-    /* ── Past cards: a fan on both sides, or adrift when there is no card ── */
-    const N = past.length;
-    let p = 0; // which card is behind the visitor's own
+    /* ── The row of cards: one flat in the middle, the rest fanned out on both sides,
+          or adrift when there is no card yet ─────────────────────────────── */
+    /* The visitor's own card is the first in the row, with the earlier ones on from it. The row
+       has no end: the last card is next to the first. */
+    const items = mode === "empty" ? past : [main, ...past];
+    const M = items.length;
+    /* Scrolling up and down takes the row once round, from one side of the visitor's card to the other. */
+    const REACH = (M - 1) / 2;
+    const FAR_BLUR = parseFloat(getComputedStyle(stage).getPropertyValue("--club-far-blur")) || 0;
+    const FAR_DIM = parseFloat(getComputedStyle(stage).getPropertyValue("--club-far-dim")) || 0;
+    const HAZE_STEPS = 6;
+    let p = 0; // which card is in the middle; in between two while the row moves
     let pv = 0;
     let target = 0;
     let spread = mode === "empty" || reduce ? 1 : 0;
     let sv = 0;
     let spreadTo = 1;
     let fanOpen = reduce || mode === "empty";
+    /* The visitor's card coming up from below: 0 to 1. */
+    let rise = reduce ? 1 : 0;
+    let riseAt = 0;
+    let ownLive = false;
     let k = 1;
-    let pull: { id: number; x0: number; p0: number; lastX: number; lastT: number; v: number; moved: boolean } | null = null;
+    let pull: {
+      id: number;
+      x0: number;
+      p0: number;
+      lastX: number;
+      lastT: number;
+      v: number;
+      moved: boolean;
+      item: number;
+    } | null = null;
     let last = performance.now();
-    let x1 = 430; // how far the nearest past card sits from the centre
+    let x1 = 456; // how far the card next to the middle one sits from the centre
+    let step = 300; // how far a drag goes to bring the next card in
     let narrow = false;
     const measure = () => {
       const w = stage.clientWidth;
       narrow = w < 720;
       k = Math.min(1, w / 1280);
-      /* On a narrow screen the nearest card tucks against the visitor's own and peeks in from the edge. */
-      const mainW = main.offsetWidth;
-      const half = (mainW * 0.7 * Math.SQRT1_2) / 2;
-      x1 = Math.max(430 * k, Math.min(mainW / 2 + 8 + half, w / 2 - 24 + half));
+      /* On a narrow screen the nearest card tucks against the middle one and peeks in from the edge. */
+      const mainW = main.offsetWidth || past[0]?.offsetWidth || 0;
+      const half = (mainW * 0.7 * FAN_COS) / 2;
+      x1 = Math.max(456 * k, Math.min(mainW / 2 + 8 + half, w / 2 - 24 + half));
+      step = clamp(x1, 200, 300);
     };
     measure();
+    /* How many places a card is from a point in the row, the short way round. */
+    const away = (i: number, from: number) => ((((i - from + M / 2) % M) + M) % M) - M / 2;
 
-    const show = (el: HTMLElement, opacity: number, z: number, transform: string) => {
+    const shown = new WeakMap<HTMLElement, { opacity: string; haze: number; z: number; grow: boolean }>();
+    const show = (el: HTMLElement, opacity: number, z: number, transform: string, out = 0, grow = false) => {
       el.style.transform = transform;
-      el.style.zIndex = String(z);
+      let was = shown.get(el);
+      if (!was) shown.set(el, (was = { opacity: "", haze: 0, z: NaN, grow: false }));
+      if (was.z !== z) el.style.zIndex = String((was.z = z));
       const o = opacity.toFixed(2);
-      if (el.style.opacity !== o) {
-        el.style.opacity = o;
+      if (was.opacity !== o) {
+        el.style.opacity = was.opacity = o;
         el.style.visibility = opacity > 0 ? "visible" : "hidden";
+      }
+      /* Haze, not see-through: the cards overlap, and one must not show through another.
+         It changes in a few steps, so a moving card is not filtered afresh on every frame. */
+      const haze = Math.round(out * HAZE_STEPS);
+      if (was.haze !== haze) {
+        was.haze = haze;
+        const h = haze / HAZE_STEPS;
+        el.style.filter = haze ? `blur(${(FAR_BLUR * h).toFixed(2)}px) contrast(${(1 - FAR_DIM * h).toFixed(3)})` : "";
+      }
+      /* A card off to the side can be clicked to bring it to the middle. */
+      if (was.grow !== grow) {
+        was.grow = grow;
+        if (grow) el.setAttribute("data-cursor", "grow");
+        else el.removeAttribute("data-cursor");
       }
     };
 
@@ -709,43 +1068,122 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
         });
         return;
       }
-      past.forEach((el, i) => {
-        let u = (((i - p + N / 2) % N) + N) % N - N / 2;
-        if (N % 2 === 0 && u === -N / 2) u = N / 2;
+      items.forEach((el, i) => {
+        const u = away(i, p);
+        const a = Math.abs(u);
         const side = u < 0 ? -1 : 1;
-        /* Each card leaves from behind the visitor's own a beat after the one before it. */
-        const e = Math.abs(u) * clamp(spread * 1.6 - (Math.abs(u) - 1) * 0.2, 0, 1);
-        const flatness = Math.min(e, 1);
+        const own = el === main;
+        /* At first every card is behind the middle one: each leaves a beat after the one before it. */
+        const open = clamp(spread * 1.6 - Math.max(0, a - 1) * 0.2, 0, 1);
+        const e = a * open;
+        const turn = Math.min(e, 1);
         const x = side * (e < 1 ? x1 * e : x1 + (75 * (e - 1) + 15 * (e - 1) ** 2) * k);
-        const y = (e < 1 ? 7 * e : 7 + 10 * (e - 1) + 10 * (e - 1) ** 2) * k;
-        const scale = 0.7 + 0.13 * Math.max(0, e - 2);
-        const opacity = e < 0.35 ? 0 : clamp((5 - e) / 0.6, 0, 1);
+        const y = (e < 1 ? 7 * e : 7 + 10 * (e - 1) + 10 * (e - 1) ** 2) * k * FAN_DROP;
+        /* Full size and flat in the middle; smaller and turned away beside it. */
+        const scale = e < 1 ? 1 - 0.3 * e : 0.7 + 0.13 * Math.max(0, e - 2);
+        const out = Math.min(e, 3) / 3;
+        let opacity = clamp((5 - e) / 0.6, 0, 1);
+        if (a > 0.5) opacity *= clamp((open - 0.25) / 0.2, 0, 1);
+        let place = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) `;
+        if (own) {
+          opacity *= clamp(rise * 3, 0, 1);
+          if (rise < 1) place += `translateY(${((1 - rise) * 60).toFixed(2)}%) rotate(${((1 - rise) * 4).toFixed(2)}deg) `;
+        } else place = `translate(-50%, -50%) ${place}`;
+        const flatOwn = own && e < 0.0005 && rise >= 1;
         show(
           el,
           opacity,
-          e < 1 ? 0 : 10 + Math.round(e * 10),
-          `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) ` +
-            `rotateX(${(-8 * flatness).toFixed(2)}deg) rotateY(${(45 * side * flatness).toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+          /* The middle card is in front; further out, each overlaps the one before it. */
+          e < 0.5 ? 200 : 10 + Math.round(e * 10),
+          flatOwn
+            ? "none"
+            : `${place}rotateX(${(-FAN_TIP * turn).toFixed(2)}deg) rotateY(${(FAN_TURN * side * turn).toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+          out,
+          a >= 0.5,
         );
       });
     };
+
+    /* Drawing, the name and the stickers are only there while the visitor's card is flat in the middle. */
+    const setLive = (live: boolean) => {
+      if (live === ownLive) return;
+      ownLive = live;
+      main.toggleAttribute("data-centred", live);
+      if (!live && nameEl.isContentEditable) nameEl.blur();
+    };
+    /* The pet can stand on the card in the middle, once it has come to rest there. A card on
+       the move is no perch: he drops off it instead of riding it through the air. */
+    let perch: HTMLElement | null = null;
+    const setPerch = (el: HTMLElement | null) => {
+      if (el === perch) return;
+      perch?.removeAttribute("data-pet-ledge");
+      perch = el;
+      el?.setAttribute("data-pet-ledge", "");
+      document.dispatchEvent(new CustomEvent("pet:layout"));
+    };
+    /* While the row is headed for someone else's card, the line under it leads back to the visitor's. */
+    let astray = false;
+    const setAstray = (on: boolean) => {
+      if (on === astray) return;
+      astray = on;
+      backBtn?.toggleAttribute("data-shown", on);
+    };
+    backBtn?.addEventListener(
+      "click",
+      () => {
+        target = Math.round(target);
+        target += Math.round(away(0, target));
+        nudge();
+      },
+      { signal },
+    );
 
     const tick = (now: number) => {
       raf = 0;
       if (!alive) return;
       const dt = Math.min(0.032, (now - last) / 1000);
       last = now;
-      if (!pull) {
-        pv += ((target - p) * 150 - pv * 20) * dt;
-        p += pv * dt;
+      if (rise < 1) {
+        riseAt ||= now;
+        const t = clamp((now - riseAt) / 700, 0, 1);
+        rise = 1 - (1 - t) ** 4;
+      }
+      if (!pull?.moved) {
+        if (reduce) {
+          p = target;
+          pv = 0;
+        } else {
+          /* Follows without overshooting, so a scroll is never fought by a wobble. */
+          pv += ((target - p) * 180 - pv * 27) * dt;
+          p += pv * dt;
+        }
       }
       if (fanOpen) {
         sv += ((spreadTo - spread) * 60 - sv * 13) * dt;
         spread += sv * dt;
       }
+      const still = !pull?.moved && Math.abs(target - p) < 0.001 && Math.abs(pv) < 0.001;
+      if (still) {
+        /* The row is a ring: keep the count near the visitor's own card. */
+        const lap = Math.round(target / M) * M;
+        target -= lap;
+        p = target;
+        pv = 0;
+      }
       layout(now);
-      const settled =
-        !pull && Math.abs(target - p) < 0.001 && Math.abs(pv) < 0.001 && Math.abs(spreadTo - spread) < 0.001 && Math.abs(sv) < 0.001;
+      if (mode !== "empty") setPerch(still && rise >= 1 ? (items[(((Math.round(target) % M) + M) % M)] ?? null) : null);
+      /* Only once their card is clearly no longer the middle one, and until it clearly is again. */
+      if (mode !== "empty") {
+        const off = Math.abs(away(0, p));
+        if (off >= 0.6) setAstray(true);
+        else if (off < 0.4) setAstray(false);
+      }
+      /* As good as there counts: no waiting for the last hair of the glide. */
+      if (mode !== "empty")
+        setLive(
+          !pull?.moved && rise >= 1 && Math.abs(away(0, target)) < 0.001 && Math.abs(away(0, p)) < 0.01 && Math.abs(pv) < 0.2,
+        );
+      const settled = still && rise >= 1 && Math.abs(spreadTo - spread) < 0.001 && Math.abs(sv) < 0.001;
       if ((mode === "empty" && !reduce) || !settled) wake();
     };
     const wake = () => {
@@ -762,10 +1200,22 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       stage.addEventListener(
         "pointerdown",
         (e) => {
-          if (pull || drag || e.button !== 0 || (e.target as Element).closest("[data-club-main]")) return;
+          if (pull || drag || e.button !== 0 || (e.target as Element).closest("button")) return;
+          const hit = (e.target as Element).closest<HTMLElement>("[data-club-main], [data-past]");
+          /* Flat in the middle, the visitor's card is for drawing on, not for pulling the row along. */
+          if (hit === main && ownLive) return;
           e.preventDefault();
           stage.focus({ preventScroll: true });
-          pull = { id: e.pointerId, x0: e.clientX, p0: p, lastX: e.clientX, lastT: performance.now(), v: 0, moved: false };
+          pull = {
+            id: e.pointerId,
+            x0: e.clientX,
+            p0: p,
+            lastX: e.clientX,
+            lastT: performance.now(),
+            v: 0,
+            moved: false,
+            item: hit ? items.indexOf(hit) : -1,
+          };
         },
         { signal },
       );
@@ -777,12 +1227,14 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
           if (!pull.moved && Math.abs(dx) < 6) return;
           if (!pull.moved) {
             pull.moved = true;
+            /* Taken over mid-glide, the row is held from where it has got to. */
+            pull.p0 = p;
+            pull.x0 = e.clientX;
             stage.setPointerCapture(e.pointerId);
           }
           const now = performance.now();
-          const step = 150 * k + 60;
-          p = pull.p0 - dx / step;
-          pull.v = (-(e.clientX - pull.lastX) / step / Math.max(1, now - pull.lastT)) * 1000;
+          p = pull.p0 - (e.clientX - pull.x0) / step;
+          pull.v = pull.v * 0.4 + (-(e.clientX - pull.lastX) / step / Math.max(1, now - pull.lastT)) * 600;
           pull.lastX = e.clientX;
           pull.lastT = now;
           pv = 0;
@@ -792,10 +1244,19 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       );
       const release = (e: PointerEvent) => {
         if (!pull || e.pointerId !== pull.id) return;
-        const moved = pull.moved;
-        const v = pull.v;
+        const { moved, item } = pull;
+        /* Held still before letting go, it is not a flick. */
+        const v = performance.now() - pull.lastT > 80 ? 0 : pull.v;
         pull = null;
-        if (!moved) return;
+        if (!moved) {
+          /* A click on a card off to the side brings it to the middle. */
+          if (e.type === "pointerup" && item >= 0) {
+            target = Math.round(target);
+            target += Math.round(away(item, target));
+            nudge();
+          }
+          return;
+        }
         /* A flick carries on for a card or two before settling. */
         target = Math.round(p + clamp(v * 0.18, -3, 3));
         pv = v;
@@ -804,22 +1265,66 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       window.addEventListener("pointerup", release, { signal });
       window.addEventListener("pointercancel", release, { signal });
 
+      /* Scrolling anywhere on the page's own part, either way, moves the row and never the page
+         with it. Each scroll belongs to one or the other from its first moment to its last, however
+         far it coasts: to the row while the row has further to go that way, and otherwise to the
+         page. Up and down the row goes once round; sideways it has no end. */
+      const QUIET = 180;
+      let wheelAt = -Infinity;
+      let wheelOurs = false;
+      let wheelDir = 1;
+      let wheelSum = 0;
       let wheelTimer = 0;
-      stage.addEventListener(
+      root.addEventListener(
         "wheel",
         (e) => {
-          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          if (e.ctrlKey) return;
+          const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+          let d = sideways ? e.deltaX : e.deltaY;
+          if (e.deltaMode === 1) d *= 32;
+          else if (e.deltaMode === 2) d *= stage.clientWidth;
+          const now = performance.now();
+          const fresh = now - wheelAt > QUIET;
+          wheelAt = now;
+          if (fresh && d) {
+            /* Going back up, the page returns to its top before the row turns back. */
+            wheelOurs = sideways || (d > 0 ? REACH - target > 0.01 : scrollY <= 0 && target + REACH > 0.01);
+          }
+          if (!wheelOurs) return;
           e.preventDefault();
-          target = clamp(target + e.deltaX / 240, p - 3, p + 3);
+          if (!d || drag || inking || pull?.moved) return;
+          wheelDir = d > 0 ? 1 : -1;
+          if (reduce) {
+            /* One card at a time, with no glide. */
+            wheelSum = wheelSum * wheelDir < 0 ? d : wheelSum + d;
+            if (Math.abs(wheelSum) < 120) return;
+            wheelSum = 0;
+            target = Math.round(target) + wheelDir;
+            if (!sideways) target = clamp(target, -REACH, REACH);
+            return nudge();
+          }
+          target = clamp(target + d / 240, p - 3, p + 3);
+          if (!sideways) target = clamp(target, -REACH, REACH);
           clearTimeout(wheelTimer);
+          /* Once the scroll goes quiet the nearest card comes to the middle: the next one, if it was on its way. */
           wheelTimer = window.setTimeout(() => {
-            target = Math.round(target);
+            target = wheelDir > 0 ? Math.ceil(target - 0.3) : Math.floor(target + 0.3);
             nudge();
-          }, 140);
+          }, 120);
           timers.push(wheelTimer);
           nudge();
         },
         { passive: false, signal },
+      );
+      /* A scroll that began elsewhere on the page stays the page's when it passes over the cards. */
+      window.addEventListener(
+        "wheel",
+        (e) => {
+          if (root.contains(e.target as Node)) return;
+          wheelAt = performance.now();
+          wheelOurs = false;
+        },
+        { passive: true, capture: true, signal },
       );
       stage.addEventListener(
         "keydown",
@@ -946,7 +1451,10 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       later(
         () => {
           confetti(fresh.length ? 130 : 45);
-          if (fresh.length) window.pet?.say("you found them all!!");
+          if (fresh.length) {
+            play("fanfare");
+            window.pet?.say("you found them all!!");
+          }
           if (reduce) return;
           /* The four stickers hop in turn. */
           STICKER_IDS.forEach((id, i) => {
@@ -976,6 +1484,8 @@ const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
       timers.forEach(clearTimeout);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(dragRaf);
+      folding.forEach((id) => cancelAnimationFrame(id));
+      perch?.removeAttribute("data-pet-ledge");
       root.removeAttribute("data-ready");
     };
   }

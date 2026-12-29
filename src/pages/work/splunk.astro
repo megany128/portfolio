@@ -151,12 +151,23 @@ const reflections = [
     body: "Not all feedback needs to be followed, especially if those giving it are not in the user group being designed for. And ultimately, it\u2019s also important to trust my own judgement as a designer.",
   },
 ];
+/* The page's sections, for the contents list in the rail. */
+const toc = [
+  { id: "overview", label: "Overview" },
+  { id: "context", label: "Context" },
+  { id: "user-problem", label: "User problem" },
+  { id: "entry-points", label: "Entry point explorations" },
+  { id: "content", label: "Fleshing out the content" },
+  { id: "root-cause", label: "Root cause: linear or tree-like?" },
+  { id: "final-solution", label: "Key flows" },
+];
 ---
 
 <SiteLayout
   title="Splunk — Megan Yap"
   description="Designed AI-powered root cause analysis and remediation for data ingestion alerts. Showcased to 6,000+ Splunk users during .conf25."
   active="work"
+  toc={toc}
 >
   <CaseStudy>
     <CaseHeader
@@ -452,6 +463,7 @@ const reflections = [
       title="Lingofable — learning languages through stories"
       href="/work/lingofable"
       blurb="A language app focused on learning through stories — launched on the App Store and pitched to Pinterest's ex-CPO."
+      image="/images/work/lingofable/hero-banner.png"
     />
   </CaseStudy>
 </SiteLayout>

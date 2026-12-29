@@ -43,9 +43,10 @@ export const prerender = false;
           <p class="t-aside about__caption-text" data-caption-text>{PHOTOS[0]!.caption}</p>
           <div class="spots" data-pet-drop="spots" aria-hidden="true">
             <span class="spots__line"></span>
+            <span class="spots__hint t-aside">A good spot for someone so small</span>
             <span class="spots__labels t-label">
-              <span data-spot="1">Spot 1</span>
-              <span data-spot="2">Spot 2</span>
+              <span data-spot="1"></span>
+              <span data-spot="2"></span>
             </span>
           </div>
         </div>
@@ -126,7 +127,8 @@ export const prerender = false;
     opacity: 0;
   }
 
-  /* The fifth photo: a line with two marked spots in place of a caption. */
+  /* The fifth photo: a line, and a quiet word about it, in place of a caption.
+     The two spots under the line are filled in when the game starts there. */
   .spots {
     position: absolute;
     inset: var(--space-10) 0 auto 0;
@@ -137,12 +139,20 @@ export const prerender = false;
     visibility: hidden;
     transition:
       opacity var(--duration-base) var(--ease-hover),
-      visibility 0s linear var(--duration-base);
+      visibility 0s linear var(--duration-base),
+      transform var(--duration-slow) var(--ease-out);
   }
   .about__caption[data-special="spots"] .spots {
     opacity: 1;
     visibility: visible;
     transition-delay: 0s;
+  }
+  /* On one column the caption is followed by text: the fifth photo keeps
+     room under its line for the game that can start there. */
+  @media (max-width: 720px) {
+    .about__caption[data-special="spots"] {
+      min-height: calc(var(--space-16) * 3);
+    }
   }
   .spots__line {
     height: var(--border-hairline);
@@ -153,6 +163,14 @@ export const prerender = false;
   }
   .about__caption[data-special="spots"] .spots__line {
     transform: scaleX(1);
+  }
+  .spots__hint {
+    color: var(--color-mute);
+    white-space: nowrap;
+  }
+  .about__caption[data-trivia] .spots__hint,
+  .about__caption:not([data-trivia]) .spots__labels {
+    display: none;
   }
   .spots__labels {
     display: flex;
@@ -169,6 +187,9 @@ export const prerender = false;
   @media (prefers-reduced-motion: reduce) {
     .about__caption-text[data-swapping] {
       filter: none;
+    }
+    .spots {
+      transition-property: opacity, visibility;
     }
     .spots__line {
       transform: none;

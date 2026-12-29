@@ -1,7 +1,8 @@
 ---
 /*
-  CaseHeader — the top of a case study: hero image, tags, title, a short
-  introduction (the slot), an optional link out, and the facts of the project.
+  CaseHeader — the top of a case study: hero image, then tags over the title
+  (the same label-over-heading pair every section uses), a short introduction
+  (the slot), an optional link out, and the facts of the project in a row.
 */
 import Figure from "./Figure.astro";
 
@@ -19,18 +20,20 @@ interface Props {
 const { title, tags = [], hero, link, facts = [] } = Astro.props;
 ---
 
-<header class="head">
-  {hero && <Figure src={hero.src} alt={hero.alt} eager />}
+<header class="head" id="overview">
+  {hero && <Figure src={hero.src} alt={hero.alt} ratio="wide" eager />}
 
   <div class="head__intro">
-    {
-      tags.length > 0 && (
-        <ul class="head__tags t-label c-mute" aria-label="Project type">
-          {tags.map((tag) => <li>{tag}</li>)}
-        </ul>
-      )
-    }
-    <h1 class="t-title c-ink">{title}</h1>
+    <div class="head__title">
+      {
+        tags.length > 0 && (
+          <ul class="head__tags t-label c-mute" aria-label="Project type">
+            {tags.map((tag) => <li>{tag}</li>)}
+          </ul>
+        )
+      }
+      <h1 class="t-title c-ink">{title}</h1>
+    </div>
     <p><slot /></p>
     {
       link && (
@@ -43,7 +46,7 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
 
   {
     facts.length > 0 && (
-      <dl class="head__facts">
+      <dl class="head__facts" style={`--facts: ${Math.min(facts.length, 4)}`}>
         {facts.map((fact) => (
           <div class="head__fact">
             <dt class="t-label c-mute">{fact.label}</dt>
@@ -61,31 +64,47 @@ const { title, tags = [], hero, link, facts = [] } = Astro.props;
   .head {
     display: flex;
     flex-direction: column;
-    gap: var(--space-10);
+    gap: var(--space-6);
   }
   .head__intro {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-4);
+    gap: var(--space-3);
+  }
+  .head__title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
   }
   .head__tags {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);
   }
+  /* The facts sit side by side, on the same gutters as everything below. */
   .head__facts {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    column-gap: var(--space-10);
-    row-gap: var(--space-4);
+    grid-template-columns: repeat(var(--facts), minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    row-gap: var(--space-6);
+    padding-top: var(--space-4);
   }
   .head__fact {
-    display: contents;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
   }
   .head__fact dd {
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+
+  @media (max-width: 560px) {
+    .head__facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

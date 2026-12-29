@@ -121,12 +121,24 @@ const reflections = [
     body: "It was my first time completing official handoff, and as the design was implemented, I realized that I had not accounted for different screen aspect ratios or set any breakpoints for resizing. The developers on our team helped me out, but I need to brush up on my responsive design skills!",
   },
 ];
+/* The page's sections, for the contents list in the rail. */
+const toc = [
+  { id: "overview", label: "Overview" },
+  { id: "context", label: "Context" },
+  { id: "problem", label: "Product problem" },
+  { id: "previous", label: "Understanding previous iterations" },
+  { id: "simplifying", label: "Simplifying metrics" },
+  { id: "intuitiveness", label: "Iconography and colors" },
+  { id: "polish", label: "Hover states" },
+  { id: "final", label: "Final design" },
+];
 ---
 
 <SiteLayout
   title="CU Reviews — Megan Yap"
   description="Redesigned the course metrics display for CU Reviews — Cornell's course review platform — used by 3,000+ students and now live on the website."
   active="work"
+  toc={toc}
 >
   <CaseStudy>
     <CaseHeader
@@ -453,6 +465,7 @@ const reflections = [
       title="Lingofable — learning languages through stories"
       href="/work/lingofable"
       blurb="I designed & built Lingofable together with Simon Ilincev as a passion project."
+      image="/images/work/lingofable/hero-banner.png"
     />
   </CaseStudy>
 </SiteLayout>

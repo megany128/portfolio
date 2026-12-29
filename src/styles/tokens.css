@@ -26,6 +26,8 @@
   --color-fill-soft: #e4e4e4; /* unselected thumbnail */
   --color-veil: rgb(177 177 177 / 0.25); /* speech bubble on paper */
   --color-veil-on-accent: rgb(0 0 0 / 0.25); /* speech bubble on accent */
+  --color-matte: rgb(255 255 255 / 0.6); /* under the veil when the bubble floats over the page */
+  --blur-matte: 12px;
 
   /* ── Accent palette ────────────────────────────────────────────────── */
   /* base = surfaces and highlights · soft = quiet text on the base ·
@@ -88,6 +90,7 @@
   --rail-w: 208px; /* bio column */
   --rail-gap: 48px; /* bio column → content */
   --content-w: 856px; /* reading column on text pages */
+  --case-w: 720px; /* case study column: text and media share its edges */
   --grid-gap-x: 24px; /* work grid */
   --grid-gap-y: 32px;
   --footer-h: 200px;

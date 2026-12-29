@@ -3,6 +3,8 @@
   Sticker — a die-cut sticker sitting in a card slot. Sized and placed in
   proportion to its slot, tilted 5°, exactly as in the Figma file.
   The pet sticker is the Figma export plus its two square eyes.
+  A free sticker also has an underside: the page folds its edge over to
+  show it while the sticker is peeled off the card.
 */
 import type { StickerId } from "../../lib/stickers";
 import { STICKERS } from "../../lib/stickers";
@@ -18,14 +20,24 @@ const sticker = STICKERS.find((s) => s.id === id)!;
 
 {
   sticker.art && (
-    <span class="sticker" data-sticker={id} data-free={free ? "" : undefined} hidden={free}>
-      <img class="sticker__art" src={sticker.art} alt={sticker.name} draggable="false" />
-      {id === "pet" && (
-        <>
-          <span class="sticker__eye sticker__eye--l" />
-          <span class="sticker__eye sticker__eye--r" />
-        </>
-      )}
+    <span
+      class="sticker"
+      data-sticker={id}
+      data-free={free ? "" : undefined}
+      hidden={free}
+      style={free ? `--sticker-art: url("${sticker.art}")` : undefined}
+    >
+      <span class="sticker__front">
+        <img class="sticker__art" src={sticker.art} alt={sticker.name} draggable="false" />
+        {id === "pet" && (
+          <>
+            <span class="sticker__eye sticker__eye--l" />
+            <span class="sticker__eye sticker__eye--r" />
+          </>
+        )}
+      </span>
+      {/* The underside, seen where an edge is folded over while it is peeled. */}
+      {free && <span class="sticker__back" aria-hidden="true" hidden />}
     </span>
   )
 }
@@ -55,6 +67,18 @@ const sticker = STICKERS.find((s) => s.id === id)!;
     rotate: none;
     touch-action: none;
     will-change: transform;
+  }
+  .sticker__front {
+    position: absolute;
+    inset: 0;
+  }
+  .sticker__back {
+    position: absolute;
+    inset: 0;
+    background: var(--color-fill-soft);
+    mask: var(--sticker-art) center / 100% 100% no-repeat;
+    transform-origin: 0 0;
+    pointer-events: none;
   }
   .sticker__art {
     display: block;

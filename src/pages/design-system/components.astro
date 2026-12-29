@@ -94,6 +94,14 @@ const hatNotes: Record<string, string> = {
         ))}
         <div class="ds-state"></div>
       </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Button</span>
+        {states.map((s) => (
+          <div class="ds-state"><span class="button t-body" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>Play again</span></div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
     </div>
   </section>
 <section class="ds-section" id="project-tile">
@@ -154,19 +162,19 @@ const hatNotes: Record<string, string> = {
       </p>
     </div>
     <ul class="ds-cards ds-cards--4">
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="ds-dot"></span></span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-label c-mute">16</span></div>
       </li>
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="ds-dot ds-dot--over"></span></span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">Hover</span><span class="t-label c-mute">×1.8</span></div>
       </li>
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="ds-dot ds-dot--down"></span></span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">Pressed</span><span class="t-label c-mute">×1.5</span></div>
       </li>
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="bar"></span></span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">Over text</span><span class="t-label c-mute">2 × line height</span></div>
       </li>
@@ -177,7 +185,7 @@ const hatNotes: Record<string, string> = {
       <p class="t-body c-mute">Over the footer the dot turns paper so it never disappears.</p>
     </div>
     <ul class="ds-cards ds-cards--4">
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--accent"><span class="ds-dot ds-dot--paper"></span></span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-label c-mute">paper</span></div>
       </li>
@@ -201,21 +209,21 @@ const hatNotes: Record<string, string> = {
       </p>
     </div>
     <ul class="ds-cards">
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end ds-card__preview--accent" data-surface="accent">
           <Bubble tone="on-accent">You found me!</Bubble>
           <PetSprite />
         </span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">In the footer</span><p class="t-body c-mute">Bubble on veil-on-accent, paper text.</p></div>
       </li>
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
           <Bubble tone="on-paper">I’m free!!!</Bubble>
           <PetSprite />
         </span>
         <div class="ds-card__body"><span class="t-body t-strong c-ink">Let out</span><p class="t-body c-mute">Bubble on veil, ink-soft text.</p></div>
       </li>
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
           <PetSprite walking />
         </span>
@@ -233,7 +241,7 @@ const hatNotes: Record<string, string> = {
       <ul class="ds-cards">
         {
           hats.map((h) => (
-            <li class="ds-card">
+            <li class="ds-card" data-pet-ledge>
               <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
                 <span class="hatted"><Hat hat={h.id} /><PetSprite /></span>
               </span>

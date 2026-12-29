@@ -200,7 +200,34 @@
     color: var(--color-ink);
   }
 
+  /* Button: the one filled control, for the main action of a panel. */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .button:active {
+    background: var(--accent-deep);
+    transform: scale(0.97);
+  }
+  .button:disabled {
+    background: var(--color-fill);
+  }
+
   @media (hover: hover) and (pointer: fine) {
+    .button:hover {
+      background: var(--accent);
+    }
+    .button:active {
+      background: var(--accent-deep);
+    }
     .nav-link:hover,
     .icon-link:hover,
     .link-quiet:hover,
@@ -218,6 +245,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .button:active,
     .nav-link:active,
     .icon-link:active {
       transform: none;

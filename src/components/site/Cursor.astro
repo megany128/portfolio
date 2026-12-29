@@ -2,8 +2,9 @@
 /*
   Cursor — the accent dot that replaces the pointer on fine-pointer devices.
   It trails the pointer slightly, grows over anything clickable, dips on
-  press, becomes a thin bar over text, and turns paper-white over the accent
-  footer so it never vanishes.
+  press, becomes a thin bar over text, turns paper-white over the accent
+  footer and the visitor cards so it never vanishes, and opens into a ring
+  where you can draw.
   One instance persists across page navigations.
 */
 ---
@@ -34,12 +35,15 @@
     display: block;
     width: 100%;
     height: 100%;
+    /* The ring it becomes where you can draw: unseen until then. */
+    border: calc(var(--cursor-bar-w) * 0.75) solid transparent;
     border-radius: 50%;
     background: var(--accent);
     transition:
       transform var(--duration-fast) var(--ease-out),
       opacity var(--duration-fast) var(--ease-hover),
-      background-color var(--duration-fast) var(--ease-hover);
+      background-color var(--duration-fast) var(--ease-hover),
+      border-color var(--duration-fast) var(--ease-hover);
   }
   .cursor[data-over] .cursor__dot {
     transform: scale(1.8);
@@ -93,10 +97,11 @@
       transform: none;
     }
   }
-  /* While drawing on a card the dot becomes the pen tip. */
+  /* Where you can draw, the dot opens into a paper-white ring around the
+     point the line comes from, and tightens while the line is drawn. */
   .cursor[data-mode="pen"] .cursor__dot {
-    transform: scale(0.4);
-    background: var(--color-paper);
+    background: transparent;
+    border-color: var(--color-paper);
   }
 
   @media not (pointer: fine) {
@@ -130,7 +135,8 @@
       const dt = Math.min(48, now - last || 16);
       last = now;
       // Frame-rate independent ease toward the pointer.
-      const k = reduce.matches ? 1 : 1 - Math.pow(1 - 0.35, dt / 16.67);
+      // The ring does not trail: the line is drawn from its centre.
+      const k = reduce.matches || el.dataset.mode === "pen" ? 1 : 1 - Math.pow(1 - 0.35, dt / 16.67);
       x += (tx - x) * k;
       y += (ty - y) * k;
       el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
@@ -175,7 +181,7 @@
       const mode = node?.closest<HTMLElement>("[data-cursor-mode]")?.dataset.cursorMode;
       if (mode) el.dataset.mode = mode;
       else delete el.dataset.mode;
-      if (node?.closest('[data-surface="accent"]')) el.dataset.on = "accent";
+      if (node?.closest('[data-surface="accent"], [data-cursor-on="accent"]')) el.dataset.on = "accent";
       else delete el.dataset.on;
     };
 

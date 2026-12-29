@@ -1,7 +1,7 @@
 ---
 /*
-  Metrics — the outcome numbers of a project, as plain text: the value in
-  ink, what it counts in mute.
+  Metrics — the outcome numbers of a project: the value at title size in
+  ink, what it counts under it in mute.
 */
 interface Metric {
   value: string;
@@ -22,7 +22,8 @@ const { metrics, label = "Impact" } = Astro.props;
     {
       metrics.map((m) => (
         <li>
-          <span class="c-ink">{m.value}{m.suffix}</span> {m.label}
+          <span class="t-title c-ink">{m.value}{m.suffix}</span>
+          <span>{m.label}</span>
         </li>
       ))
     }
@@ -39,7 +40,13 @@ const { metrics, label = "Impact" } = Astro.props;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: var(--grid-gap-x);
-    row-gap: var(--space-2);
+    row-gap: var(--space-4);
+  }
+  .metrics__row li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
   }
   @media (max-width: 560px) {
     .metrics__row {

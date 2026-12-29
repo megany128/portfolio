@@ -2,7 +2,7 @@
 /*
   Statement — a sentence set apart from the prose: a problem statement, a
   goal, an insight, or a quote. `accent` marks the one that matters most on
-  the page.
+  the page, in bold; like everything in a case study it stays in ink.
 */
 interface Props {
   label?: string;
@@ -15,7 +15,7 @@ const Text = quote ? "blockquote" : "p";
 
 <div class="statement">
   {label && <p class="t-label c-mute">{label}</p>}
-  <Text class:list={[quote ? "t-aside" : "t-body", accent ? "t-strong c-accent" : "c-ink"]}>
+  <Text class:list={[quote ? "t-quote" : "t-lead", "c-ink", accent && "t-strong"]}>
     <slot />
   </Text>
 </div>
@@ -25,9 +25,5 @@ const Text = quote ? "blockquote" : "p";
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-  }
-  /* Inside the highlight every word already carries the emphasis. */
-  .statement :global(.c-accent strong) {
-    color: inherit;
   }
 </style>

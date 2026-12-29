@@ -4,7 +4,6 @@
   sticker slots. Everything inside scales from the card's width, so the
   same component is the big card on the page and the small ones in the stack.
 */
-import Icon from "../ui/Icon.astro";
 import Sticker from "./Sticker.astro";
 import { STICKER_IDS, type StickerId } from "../../lib/stickers";
 
@@ -14,7 +13,7 @@ interface Props {
   date: string;
   color?: "ink" | "pink" | "teal" | "green" | "orange";
   found?: StickerId[];
-  /** Show the pencil and let the name be edited. */
+  /** The visitor's own card: the page lets its name be edited. */
   editable?: boolean;
   /** A drawing on the card (path to an image). */
   drawing?: string;
@@ -23,19 +22,18 @@ interface Props {
 const { name, date, color = "ink", found = [], editable = false, drawing, class: className } = Astro.props;
 ---
 
-<article class:list={["card", className]} data-card={color} data-sticker-card>
+<article
+  class:list={["card", className]}
+  data-card={color}
+  data-sticker-card
+  data-editable={editable ? "" : undefined}
+  data-cursor-on="accent"
+>
   <div class="card__face">
     {drawing && <img class="card__drawing" src={drawing} alt="" draggable="false" />}
     <header class="card__id">
       <div class="card__name-row">
         <p class="card__name" data-card-name>{name}</p>
-        {
-          editable && (
-            <button class="card__edit" type="button" aria-label="Edit name" data-card-edit>
-              <Icon name="pencil" size="var(--card-pencil)" />
-            </button>
-          )
-        }
       </div>
       <p class="card__date"><time data-card-date>{date}</time></p>
     </header>
@@ -77,7 +75,6 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     --card-date: 4.0323cqw; /* 20 */
     --card-date-lh: 4.8387cqw; /* 24 */
     --card-gap: 1.6129cqw; /* 8 */
-    --card-pencil: 2.4194cqw; /* 12 */
     --card-slot: 13.7097cqw; /* 68, leaving 48 between slots */
 
     position: relative;
@@ -109,23 +106,6 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .card__edit {
-    position: relative;
-    display: flex;
-    flex: none;
-    color: var(--card-meta);
-    transition:
-      color var(--duration-fast) var(--ease-hover),
-      transform var(--duration-press) var(--ease-out);
-  }
-  .card__edit::after {
-    content: "";
-    position: absolute;
-    inset: calc(var(--card-gap) * -1);
-  }
-  .card__edit:active {
-    transform: scale(0.9);
   }
   .card__date {
     font-family: var(--font-mono);
@@ -170,15 +150,5 @@ const { name, date, color = "ink", found = [], editable = false, drawing, class:
     stroke-width: 2;
     /* twelve dashes around the ring, as drawn */
     stroke-dasharray: 10.5 7.04;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .card__edit:hover {
-      color: var(--color-paper);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .card__edit:active {
-      transform: none;
-    }
   }
 </style>

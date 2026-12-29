@@ -1,0 +1,192 @@
+/*
+  Sound — a handful of small, quiet sounds, synthesised on the spot (there
+  are no audio files). Nothing plays until the visitor has clicked, tapped or
+  pressed a key, and everything goes through one low master volume.
+
+  `play(name)` is safe to call anywhere: it does nothing on the server,
+  before the first gesture, while the tab is hidden, or when sound is off
+  (`localStorage["site:sound"] = "off"`).
+*/
+
+export type SoundName =
+  | "peel" // a sticker lifting off the card
+  | "stick" // a sticker pressed down
+  | "chime" // a sticker found: the notification
+  | "fanfare" // every sticker found
+  | "hat" // a hat collected or put on
+  | "right" // trivia: a right answer
+  | "wrong" // trivia: a wrong answer
+  | "shot" // invaders: a laser
+  | "hit" // invaders: a ship destroyed
+  | "power" // invaders: a power-up collected
+  | "hurt" // invaders: a life lost
+  | "over"; // a game ending
+
+const KEY = "site:sound";
+const MASTER = 0.16;
+/** The least time between two plays of the same sound, so nothing machine-guns. */
+const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 250, stick: 120 };
+
+let ctx: AudioContext | null = null;
+let out: GainNode | null = null;
+let unlocked = false;
+let noise: AudioBuffer | null = null;
+const lastAt = new Map<SoundName, number>();
+
+export function soundOn(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function setSound(on: boolean) {
+  try {
+    if (on) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, "off");
+  } catch {
+    /* No storage: the choice lasts for this page only. */
+  }
+}
+
+/** Browsers only allow sound after a gesture: the first one opens the context. */
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return;
+  try {
+    ctx = new Ctor();
+    out = ctx.createGain();
+    out.gain.value = MASTER;
+    out.connect(ctx.destination);
+  } catch {
+    ctx = null;
+  }
+}
+
+if (typeof window !== "undefined") {
+  for (const type of ["pointerdown", "keydown", "touchend"] as const) {
+    window.addEventListener(type, unlock, { once: true, capture: true, passive: true });
+  }
+}
+
+/* ── Building blocks ─────────────────────────────────────────────────── */
+
+interface Tone {
+  /** Hz at the start, and at the end if it glides. */
+  from: number;
+  to?: number;
+  /** Seconds after the sound starts. */
+  at?: number;
+  /** Seconds it rings for. */
+  for: number;
+  gain?: number;
+  type?: OscillatorType;
+}
+
+function tone(c: AudioContext, dest: AudioNode, t0: number, n: Tone) {
+  const start = t0 + (n.at ?? 0);
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = n.type ?? "sine";
+  osc.frequency.setValueAtTime(n.from, start);
+  if (n.to) osc.frequency.exponentialRampToValueAtTime(n.to, start + n.for);
+  // A quick, soft attack and a long tail: nothing clicks.
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(n.gain ?? 1, start + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + n.for);
+  osc.connect(g).connect(dest);
+  osc.start(start);
+  osc.stop(start + n.for + 0.02);
+}
+
+interface Hiss {
+  at?: number;
+  for: number;
+  gain?: number;
+  /** Band the noise is heard through, Hz: start, and end if it sweeps. */
+  from: number;
+  to?: number;
+  q?: number;
+}
+
+function hiss(c: AudioContext, dest: AudioNode, t0: number, n: Hiss) {
+  if (!noise) {
+    noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const start = t0 + (n.at ?? 0);
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  const band = c.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = n.q ?? 1.2;
+  band.frequency.setValueAtTime(n.from, start);
+  if (n.to) band.frequency.exponentialRampToValueAtTime(n.to, start + n.for);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(n.gain ?? 1, start + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + n.for);
+  src.connect(band).connect(g).connect(dest);
+  src.start(start, Math.random() * 0.5, n.for + 0.05);
+}
+
+/* ── The sounds ──────────────────────────────────────────────────────── */
+
+const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) => void> = {
+  // Paper coming away: a short rising rasp.
+  peel: (c, d, t) => hiss(c, d, t, { for: 0.16, from: 1800, to: 5200, gain: 0.35, q: 2 }),
+  // Pressed flat: a soft thump with a little paper in it.
+  stick: (c, d, t) => {
+    tone(c, d, t, { from: 150, to: 80, for: 0.09, gain: 0.9 });
+    hiss(c, d, t, { for: 0.05, from: 2400, gain: 0.18 });
+  },
+  // Two soft bell notes, a fourth apart.
+  chime: (c, d, t) => {
+    tone(c, d, t, { from: 659.25, for: 0.5, gain: 0.5 });
+    tone(c, d, t, { from: 880, at: 0.11, for: 0.7, gain: 0.5 });
+  },
+  // A rising major arpeggio that rings out.
+  fanfare: (c, d, t) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(c, d, t, { from: f, at: i * 0.1, for: 0.9 - i * 0.1, gain: 0.45 }));
+    tone(c, d, t, { from: 1318.51, at: 0.46, for: 1.1, gain: 0.3 });
+  },
+  // A small pop.
+  hat: (c, d, t) => tone(c, d, t, { from: 520, to: 880, for: 0.09, gain: 0.5, type: "triangle" }),
+  right: (c, d, t) => {
+    tone(c, d, t, { from: 587.33, for: 0.16, gain: 0.45 });
+    tone(c, d, t, { from: 880, at: 0.08, for: 0.3, gain: 0.45 });
+  },
+  wrong: (c, d, t) => {
+    tone(c, d, t, { from: 311.13, for: 0.2, gain: 0.5, type: "triangle" });
+    tone(c, d, t, { from: 233.08, at: 0.12, for: 0.35, gain: 0.5, type: "triangle" });
+  },
+  // The games are pixelled, so their sounds are square, but kept very quiet.
+  shot: (c, d, t) => tone(c, d, t, { from: 880, to: 440, for: 0.07, gain: 0.1, type: "square" }),
+  hit: (c, d, t) => hiss(c, d, t, { for: 0.1, from: 900, to: 300, gain: 0.4 }),
+  power: (c, d, t) => {
+    tone(c, d, t, { from: 523.25, for: 0.1, gain: 0.22, type: "square" });
+    tone(c, d, t, { from: 783.99, at: 0.08, for: 0.1, gain: 0.22, type: "square" });
+    tone(c, d, t, { from: 1046.5, at: 0.16, for: 0.2, gain: 0.22, type: "square" });
+  },
+  hurt: (c, d, t) => tone(c, d, t, { from: 220, to: 70, for: 0.28, gain: 0.3, type: "square" }),
+  over: (c, d, t) => {
+    [392, 329.63, 261.63].forEach((f, i) => tone(c, d, t, { from: f, at: i * 0.16, for: 0.4, gain: 0.4, type: "triangle" }));
+  },
+};
+
+export function play(name: SoundName) {
+  if (!ctx || !out || document.hidden || !soundOn()) return;
+  const now = performance.now();
+  if (now - (lastAt.get(name) ?? -1e9) < (GAP_MS[name] ?? 0)) return;
+  lastAt.set(name, now);
+  try {
+    if (ctx.state === "suspended") void ctx.resume();
+    SOUNDS[name](ctx, out, ctx.currentTime + 0.005);
+  } catch {
+    /* Sound is never worth an error. */
+  }
+}

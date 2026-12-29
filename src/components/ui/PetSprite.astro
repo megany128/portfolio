@@ -9,6 +9,8 @@ interface Props {
   class?: string;
 }
 const { walking = false, class: className } = Astro.props;
+/* A dizzy eye: a spiral of three half-turns around the eye's centre. */
+const SWIRL = "M-1 0a1 1 0 0 1 2 0a2 2 0 0 1-4 0a3 3 0 0 1 6 0";
 ---
 
 <svg
@@ -24,6 +26,10 @@ const { walking = false, class: className } = Astro.props;
   <g class="pet-sprite__eyes">
     <rect class="pet-sprite__eye" x="6.95" y="12.34" width="4.39" height="4.39"></rect>
     <rect class="pet-sprite__eye" x="18.657" y="12.34" width="4.39" height="4.39"></rect>
+  </g>
+  <g class="pet-sprite__swirls" display="none" fill="none">
+    <g transform="translate(9.145 14.535)"><path class="pet-sprite__swirl" d={SWIRL}></path></g>
+    <g transform="translate(20.852 14.535)"><path class="pet-sprite__swirl" d={SWIRL}></path></g>
   </g>
 </svg>
 
@@ -44,6 +50,17 @@ const { walking = false, class: className } = Astro.props;
   }
   .pet-sprite__eyes {
     transition: transform var(--duration-fast) var(--ease-out);
+  }
+  /* Shown in place of the eyes while he is dizzy (Pet.astro). */
+  .pet-sprite__swirls {
+    display: none;
+  }
+  .pet-sprite__swirl {
+    fill: none;
+    stroke: var(--color-paper);
+    stroke-width: 1.25;
+    stroke-linecap: square;
+    shape-rendering: geometricPrecision;
   }
 
   /* Stompies: legs lift in turn. Stepped, like a two-frame sprite. */

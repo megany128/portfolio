@@ -1,7 +1,7 @@
 ---
 /*
-  DsLayout — shell for the design system: a sidebar of its pages on the left,
-  the page's title and description, then its sections.
+  DsLayout — shell for the design system: its pages listed in the rail on the
+  left, the page's title and description, then its sections.
 */
 import SiteLayout from "./SiteLayout.astro";
 import { DS_ITEMS, dsItem } from "../lib/design-system";
@@ -16,21 +16,14 @@ const title = item ? item.title : "Design system";
 const description = item
   ? item.description
   : "Colour, type, space, motion and the parts every page on this site is built from.";
+const pages = [
+  { href: "/design-system", label: "Introduction", current: !slug },
+  ...DS_ITEMS.map((i) => ({ href: `/design-system/${i.slug}`, label: i.title, current: i.slug === slug })),
+];
 ---
 
-<SiteLayout title={item ? `${title} · Design system · Megan Yap` : "Design system · Megan Yap"} description={description} active="design-system" rail={false}>
+<SiteLayout title={item ? `${title} · Design system · Megan Yap` : "Design system · Megan Yap"} description={description} active="design-system" pages={pages}>
   <div class="ds">
-    <nav class="ds__nav" aria-label="Design system">
-      <a class="nav-link t-label" href="/design-system" aria-current={slug ? undefined : "page"}>Introduction</a>
-      {
-        DS_ITEMS.map((i) => (
-          <a class="nav-link t-label" href={`/design-system/${i.slug}`} aria-current={i.slug === slug ? "page" : undefined}>
-            {i.title}
-          </a>
-        ))
-      }
-    </nav>
-
     <div class="ds__body">
       <header class="ds__intro">
         <h1 class="t-title">{title}</h1>
@@ -42,23 +35,7 @@ const description = item
 </SiteLayout>
 
 <style is:global>
-  .ds {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--rail-gap);
-  }
-  .ds__nav {
-    position: sticky;
-    top: var(--space-6);
-    flex: none;
-    width: var(--rail-w);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
   .ds__body {
-    flex: 1;
     min-width: 0;
     max-width: var(--content-w);
     display: flex;
@@ -305,17 +282,6 @@ const description = item
   }
 
   @media (max-width: 900px) {
-    .ds {
-      flex-direction: column;
-      gap: var(--space-10);
-    }
-    .ds__nav {
-      position: static;
-      width: auto;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: var(--space-2) var(--space-6);
-    }
     .ds-cards,
     .ds-cards--4 {
       grid-template-columns: repeat(2, minmax(0, 1fr));

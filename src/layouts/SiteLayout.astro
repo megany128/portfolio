@@ -21,6 +21,10 @@ interface Props {
   active?: NavKey | null;
   /** Show the bio rail on the left (Work, About). */
   rail?: boolean;
+  /** Sections of a long page, listed in the rail (case studies). */
+  toc?: { id: string; label: string }[];
+  /** Sibling pages, listed in the rail (the design system). */
+  pages?: { href: string; label: string; current?: boolean }[];
   canonical?: string;
   noindex?: boolean;
 }
@@ -31,12 +35,14 @@ const {
   image = "/og.png",
   active = null,
   rail = true,
+  toc = [],
+  pages = [],
   canonical,
   noindex = false,
 } = Astro.props;
 
 /* Where Megan is right now; set on the admin page. */
-const location = rail ? await getLocation(Astro) : null;
+const location = rail && !toc.length && !pages.length ? await getLocation(Astro) : null;
 
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
 const ogImageUrl = new URL(image, Astro.site).href;
@@ -76,13 +82,14 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     <a class="skip-link t-label" href="#main">Skip to content</a>
     <SiteHeader active={active} />
     <div class="page" data-rail={rail ? "" : undefined}>
-      {rail && <Rail city={location?.city} timeZone={location?.timeZone} />}
+      {rail && <Rail city={location?.city} timeZone={location?.timeZone} toc={toc} pages={pages} />}
       <main id="main" class="page__main">
         <slot />
       </main>
     </div>
-    <div class="pet-ground" data-pet-ground aria-hidden="true"></div>
+    <div class="pet-ground" data-pet-ground="top" aria-hidden="true"></div>
     <SiteFooter active={active} />
+    <div class="pet-ground" data-pet-ground="base" aria-hidden="true"></div>
     <slot name="after" />
     <Pet />
     <Games />

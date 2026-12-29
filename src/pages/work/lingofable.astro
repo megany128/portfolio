@@ -93,12 +93,23 @@ const reflections = [
     body: "Before this, I had no idea just how important notifications were! They really do make a difference, from their copy to their frequency and time of day sent. Next up is widgets!",
   },
 ];
+/* The page's sections, for the contents list in the rail. */
+const toc = [
+  { id: "overview", label: "Overview" },
+  { id: "context", label: "Context" },
+  { id: "solution", label: "The solution" },
+  { id: "features", label: "Features" },
+  { id: "interaction", label: "Interaction design" },
+  { id: "onboarding", label: "Onboarding & conversion" },
+  { id: "reflection", label: "Reflection" },
+];
 ---
 
 <SiteLayout
   title="Lingofable — Megan Yap"
   description="A language app focused on learning through stories. Launched on the App Store, pitched to Pinterest's ex-CPO, and featured on Cornell's Speaking of Language podcast."
   active="work"
+  toc={toc}
 >
   <CaseStudy>
     <CaseHeader
@@ -247,6 +258,7 @@ const reflections = [
       title="GCal Wrapped — Google Calendar Analytics"
       href="/work/gcal-wrapped"
       blurb="Deep dive into Google Calendar analytics, specially built for college students."
+      image="/images/work/gcal-wrapped/hero-banner.png"
     />
   </CaseStudy>
 </SiteLayout>

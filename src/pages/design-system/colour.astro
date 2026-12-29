@@ -31,7 +31,7 @@ const accents = [
     <ul class="ds-cards">
       {
         neutrals.map(([name, hex, use]) => (
-          <li class="ds-card" data-swatch={name}>
+          <li class="ds-card" data-pet-ledge data-swatch={name}>
             <span class="ds-card__preview" style={`background: var(--color-${name});`}>
               {name === "ink" && <HatSpot hat="wizard" class="ds-secret" />}
             </span>
@@ -92,7 +92,7 @@ const accents = [
       <p class="t-body c-mute">Translucent fills behind the pet’s speech bubble.</p>
     </div>
     <ul class="ds-cards ds-cards--2">
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><Bubble tone="on-paper">I’m free!!!</Bubble></span>
         <div class="ds-card__body">
           <span class="t-body t-strong c-ink">veil</span>
@@ -100,7 +100,7 @@ const accents = [
           <p class="t-body c-mute">On paper.</p>
         </div>
       </li>
-      <li class="ds-card">
+      <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--accent" data-surface="accent"><Bubble tone="on-accent">You found me!</Bubble></span>
         <div class="ds-card__body">
           <span class="t-body t-strong c-ink">veil-on-accent</span>
