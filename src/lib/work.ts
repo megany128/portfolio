@@ -2,7 +2,7 @@ import type { Ground } from "./grounds";
 
 /** The Work grid, in order. Images are added as they are supplied. */
 /** What the Work grid can be narrowed to. */
-export const KINDS = { internship: "Internships", side: "Side projects" } as const;
+export const KINDS = { internship: "Internships/Contract", side: "Side projects" } as const;
 export type Kind = keyof typeof KINDS;
 
 export interface Project {
