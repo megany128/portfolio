@@ -6,6 +6,9 @@
   `play(name)` is safe to call anywhere: it does nothing on the server,
   before the first gesture, while the tab is hidden, or when sound is off
   (`localStorage["site:sound"] = "off"`).
+
+  `scratch()` is the one sound that is held rather than played: a pen on the
+  card, heard for as long as it moves.
 */
 
 export type SoundName =
@@ -13,6 +16,8 @@ export type SoundName =
   | "stick" // a sticker pressed down
   | "chime" // a sticker found: the notification
   | "fanfare" // every sticker found
+  | "sunrise" // a visitor's first card coming up
+  | "spill" // stickers falling out of the footer's quote
   | "hat" // a hat collected or put on
   | "shot" // invaders: a laser
   | "hit" // invaders: a ship destroyed
@@ -51,7 +56,7 @@ const GAME: ReadonlySet<SoundName> = new Set<SoundName>([
   "skitter",
 ]);
 /** The least time between two plays of the same sound, so nothing machine-guns. */
-const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 320, stick: 120, paddle: 60, return: 60, wall: 60, skitter: 900 };
+const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 320, stick: 120, spill: 120, paddle: 60, return: 60, wall: 60, skitter: 900 };
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
@@ -194,6 +199,21 @@ function tick(c: AudioContext, dest: AudioNode, t0: number, n: { at?: number; fr
   src.start(start, Math.random() * 0.9, len + 0.02);
 }
 
+/** A note that comes up slowly and fades: `rise` seconds to its fullest, gone by `for`. */
+function swell(c: AudioContext, dest: AudioNode, t0: number, n: { from: number; at?: number; rise: number; for: number; gain: number; type?: OscillatorType }) {
+  const start = t0 + (n.at ?? 0);
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = n.type ?? "sine";
+  osc.frequency.value = n.from;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.linearRampToValueAtTime(n.gain, start + n.rise);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + n.for);
+  osc.connect(g).connect(dest);
+  osc.start(start);
+  osc.stop(start + n.for + 0.05);
+}
+
 /* ── The sounds ──────────────────────────────────────────────────────── */
 
 const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) => void> = {
@@ -230,6 +250,31 @@ const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) =>
   fanfare: (c, d, t) => {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(c, d, t, { from: f, at: i * 0.1, for: 0.9 - i * 0.1, gain: 0.45 }));
     tone(c, d, t, { from: 1318.51, at: 0.46, for: 1.1, gain: 0.3 });
+  },
+  // A small sunrise: a warm chord that comes up a note at a time and opens as it does, and a
+  // bell over the top of it once it is up.
+  sunrise: (c, d, t) => {
+    const open = c.createBiquadFilter();
+    open.type = "lowpass";
+    open.Q.value = 0.5;
+    open.frequency.setValueAtTime(500, t);
+    open.frequency.exponentialRampToValueAtTime(3400, t + 1);
+    open.connect(d);
+    [196, 293.66, 392, 493.88, 587.33].forEach((f, i) => {
+      swell(c, open, t, { from: f, at: i * 0.11, rise: 0.5, for: 2 - i * 0.08, gain: 0.2, type: "triangle" });
+      swell(c, open, t, { from: f * 1.003, at: i * 0.11, rise: 0.6, for: 2 - i * 0.08, gain: 0.1 });
+    });
+    swell(c, d, t, { from: 1174.66, at: 0.7, rise: 0.012, for: 1.5, gain: 0.16 });
+    swell(c, d, t, { from: 1567.98, at: 0.82, rise: 0.012, for: 1.2, gain: 0.08 });
+  },
+  // A handful of stickers shaken loose: a soft pop, and the paper of them flicking past.
+  spill: (c, d, t) => {
+    tone(c, d, t, { from: 420, to: 250, for: 0.08, gain: 0.3 });
+    let at = 0.02;
+    for (let i = 0; i < 6; i++) {
+      tick(c, d, t, { at, freq: 1400 + Math.random() * 1600, for: 0.012 + Math.random() * 0.01, gain: 0.1 + Math.random() * 0.12, q: 1.1 });
+      at += 0.03 + Math.random() * 0.05;
+    }
   },
   // A small pop.
   hat: (c, d, t) => tone(c, d, t, { from: 520, to: 880, for: 0.09, gain: 0.5, type: "triangle" }),
@@ -299,5 +344,90 @@ export function play(name: SoundName) {
     SOUNDS[name](ctx, GAME.has(name) && loud ? loud : out, ctx.currentTime + 0.005);
   } catch {
     /* Sound is never worth an error. */
+  }
+}
+
+/* ── A pen on the card ───────────────────────────────────────────────── */
+
+export interface Scratch {
+  /** How quick the pen is right now: 0 is still, 1 is as quick as a hand goes. */
+  move(speed: number): void;
+  /** The pen is lifted. */
+  stop(): void;
+}
+
+/** The pen's voice: the band it is heard through (Hz), how far that band rises with speed, how much the paper's tooth shows, and the most it is heard at. */
+const PEN = { low: 500, band: 1700, q: 0.6, high: 4200, rise: 900, tooth: 0.12, peak: 0.125 };
+
+/**
+  A pen put down on the card: a soft, dry brush of sound, a little louder and a little
+  brighter the quicker the pen, and nothing sharp in it. It follows the hand smoothly, not
+  move by move, and dies away by itself when the pen rests, so it only has to be told when
+  the pen moves. Null when there is no sound to be had.
+*/
+export function scratch(): Scratch | null {
+  if (!ctx || !out || document.hidden || !soundOn()) return null;
+  try {
+    const c = ctx;
+    if (c.state === "suspended") void c.resume();
+    const t0 = c.currentTime + 0.005;
+
+    const src = c.createBufferSource();
+    src.buffer = grit(c);
+    src.loop = true;
+    /* Nothing low and nothing shrill: the body of the sound is in the middle. */
+    const low = c.createBiquadFilter();
+    low.type = "highpass";
+    low.frequency.value = PEN.low;
+    const band = c.createBiquadFilter();
+    band.type = "bandpass";
+    band.Q.value = PEN.q;
+    band.frequency.value = PEN.band;
+    const high = c.createBiquadFilter();
+    high.type = "lowpass";
+    high.frequency.value = PEN.high;
+    /* The tooth of the paper: the same noise played very slowly is a gentle unevenness. A
+       little of it keeps the sound from being a flat hiss; much of it rattles. */
+    const tooth = c.createBufferSource();
+    tooth.buffer = grit(c);
+    tooth.loop = true;
+    tooth.playbackRate.value = 0.01;
+    const depth = c.createGain();
+    depth.gain.value = PEN.tooth;
+    const grain = c.createGain();
+    grain.gain.value = 1;
+    const level = c.createGain();
+    level.gain.value = 0;
+    tooth.connect(depth).connect(grain.gain);
+    src.connect(low).connect(band).connect(high).connect(grain).connect(level).connect(out);
+    src.start(t0, Math.random() * 0.9);
+    tooth.start(t0, Math.random() * 0.9);
+
+    let done = false;
+    /* The speed as it is heard: eased, so one quick or slow reading does not jump out. */
+    let eased = 0;
+    return {
+      move(speed) {
+        if (done) return;
+        eased += (Math.min(1, Math.max(0, speed)) - eased) * 0.35;
+        const t = c.currentTime;
+        level.gain.cancelScheduledValues(t);
+        level.gain.setTargetAtTime(PEN.peak * eased, t, 0.045);
+        /* No word of the pen for a moment means it has stopped. */
+        level.gain.setTargetAtTime(0, t + 0.09, 0.07);
+        band.frequency.setTargetAtTime(PEN.band + PEN.rise * eased, t, 0.08);
+      },
+      stop() {
+        if (done) return;
+        done = true;
+        const t = c.currentTime;
+        level.gain.cancelScheduledValues(t);
+        level.gain.setTargetAtTime(0, t, 0.05);
+        src.stop(t + 0.4);
+        tooth.stop(t + 0.4);
+      },
+    };
+  } catch {
+    return null;
   }
 }

@@ -166,7 +166,8 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     align-items: stretch;
     gap: var(--rail-gap);
     /* 16 between header and the content row, plus the row's own 12 */
-    padding: calc(var(--space-4) + var(--space-3)) var(--page-pad);
+    --page-top: calc(var(--space-4) + var(--space-3));
+    padding: var(--page-top) var(--page-pad);
   }
   .page__main {
     flex: 1;

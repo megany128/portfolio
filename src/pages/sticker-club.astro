@@ -99,7 +99,10 @@ const PAST = await getPastCards(Astro);
        (and before the bottom of the section) instead of being cut off. */
     --club-edge: clamp(var(--page-pad), 5vw, var(--space-16));
     margin-inline: calc(var(--page-pad) * -1);
-    padding: calc(var(--space-10) + var(--space-2)) var(--page-pad) calc(var(--space-30) + var(--space-16));
+    /* At the top they run up under the header: the section starts where the header ends,
+       and makes up the page's own gap in its padding. */
+    margin-top: calc(var(--page-top) * -1);
+    padding: calc(var(--page-top) + var(--space-10) + var(--space-2)) var(--page-pad) calc(var(--space-30) + var(--space-16));
     overflow: clip;
     mask-image:
       linear-gradient(to right, transparent, #000 var(--club-edge), #000 calc(100% - var(--club-edge)), transparent),
@@ -189,7 +192,7 @@ const PAST = await getPastCards(Astro);
   /* With no card yet, earlier visitors' cards have the whole section: the window, less the top
      of the footer, where the pet is to be found. */
   .club[data-mode="empty"] {
-    min-height: max(var(--card-w), 100svh - var(--header-h) - var(--space-16) - var(--space-10));
+    min-height: calc(max(var(--card-w), 100svh - var(--header-h) - var(--space-16) - var(--space-10)) + var(--page-top));
   }
   .club[data-mode="empty"] .club__stage {
     display: none;
@@ -441,7 +444,7 @@ const PAST = await getPastCards(Astro);
   import type { Placement } from "../lib/club";
   import { generateVisitorName } from "../lib/visitor-name";
   import type {} from "../lib/pet-api";
-  import { play } from "../lib/sound";
+  import { play, scratch, type Scratch } from "../lib/sound";
   import { petLine } from "../lib/pet-lines";
   import { startField } from "../lib/club-field";
 
@@ -725,7 +728,16 @@ const PAST = await getPastCards(Astro);
         img.src = state.drawing;
       }
       clearBtn?.toggleAttribute("data-shown", !!state.drawing);
-      let pen: { id: number; x: number; y: number; touch: boolean } | null = null;
+      let pen: { id: number; x: number; y: number; t: number; touch: boolean } | null = null;
+      /* The sound of the pen on the card, for as long as a stroke lasts. */
+      let rasp: Scratch | null = null;
+      /* A pen crossing this much of the card in a second is as loud as it gets. */
+      const PEN_FAST = 2.5;
+      const hush = () => {
+        rasp?.stop();
+        rasp = null;
+      };
+      signal.addEventListener("abort", hush);
       /* A finger resting on the card, not yet drawing. */
       let hold: { id: number; x: number; y: number; timer: number } | null = null;
       let saveTimer = 0;
@@ -752,7 +764,9 @@ const PAST = await getPastCards(Astro);
           /* The pointer is already gone: the stroke is a dot. */
         }
         const p = at({ clientX, clientY });
-        pen = { id, touch, ...p };
+        pen = { id, touch, t: performance.now(), ...p };
+        hush();
+        rasp = scratch();
         inking = true;
         unsaved = true;
         /* A save waiting from the stroke before would catch this one half drawn. */
@@ -768,6 +782,7 @@ const PAST = await getPastCards(Astro);
         const { id } = pen;
         pen = null;
         inking = false;
+        hush();
         if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
         clearTimeout(saveTimer);
         unsaved = true;
@@ -787,6 +802,7 @@ const PAST = await getPastCards(Astro);
           if (pen && canvas.hasPointerCapture(pen.id)) canvas.releasePointerCapture(pen.id);
           pen = null;
           inking = false;
+          hush();
           unsaved = false;
           clearTimeout(saveTimer);
           ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -835,15 +851,23 @@ const PAST = await getPastCards(Astro);
             return;
           }
           const events = e.getCoalescedEvents?.() ?? [e];
+          let far = 0;
           ctx.beginPath();
           ctx.moveTo(pen.x, pen.y);
           for (const ev of events.length ? events : [e]) {
             const p = at(ev);
             ctx.lineTo(p.x, p.y);
+            far += Math.hypot(p.x - pen.x, p.y - pen.y);
             pen.x = p.x;
             pen.y = p.y;
           }
           ctx.stroke();
+          /* Heard as it is drawn: louder and brighter the quicker the pen, and a slow line
+             is still heard (the root). */
+          const now = performance.now();
+          const secs = Math.max(0.004, (now - pen.t) / 1000);
+          pen.t = now;
+          rasp?.move(Math.sqrt(far / canvas.width / secs / PEN_FAST));
         },
         { signal },
       );
@@ -2025,6 +2049,8 @@ const PAST = await getPastCards(Astro);
     };
 
     /* ── Bring it all on ──────────────────────────────────────────────── */
+    /* The first time there is a card at all, it comes up to a small sunrise. */
+    if (mode !== "empty" && state.seen.length === 0) play("sunrise");
     const landed = reduce ? 0 : 520;
     /* New stickers that are pasted on as the card arrives: all but one in the pet's hands. */
     const pasting = fresh.filter((id) => id !== carried);
