@@ -211,7 +211,6 @@ export function startMaze(): boolean {
   if (!claim("maze", () => letGo())) return false;
   running = true;
 
-  const hud = root.querySelector<HTMLElement>("[data-maze-hud]");
   const live = root.querySelector<HTMLElement>("[data-maze-live]");
   const reduce = reducedMotion();
   const coarse = window.matchMedia("(pointer: coarse)").matches;
@@ -264,9 +263,10 @@ export function startMaze(): boolean {
   /** Half of what bumps into walls: a little inside his outline, so corners forgive. */
   const hw = petW / 2 - 2;
   const hh = petH / 2 - 2;
-  /** The strip of clearing under the words, where he stands: room for him, his hat, and
-      something to say, without talking over the last line. */
-  const STRIP = petH + 64;
+  /** The strip of clearing under the words. He stands in the middle of it: above him there is
+      room for his hat and two lines of something to say without talking over the button, and
+      as much below. */
+  const STRIP = petH + 160;
 
   /* ── The maze ─────────────────────────────────────────────────────── */
   let cols = 0;
@@ -292,12 +292,12 @@ export function startMaze(): boolean {
   const inRoom = (c: number, r: number) => c >= rc0 && c < rc0 + rw && r >= rr0 && r < rr0 + rh;
   const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < cols && r < rows;
 
-  /** How much of the screen the maze may use: under the header, over the line at the foot. */
+  /** How much of the screen the maze may use: under the header, a margin in from the edges. */
   function stage() {
     const narrow = window.innerWidth < 600;
     const pad = narrow ? 8 : parseFloat(token("--page-pad")) || 24;
     const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0) + (narrow ? 8 : pad / 2);
-    const bottom = window.innerHeight - (hud?.offsetHeight ?? 0) - (narrow ? 0 : pad / 2);
+    const bottom = window.innerHeight - (narrow ? 8 : pad / 2);
     return { left: pad, top, right: window.innerWidth - pad, bottom };
   }
 
@@ -588,10 +588,13 @@ export function startMaze(): boolean {
   const reach = () => clamp(cell * 2.9, 140, 215) * (boost > 0 ? BOOST : 1);
   /** The clearing on screen. */
   const roomBox = () => ({ x: ox + rc0 * cell, y: oy + rr0 * cell, w: rw * cell, h: rh * cell });
-  /** Where he stands in the clearing: under the words, in the middle. */
+  /** Where he stands in the clearing: under the words, halfway between them and the wall below. */
   const spot = () => {
     const b = roomBox();
-    return { x: b.x + b.w / 2, y: b.y + b.h - WALL / 2 - hh - 6 };
+    const lowest = b.y + b.h - WALL / 2 - hh - 6;
+    const under = words?.getBoundingClientRect().bottom ?? 0;
+    const floor = b.y + b.h - WALL / 2;
+    return { x: b.x + b.w / 2, y: under > b.y && under < floor ? Math.min((under + floor) / 2, lowest) : lowest };
   };
 
   const hits = (px: number, py: number) => {

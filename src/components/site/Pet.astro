@@ -136,15 +136,17 @@ import { HATS } from "../../lib/club";
   html:has(main[data-page="404"]) .pet:is([data-mode="roam"], [data-mode="maze"]) .pet-sprite__swirl {
     stroke: var(--color-ink);
   }
-  /* And what he says there is on plain paper, so it reads on the ink. */
-  html:has(main[data-page="404"]) .pet .pet__say {
-    background: var(--color-paper);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  /* What he says there is on the same matte glass as everywhere else, the maze showing
+     through it; over ink it needs no veil of its own, and the words are full ink. */
   html:has(main[data-page="404"]) .pet .pet__say .bubble {
     background: none;
     color: var(--color-ink);
+    /* The clearing is narrow: a long line is said on two, evenly. */
+    width: max-content;
+    max-width: 24ch;
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
   }
   /* That page is a maze, and he is in it from the start: he is not seen wandering about
      before it has him. (If the maze cannot start, the page says so and he is let out.) */

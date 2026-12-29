@@ -18,16 +18,11 @@ export const prerender = false;
   <section class="lost" data-lost data-no-text-cursor>
     <h1 class="lost__code t-display">404</h1>
     <p class="t-body">There’s nothing at this address</p>
-    <a class="lost__back link t-body" href="/" data-cursor="grow" data-lost-back>Back to Work</a>
+    <a class="lost__back button t-body" href="/" data-cursor="grow" data-lost-back>Back to Work</a>
   </section>
 
   <div class="maze" slot="after" data-maze>
     <canvas class="maze__canvas" aria-hidden="true"></canvas>
-    <div class="maze__hud t-body" data-maze-hud>
-      <p class="maze__goal">Find what’s hidden</p>
-      <p class="maze__keys">Arrow keys to walk · Shift to run</p>
-      <p class="maze__touch">Hold to walk · further to run</p>
-    </div>
     <p class="sr-only" role="status" aria-live="polite" data-maze-live></p>
   </div>
 </SiteLayout>
@@ -69,18 +64,7 @@ export const prerender = false;
     justify-content: center;
     padding-bottom: calc(var(--space-16) * 2);
   }
-  /* No pointer over the maze, the site's own dot included. It comes back over the header and
-     over the words, where there are things to press, and while a press is steering him, to
-     show where he is headed. */
-  @media (pointer: fine) {
-    html:has(main[data-page="404"]) .page,
-    html:has(main[data-page="404"]) .page * {
-      cursor: none;
-    }
-    html:has(main[data-page="404"]):not(:has(:is(.site-header, .lost, .party-player):hover)) .cursor:not([data-down]) {
-      opacity: 0;
-    }
-  }
+  /* The site's dot stays on over the maze, so the way to the button in the middle can be seen. */
 </style>
 
 <style>
@@ -95,8 +79,9 @@ export const prerender = false;
   .lost__code {
     font-weight: var(--font-weight-bold);
   }
+  /* The button takes the page's turned-round palette: paper on this ink page. */
   .lost__back {
-    margin-top: var(--space-2);
+    margin-top: var(--space-4);
   }
   /* A phone keeps a corridor's width either side of the words. */
   @media (max-width: 600px) {
@@ -125,36 +110,6 @@ export const prerender = false;
     width: 100%;
     height: 100%;
   }
-  .maze__hud {
-    position: absolute;
-    inset: auto 0 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-3) var(--page-pad);
-    color: var(--color-mute-on-ink);
-    white-space: nowrap;
-  }
-  .maze__keys {
-    display: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .maze__keys {
-      display: block;
-    }
-    .maze__touch {
-      display: none;
-    }
-  }
-  @media (max-width: 600px) {
-    .maze__hud {
-      justify-content: center;
-    }
-    .maze__goal {
-      display: none;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .maze {
       transition: none;
@@ -181,14 +136,20 @@ export const prerender = false;
   };
   document.addEventListener("astro:page-load", () => begin());
 
-  /* With the sticker from out here already found, the way on is to the card it is on. */
-  const way = () => {
+  /* The way back is to Work. Only when the sticker out here has just been found, on this
+     visit to the page, is the way on to the card it is now on. */
+  let hadIt = true;
+  const way = (found: boolean) => {
     const link = document.querySelector<HTMLAnchorElement>("[data-lost-back]");
     if (!link) return;
-    const has = getClub().found.includes("maze");
-    link.href = has ? "/sticker-club" : "/";
-    link.textContent = has ? "Go to the Sticker Club" : "Back to Work";
+    link.href = found ? "/sticker-club" : "/";
+    link.textContent = found ? "Go to the Sticker Club" : "Back to Work";
   };
-  document.addEventListener("astro:page-load", way);
-  document.addEventListener("club:change", way);
+  document.addEventListener("astro:page-load", () => {
+    hadIt = getClub().found.includes("maze");
+    way(false);
+  });
+  document.addEventListener("club:change", () => {
+    if (!hadIt && getClub().found.includes("maze")) way(true);
+  });
 </script>
