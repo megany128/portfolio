@@ -224,7 +224,16 @@
     color: var(--color-paper);
   }
 
-  /* Inline link inside muted prose: underlined, darkens on hover. */
+  /* A link in running text (About): ink among the grey, the accent under the pointer. */
+  .link-prose {
+    color: var(--color-ink);
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  .link-prose:active {
+    color: var(--accent);
+  }
+
+  /* Underlined link inside muted prose or on its own: darkens on hover. */
   .link-inline {
     color: inherit;
     text-decoration: underline;
@@ -277,6 +286,9 @@
     }
     .link:hover {
       color: var(--color-ink-soft);
+    }
+    .link-prose:hover {
+      color: var(--accent);
     }
   }
 

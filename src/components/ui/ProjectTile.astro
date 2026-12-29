@@ -240,7 +240,8 @@ const uiStyle = [
     clip-path: inset(0 0 calc((1 - var(--tile-show)) * 100%) 0 round 4.3cqw);
     transition: --tile-show 400ms var(--ease-out);
   }
-  /* A soft light behind the picture, turning slowly and steadily. */
+  /* A soft light behind the picture, turning steadily: one turn in ten seconds, slow enough
+     to be calm and quick enough to be seen moving. */
   .tile__glow {
     position: absolute;
     top: 50%;
@@ -251,7 +252,7 @@ const uiStyle = [
     translate: -50% -50%;
     filter: blur(14cqw);
     opacity: 0.3;
-    animation: tile-turn 28s linear infinite;
+    animation: tile-turn 10s linear infinite;
   }
   /* The ground's own colour again, gathered softly behind the picture, so the picture
      keeps its contrast against the light. */

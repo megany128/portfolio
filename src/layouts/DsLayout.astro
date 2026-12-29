@@ -212,11 +212,13 @@ const pages = [
   .ds-states--bare .ds-states__row {
     grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   }
+  /* A specimen shows one state and holds it: the pointer does not change it. */
   .ds-state {
     display: flex;
     align-items: center;
     min-height: var(--space-6);
     min-width: 0;
+    pointer-events: none;
   }
   .ds-state--accent {
     align-self: stretch;

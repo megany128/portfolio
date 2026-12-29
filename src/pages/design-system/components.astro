@@ -26,8 +26,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Links</h2>
       <p class="t-body c-mute">
-        Hover steps the colour one stop stronger. Press holds that colour and dips the element to 97%. The
-        Rest column is live.
+        Hover steps the colour one stop stronger. Press holds that colour and dips the element to 97%.
       </p>
     </div>
 
@@ -40,23 +39,23 @@ const hatNotes: Record<string, string> = {
       <div class="ds-states__row">
         <span class="ds-states__label t-body t-strong c-ink">Nav link</span>
         {states.map((s) => (
-          <div class="ds-state"><span class="nav-link t-label" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>About</span></div>
+          <div class="ds-state"><span class="nav-link t-body" data-force={s || undefined}>About</span></div>
         ))}
-        <div class="ds-state"><span class="nav-link t-label" aria-current="page">About</span></div>
+        <div class="ds-state"><span class="nav-link t-body" aria-current="page">About</span></div>
       </div>
 
       <div class="ds-states__row" data-surface="accent">
         <span class="ds-states__label t-body t-strong c-ink">Nav link on accent</span>
         {states.map((s) => (
-          <div class="ds-state ds-state--accent"><span class="nav-link t-label" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>About</span></div>
+          <div class="ds-state ds-state--accent"><span class="nav-link t-body" data-force={s || undefined}>About</span></div>
         ))}
-        <div class="ds-state ds-state--accent"><span class="nav-link t-label" aria-current="page">About</span></div>
+        <div class="ds-state ds-state--accent"><span class="nav-link t-body" aria-current="page">About</span></div>
       </div>
 
       <div class="ds-states__row">
         <span class="ds-states__label t-body t-strong c-ink">Icon link</span>
         {states.map((s) => (
-          <div class="ds-state"><span class="icon-link" data-cursor={s ? undefined : "grow"} data-force={s || undefined}><Icon name="linkedin" /></span></div>
+          <div class="ds-state"><span class="icon-link" data-force={s || undefined}><Icon name="linkedin" /></span></div>
         ))}
         <div class="ds-state"></div>
       </div>
@@ -64,7 +63,7 @@ const hatNotes: Record<string, string> = {
       <div class="ds-states__row" data-surface="accent">
         <span class="ds-states__label t-body t-strong c-ink">Icon link on accent</span>
         {states.map((s) => (
-          <div class="ds-state ds-state--accent"><span class="icon-link" data-cursor={s ? undefined : "grow"} data-force={s || undefined}><Icon name="linkedin" /></span></div>
+          <div class="ds-state ds-state--accent"><span class="icon-link" data-force={s || undefined}><Icon name="linkedin" /></span></div>
         ))}
         <div class="ds-state"></div>
       </div>
@@ -72,7 +71,7 @@ const hatNotes: Record<string, string> = {
       <div class="ds-states__row">
         <span class="ds-states__label t-body t-strong c-ink">Ink link</span>
         {states.map((s) => (
-          <div class="ds-state"><span class="link t-body" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>megan@meganyap.me</span></div>
+          <div class="ds-state"><span class="link t-body" data-force={s || undefined}>megan@meganyap.me</span></div>
         ))}
         <div class="ds-state"></div>
       </div>
@@ -81,7 +80,17 @@ const hatNotes: Record<string, string> = {
         <span class="ds-states__label t-body t-strong c-ink">Inline link</span>
         {states.map((s) => (
           <div class="ds-state t-body c-mute">
-            <span>I shipped&nbsp;</span><span class="link-inline" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>Skloňuj</span>
+            <span>I shipped&nbsp;</span><span class="link-prose" data-force={s || undefined}>Skloňuj</span>
+          </div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Underlined link</span>
+        {states.map((s) => (
+          <div class="ds-state t-body c-mute">
+            <span>Your&nbsp;</span><span class="link-inline" data-force={s || undefined}>new sticker</span>
           </div>
         ))}
         <div class="ds-state"></div>
@@ -90,7 +99,7 @@ const hatNotes: Record<string, string> = {
       <div class="ds-states__row">
         <span class="ds-states__label t-body t-strong c-ink">Quiet link</span>
         {states.map((s) => (
-          <div class="ds-state"><span class="link-quiet t-aside" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>Give me a hint</span></div>
+          <div class="ds-state"><span class="link-quiet t-aside" data-force={s || undefined}>Give me a hint</span></div>
         ))}
         <div class="ds-state"></div>
       </div>
@@ -98,7 +107,7 @@ const hatNotes: Record<string, string> = {
       <div class="ds-states__row">
         <span class="ds-states__label t-body t-strong c-ink">Button</span>
         {states.map((s) => (
-          <div class="ds-state"><span class="button t-body" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>Play again</span></div>
+          <div class="ds-state"><span class="button t-body" data-force={s || undefined}>Play again</span></div>
         ))}
         <div class="ds-state"></div>
       </div>
