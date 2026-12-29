@@ -294,6 +294,7 @@ const links = [
     then stickers pop out of the spot. Under reduced motion only the pet's answer is left.
   */
   import { STICKERS } from "../../lib/stickers";
+  import { play as sound } from "../../lib/sound";
 
   /* How near the pointer has to be to move a word, and how far the word leans (px). */
   const REACH = 96;
@@ -408,6 +409,7 @@ const links = [
 
     /* Stickers thrown up out of a spot on the screen, turning as they fall away. */
     const pop = (x: number, y: number) => {
+      sound("spill");
       const n = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < n; i++) {
         const sticker = STICKERS[Math.floor(Math.random() * STICKERS.length)];
