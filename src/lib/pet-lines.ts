@@ -165,7 +165,7 @@ export const PET_LINES = {
     "hey, that's me!",
     "megan loves a grid",
     "try pressing the buttons",
-    "pink, teal, green, rust. pick one",
+    "raspberry, lagoon, fern, rust. pick one",
   ],
   "page-system-hint": ["something's hidden on this page..."],
   "page-lost": ["this page fell off a ledge", "nothing here but me", "lost? me too"],
