@@ -326,7 +326,10 @@ import { HATS } from "../../lib/club";
     width: 100%;
     pointer-events: none;
   }
-  .pet__hat > .hat {
+  /* `.hat.hat`: this has to beat the hat's own `display: block` wherever the two rules land.
+     The built site inlines the hat's styles after this sheet, and at equal weight the later
+     one won: he wore all four at once. */
+  .pet__hat > .hat.hat {
     display: none;
   }
   .pet[data-hat="sprout"] .pet__hat > [data-hat-art="sprout"],
@@ -513,7 +516,8 @@ import { HATS } from "../../lib/club";
   .pet__choice[hidden] {
     display: none;
   }
-  .pet__choice .hat,
+  /* `.hat.hat` for the same reason: the hat's own width is the pet's. */
+  .pet__choice .hat.hat,
   .pet__bare {
     width: var(--space-6);
     height: auto;
