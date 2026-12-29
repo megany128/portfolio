@@ -23,7 +23,8 @@ export const GET: APIRoute = async (ctx) => {
 /**
  * POST — save the visitor's own Sticker Club card: `{ pid, status }`.
  * Body: `{ name, color, issued, drawing, found, placements }` as the Sticker
- * Club page keeps them. The card is tied to the visitor cookie, which is set
+ * Club page keeps them. In place of `drawing`, `drawingMark` (its cardMark)
+ * says "the drawing you already have"; 409 if that is not the one stored. The card is tied to the visitor cookie, which is set
  * here if the visitor has none yet. A changed name or drawing waits for
  * review before anyone else sees it.
  */
@@ -50,7 +51,11 @@ export const POST: APIRoute = async (ctx) => {
 
   try {
     const saved = await saveCard(ctx, card.value, () => takeCardSlot(ctx, "start"));
-    if (!saved.ok) return json({ error: "Too many new cards from here for now." }, 429);
+    if (!saved.ok) {
+      return saved.reason === "stale"
+        ? json({ error: "Send the drawing with the card." }, 409)
+        : json({ error: "Too many new cards from here for now." }, 429);
+    }
     return json({ pid: saved.pid, status: saved.status }, saved.created ? 201 : 200);
   } catch {
     return json({ error: "The card can’t be saved right now." }, 503);

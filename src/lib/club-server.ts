@@ -14,6 +14,7 @@ import type { APIContext } from "astro";
 import { STICKER_IDS, type StickerId } from "./stickers";
 import { isGeneratedVisitorName } from "./visitor-name";
 import { containsProfanity } from "./profanity";
+import { cardMark } from "./club-mark";
 import {
   approveAllVisitors,
   approveVisitor,
@@ -48,6 +49,12 @@ export interface CardInput {
   issued: string;
   /** PNG data URL, or null when nothing is drawn. */
   drawing: string | null;
+  /**
+   * Set when the browser left the drawing out because the server already has
+   * it: the fingerprint (cardMark) of that drawing. `drawing` is then null
+   * until saveCard has put the stored one in its place.
+   */
+  keep?: string;
   found: StickerId[];
   placements: Partial<Record<StickerId, Placement>>;
 }
@@ -156,6 +163,11 @@ export function parseCardInput(body: unknown): Parsed<CardInput> {
 
   const drawing = parseDrawing(raw.drawing);
   if (!drawing.ok) return drawing;
+  // No drawing sent, but the fingerprint of one: "the drawing you already have".
+  const keep =
+    raw.drawing === undefined && typeof raw.drawingMark === "string" && /^[0-9a-z.]{5,40}$/.test(raw.drawingMark)
+      ? raw.drawingMark
+      : undefined;
 
   return {
     ok: true,
@@ -164,6 +176,7 @@ export function parseCardInput(body: unknown): Parsed<CardInput> {
       color: raw.color as ClubColor,
       issued: raw.issued,
       drawing: drawing.value,
+      ...(keep ? { keep } : {}),
       // In slot order, whatever order they were found in.
       found: STICKER_IDS.filter((id) => found.includes(id)),
       placements: parsePlacements(raw.placements),
@@ -218,11 +231,12 @@ async function needsReview(d: D1Database, card: Pick<CardInput, "name" | "drawin
 /*  The visitor's own card                                            */
 /* ------------------------------------------------------------------ */
 
-type OwnRow = { pid: string; status: ClubStatus; hash: string; live_hash: string | null };
+type OwnRow = { pid: string; status: ClubStatus; hash: string; live_hash: string | null; drawing?: string | null };
 
 export type SaveResult =
   | { ok: true; pid: string; status: ClubStatus; created: boolean }
-  | { ok: false; reason: "limit" };
+  /** "stale": the drawing was left out, and the one stored is not the one meant. */
+  | { ok: false; reason: "limit" | "stale" };
 
 /**
  * Save the visitor's card. `mayStart` is asked only when this is a new card,
@@ -234,27 +248,40 @@ export type SaveResult =
  * - Changed back to exactly the approved version: approved again, no review.
  * - Stickers, their places and the colour are not reviewed: they update the
  *   card without touching its status.
+ * - A card sent without its drawing (`keep`) takes the drawing stored, if it
+ *   is the one meant; if not, the answer is "stale" and nothing is saved.
  */
 export async function saveCard(
   ctx: APIContext,
-  card: CardInput,
+  input: CardInput,
   mayStart: () => Promise<boolean>
 ): Promise<SaveResult> {
   const d = db(ctx);
   const now = Date.now();
+
+  let id = readVisitorId(ctx);
+  const existing = id
+    ? await (
+        input.keep
+          ? d.prepare(`SELECT pid, status, hash, live_hash, drawing FROM club_cards WHERE id = ?`)
+          : d.prepare(`SELECT pid, status, hash, live_hash FROM club_cards WHERE id = ?`)
+      )
+        .bind(id)
+        .first<OwnRow>()
+    : null;
+
+  let card = input;
+  if (input.keep) {
+    const stored = existing?.drawing ?? null;
+    if (!stored || cardMark(stored) !== input.keep) return { ok: false, reason: "stale" };
+    card = { ...input, drawing: stored };
+  }
+
   const hash = await sha256Hex(`${card.name}\n${card.drawing ?? ""}`);
   const review = await needsReview(d, card);
   const found = JSON.stringify(card.found);
   const placements = JSON.stringify(card.placements);
   const hasDrawing = card.drawing ? 1 : 0;
-
-  let id = readVisitorId(ctx);
-  const existing = id
-    ? await d
-        .prepare(`SELECT pid, status, hash, live_hash FROM club_cards WHERE id = ?`)
-        .bind(id)
-        .first<OwnRow>()
-    : null;
 
   if (!existing) {
     if (!(await mayStart())) return { ok: false, reason: "limit" };
@@ -457,6 +484,9 @@ export interface PastCard {
 const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
 const DOODLE = "/images/stickers-club/doodle-heart.svg";
 /** Stand-ins for earlier visitors, for as long as there are fewer real cards than places. */
+/** The most cards from other visitors the Sticker Club page shows; the ring loops round them. */
+export const PAST_CARDS_MAX = 20;
+
 export const PLACEHOLDER_PAST: PastCard[] = [
   { name: "rosy pearl", date: "02/08/26", color: "pink", found: foundOf(1), drawing: DOODLE },
   { name: "snowy flower", date: "02/08/26", color: "ink", found: foundOf(3), drawing: DOODLE },
@@ -475,7 +505,7 @@ export const PLACEHOLDER_PAST: PastCard[] = [
  * from other visitors, topped up with the placeholders while there are fewer
  * than `count`. Never throws: with no database it is the placeholders.
  */
-export async function getPastCards(ctx: APIContext, count = PLACEHOLDER_PAST.length): Promise<PastCard[]> {
+export async function getPastCards(ctx: APIContext, count = PAST_CARDS_MAX): Promise<PastCard[]> {
   let real: PastCard[] = [];
   try {
     const [cards, own] = await Promise.all([listPublicCards(ctx, count + 1), getOwnCard(ctx)]);
@@ -493,7 +523,9 @@ export async function getPastCards(ctx: APIContext, count = PLACEHOLDER_PAST.len
   } catch {
     real = [];
   }
-  return [...real, ...PLACEHOLDER_PAST.slice(0, Math.max(0, count - real.length))];
+  // Stand-ins only fill the ring out while real cards are few.
+  const fill = Math.min(count, PLACEHOLDER_PAST.length) - real.length;
+  return [...real, ...PLACEHOLDER_PAST.slice(0, Math.max(0, fill))];
 }
 
 /* ------------------------------------------------------------------ */

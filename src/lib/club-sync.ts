@@ -4,16 +4,19 @@
 
   The card is still kept in this browser (src/lib/club.ts). This sends a copy
   a few seconds after it last changed, and only when it differs from the copy
-  last sent. Nothing here changes what the visitor sees.
+  last sent. The drawing itself only goes when it is the drawing that changed. Nothing here changes what the visitor sees.
 */
 import type { ClubState } from "./club";
 import type { PublicCard } from "./club-server";
+import { cardMark } from "./club-mark";
 
 export type { PublicCard };
 
 const ENDPOINT = "/api/club-card";
 /** The fingerprint of the card last accepted by the server. */
 const SENT_KEY = "club:sent";
+/** The fingerprint of the drawing the server holds for this card. */
+const DRAWN_KEY = "club:sent-drawing";
 /** How long after the last change the card is sent. */
 const QUIET_MS = 3000;
 /** After "too many saves", how long to leave it. */
@@ -24,52 +27,65 @@ const KEEPALIVE_MAX = 60_000;
 const COLOURS = ["pink", "teal", "green", "orange", "ink"];
 
 let timer = 0;
-let waiting: string | null = null;
+let waiting: Card | null = null;
 let sending = false;
 let holdUntil = 0;
 
+/** A card ready to send: everything but the drawing, the drawing, and fingerprints of both. */
+interface Card {
+  /** Tells "same as the card last sent". */
+  sign: string;
+  rest: Record<string, unknown>;
+  drawing: string | null;
+  /** The drawing's fingerprint, "" when there is none. */
+  drawn: string;
+}
+
 /** The card as the server takes it, or null while there is no card to send. */
-function payload(state: ClubState): string | null {
+function cardOf(state: ClubState): Card | null {
   if (!state.found.length || !state.name || !state.issued) return null;
   const accent = document.documentElement.dataset.accent ?? "";
-  return JSON.stringify({
+  const rest = {
     name: state.name,
     color: COLOURS.includes(accent) ? accent : "ink",
     issued: state.issued,
-    drawing: state.drawing,
     found: state.found,
     placements: state.placements,
-  });
+  };
+  const drawn = state.drawing ? cardMark(state.drawing) : "";
+  return { sign: `${cardMark(JSON.stringify(rest))}/${drawn}`, rest, drawing: state.drawing, drawn };
 }
 
-/** A short fingerprint of a payload: enough to tell "same as last time". */
-function mark(text: string): string {
-  let a = 0x811c9dc5;
-  let b = 0x1b873593;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193);
-    b = Math.imul(b ^ c, 0x85ebca6b) ^ (b >>> 13);
-  }
-  return `${text.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
-}
-
-function lastSent(): string | null {
+function read(key: string): string | null {
   try {
-    return localStorage.getItem(SENT_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* Private mode: the card is sent again on the next visit, which is harmless. */
+  }
+}
+
 async function send(leaving = false): Promise<void> {
   if (sending || waiting === null || Date.now() < holdUntil) return;
-  const body = waiting;
-  const sign = mark(body);
-  if (sign === lastSent()) {
+  const card = waiting;
+  if (card.sign === read(SENT_KEY)) {
     waiting = null;
     return;
   }
+  // The drawing is most of a card's weight. When the server already has this
+  // one, its fingerprint goes in its place: a moved sticker or a new name
+  // does not send the picture again.
+  const kept = !!card.drawing && card.drawn === read(DRAWN_KEY);
+  const body = JSON.stringify(kept ? { ...card.rest, drawingMark: card.drawn } : { ...card.rest, drawing: card.drawing });
+  let again = false;
   sending = true;
   try {
     const res = await fetch(ENDPOINT, {
@@ -79,21 +95,25 @@ async function send(leaving = false): Promise<void> {
       credentials: "same-origin",
       keepalive: leaving && body.length < KEEPALIVE_MAX,
     });
-    if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
-      // Taken, or refused for what it is: either way, not sent again as it stands.
-      try {
-        localStorage.setItem(SENT_KEY, sign);
-      } catch {
-        /* Private mode: it is sent again on the next visit, which is harmless. */
-      }
+    if (res.ok) {
+      write(SENT_KEY, card.sign);
+      write(DRAWN_KEY, card.drawing ? card.drawn : null);
+    } else if (res.status === 409 && kept) {
+      // The server does not have that drawing after all: send it in full.
+      write(DRAWN_KEY, null);
+      again = true;
     } else if (res.status === 429) {
       holdUntil = Date.now() + BACKOFF_MS;
+    } else if (res.status >= 400 && res.status < 500) {
+      // Refused for what it is: not sent again as it stands.
+      write(SENT_KEY, card.sign);
     }
   } catch {
     /* Offline, or the page went away mid-request: the next change or visit sends it. */
   } finally {
     sending = false;
-    if (waiting === body) waiting = null;
+    if (again && waiting === card) void send(leaving);
+    else if (waiting === card) waiting = null;
     else if (waiting !== null) schedule();
   }
 }
@@ -110,13 +130,13 @@ function schedule() {
  */
 export function syncCard(state: ClubState): void {
   if (typeof window === "undefined") return;
-  const body = payload(state);
-  if (body === null || mark(body) === lastSent()) {
+  const card = cardOf(state);
+  if (card === null || card.sign === read(SENT_KEY)) {
     waiting = null;
     window.clearTimeout(timer);
     return;
   }
-  waiting = body;
+  waiting = card;
   schedule();
 }
 
