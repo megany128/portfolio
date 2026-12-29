@@ -37,6 +37,7 @@ import {
   type CaseSlug,
   type ContainerBlock,
 } from "../../lib/case-blocks";
+import { GROUNDS, GROUND_LABELS, isGround, type Ground } from "../../lib/grounds";
 import {
   ADDABLE,
   HINTS,
@@ -1049,6 +1050,43 @@ function buildForm(
         });
       }
       form.append(h("div", { class: "admin-field" }, h("span", { class: "t-label c-mute", text: option.label }), control));
+    } else if (option.kind === "ground") {
+      // The default, then a swatch of each painting; the name of the one chosen is said under them.
+      const chosen = isGround(value) ? value : undefined;
+      const pick = (next: Ground | undefined) => {
+        setPath(work, option.key, next);
+        changed(true);
+      };
+      const auto = h("button", { class: "admin-btn", type: "button", text: option.auto, "aria-pressed": String(!chosen) });
+      auto.dataset.path = `${path}#auto`;
+      auto.addEventListener("click", () => pick(undefined));
+      const swatches = h("div", { class: "ed-grounds__row" });
+      for (const ground of GROUNDS) {
+        const button = h(
+          "button",
+          {
+            class: "ed-ground",
+            type: "button",
+            title: GROUND_LABELS[ground],
+            "aria-label": GROUND_LABELS[ground],
+            "aria-pressed": String(ground === chosen),
+          },
+          h("span", { "data-ground": ground })
+        );
+        button.dataset.path = `${path}#${ground}`;
+        button.addEventListener("click", () => pick(ground));
+        swatches.append(button);
+      }
+      const control = h("div", { class: "ed-grounds", role: "group", "aria-label": option.label }, auto, swatches);
+      form.append(
+        h(
+          "div",
+          { class: "admin-field" },
+          h("span", { class: "t-label c-mute", text: option.label }),
+          control,
+          ...(chosen ? [h("span", { class: "c-mute", "aria-hidden": "true", text: GROUND_LABELS[chosen] })] : [])
+        )
+      );
     } else if (option.kind === "media") {
       const src = typeof value === "string" ? value : "";
       const row = h("div", { class: "ed-mediafield" });
@@ -1194,10 +1232,12 @@ function openOptions(id: string) {
 }
 
 function openPageDetails() {
-  openForm(null, "page", "Page details", PAGE_OPTIONS, { title: doc.title, description: doc.description }, null, (work) => ({
+  const source = { title: doc.title, description: doc.description, tile: doc.tile ?? {} };
+  openForm(null, "page", "Page details", PAGE_OPTIONS, source, null, (work) => ({
     ...structuredClone(doc),
     title: work.title ?? "",
     description: work.description ?? "",
+    tile: work.tile,
   }));
 }
 
@@ -1415,6 +1455,7 @@ function changesToPublish(): string[] {
   const order = (value: CaseDoc) => value.blocks.map((block) => block.id).filter(shared).join();
   if (order(current) !== order(published)) lines.push("Changed: the order of the page’s parts");
   if (doc.title !== published.title || doc.description !== published.description) lines.push("Changed: page title or description");
+  if (current.tile?.ground !== published.tile?.ground) lines.push("Changed: tile background");
   if (!lines.length) lines.push("Changed: small details");
   return lines;
 }

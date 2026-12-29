@@ -282,6 +282,54 @@
   }
 }
 
+/*
+ * Grounds: the painted, grained backdrops of Work tiles and case-study figures
+ * (src/lib/grounds.ts has the names; scripts/grounds.mjs paints the images).
+ * --ground-flat is the colour underneath, there until the painting has loaded.
+ * --ground-ink is for words set straight on the ground (a caption, a label): the deep of
+ * its accent, with ink mixed in where the painting's darkest strokes need it to stay 4.5:1.
+ */
+[data-ground] {
+  --ground-ink: var(--color-ink);
+  background:
+    var(--texture-grain),
+    var(--ground) center / cover no-repeat,
+    var(--ground-flat);
+}
+[data-ground="mist"] {
+  --ground: url("/images/grounds/mist.webp");
+  --ground-flat: #a9c5d3;
+  --ground-ink: color-mix(in srgb, var(--color-teal-deep) 80%, var(--color-ink));
+}
+[data-ground="rose"] {
+  --ground: url("/images/grounds/rose.webp");
+  --ground-flat: #e6c3cc;
+  --ground-ink: color-mix(in srgb, var(--color-pink-deep) 70%, var(--color-ink));
+}
+[data-ground="sage"] {
+  --ground: url("/images/grounds/sage.webp");
+  --ground-flat: #bcd1be;
+  --ground-ink: var(--color-green-deep);
+}
+[data-ground="sand"] {
+  --ground: url("/images/grounds/sand.webp");
+  --ground-flat: #edd5b7;
+  --ground-ink: var(--color-orange-deep);
+}
+[data-ground="lilac"] {
+  --ground: url("/images/grounds/lilac.webp");
+  --ground-flat: #cbc5e1;
+}
+[data-ground="paper"] {
+  --ground: url("/images/grounds/paper.webp");
+  --ground-flat: #edeae4;
+}
+[data-ground="night"] {
+  --ground: url("/images/grounds/night.webp");
+  --ground-flat: #232e38;
+  --ground-ink: var(--color-paper);
+}
+
 /* Sites that hide the native cursor in favour of the dot. */
 @media (pointer: fine) {
   html[data-cursor-ready],

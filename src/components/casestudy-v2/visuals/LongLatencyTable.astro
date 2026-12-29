@@ -5,6 +5,13 @@
   still running has ended up.
 */
 import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 import Arrow from "./Arrow.astro";
 
 /* Widths of the placeholder alert names, as a share of their column. */
@@ -13,6 +20,7 @@ const onScreen = [72, 54, 64];
 
 <VisualFigure
   tone="orange"
+  ground={ground}
   label="The alerts table"
   alt="A table of alerts. Three rows are on screen; further down the page, out of sight, is the row whose investigation is still running."
 >

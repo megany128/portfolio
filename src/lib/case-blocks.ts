@@ -7,6 +7,8 @@
   and <a href>. `sanitizeRich` is the only way in.
 */
 
+import { GROUNDS, type Ground } from "./grounds";
+
 export const CASE_SLUGS = ["cu-reviews", "gcal-wrapped", "lingofable", "splunk"] as const;
 export type CaseSlug = (typeof CASE_SLUGS)[number];
 export const isCaseSlug = (value: unknown): value is CaseSlug =>
@@ -98,6 +100,8 @@ export interface FigureBlock extends Base {
   /** Forces the tinted panel on or off; unset follows the media. */
   panel?: boolean;
   tone?: Tone;
+  /** The painted ground of the panel; unset follows the tone. */
+  ground?: Ground;
   /** Intrinsic size and background of uploaded media, measured at upload. */
   width?: number;
   height?: number;
@@ -120,6 +124,8 @@ export interface MediaTabsBlock extends Base {
   name: string;
   layout?: (typeof TABS_LAYOUTS)[number];
   size?: FigureSize;
+  /** The painted ground behind media drawn on white; unset follows the tone. */
+  ground?: Ground;
   items: { label: string; body?: string; src: string; alt: string; poster?: string }[];
 }
 export interface StatementBlock extends Base {
@@ -142,6 +148,8 @@ export interface MetricsBlock extends Base {
 export interface VisualBlock extends Base {
   type: "visual";
   name: VisualName;
+  /** The painted ground the drawing sits on; unset follows the drawing's tone. */
+  ground?: Ground;
 }
 /** A standalone link on its own line, with an arrow. */
 export interface LinkBlock extends Base {
@@ -159,6 +167,8 @@ export interface NextCaseBlock extends Base {
 export interface CustomBlock extends Base {
   type: "custom";
   name: CustomPart;
+  /** The painted ground behind the part; unset is the part's own. */
+  ground?: Ground;
 }
 
 export type Block =
@@ -185,6 +195,8 @@ export interface CaseDoc {
   /** <title> and description of the page. */
   title: string;
   description: string;
+  /** The case study's thumbnail on the Work grid. */
+  tile?: { ground?: Ground };
   blocks: Block[];
 }
 
@@ -578,6 +590,7 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
         wide: bool(raw.wide, `${at} width`) || undefined,
         panel: bool(raw.panel, `${at} panel`),
         tone: oneOf(raw.tone, TONES, `${at} tone`),
+        ground: oneOf(raw.ground, GROUNDS, `${at} background`),
         width: dimension(raw.width),
         height: dimension(raw.height),
         onWhite: bool(raw.onWhite, `${at} background`) || undefined,
@@ -606,6 +619,7 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
         name: str(raw.name, `${at} name`, 80),
         layout: oneOf(raw.layout, TABS_LAYOUTS, `${at} layout`),
         size: oneOf(raw.size, FIGURE_SIZES, `${at} size`),
+        ground: oneOf(raw.ground, GROUNDS, `${at} background`),
         items: raw.items.map((item, i) => {
           if (!isObject(item)) return fail(`${at} tab ${i + 1} is not a tab`);
           return compact({
@@ -646,7 +660,12 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
       });
     }
     case "visual":
-      return { type, id, name: oneOf(raw.name, VISUALS, `${at} visual`) ?? fail(`${at} needs a visual`) };
+      return compact<VisualBlock>({
+        type,
+        id,
+        name: oneOf(raw.name, VISUALS, `${at} visual`) ?? fail(`${at} needs a visual`),
+        ground: oneOf(raw.ground, GROUNDS, `${at} background`),
+      });
     case "link":
       return { type, id, href: href(raw.href, `${at} address`), label: str(raw.label, `${at} label`, 120) };
     case "nextCase":
@@ -659,8 +678,21 @@ function cleanBlock(raw: unknown, parent: BlockType | null, depth: number, seen:
         image: optMedia(raw.image, `${at} image`),
       });
     case "custom":
-      return { type, id, name: oneOf(raw.name, CUSTOM_PARTS, `${at} part`) ?? fail(`${at} needs a part`) };
+      return compact<CustomBlock>({
+        type,
+        id,
+        name: oneOf(raw.name, CUSTOM_PARTS, `${at} part`) ?? fail(`${at} needs a part`),
+        ground: oneOf(raw.ground, GROUNDS, `${at} background`),
+      });
   }
+}
+
+/** The tile's settings, or nothing when none of them is set. */
+function cleanTile(raw: unknown): CaseDoc["tile"] {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isObject(raw)) return fail("Tile settings are not valid");
+  const ground = oneOf(raw.ground, GROUNDS, "Tile background");
+  return ground ? { ground } : undefined;
 }
 
 /**
@@ -688,12 +720,13 @@ export function validateCaseDoc(input: unknown, slug?: CaseSlug): Validation {
     if (next >= 0 && next !== blocks.length - 1) fail("The next-up card comes last");
     return {
       ok: true,
-      doc: {
+      doc: compact<CaseDoc>({
         slug: raw.slug,
         title: str(raw.title, "Page title", 120),
         description: str(raw.description, "Page description", 400, false),
+        tile: cleanTile(raw.tile),
         blocks,
-      },
+      }),
     };
   } catch (error) {
     if (error instanceof Invalid) return { ok: false, error: error.message };

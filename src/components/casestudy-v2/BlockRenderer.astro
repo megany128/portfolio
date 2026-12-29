@@ -132,6 +132,7 @@ const HOLD = "\u200b";
             span={block.wide ? 2 : undefined}
             panel={block.panel ?? (block.onWhite ? true : undefined)}
             tone={block.tone}
+            ground={block.ground}
             width={block.width}
             height={block.height}
           >
@@ -151,6 +152,7 @@ const HOLD = "\u200b";
             span={block.wide ? 2 : undefined}
             panel={block.panel ?? (block.onWhite ? true : undefined)}
             tone={block.tone}
+            ground={block.ground}
             width={block.width}
             height={block.height}
           />
@@ -169,7 +171,13 @@ const HOLD = "\u200b";
         )}
 
         {block.type === "mediaTabs" && (
-          <MediaTabs items={block.items} name={block.name} layout={block.layout} size={block.size} />
+          <MediaTabs
+            items={block.items}
+            name={block.name}
+            layout={block.layout}
+            size={block.size}
+            ground={block.ground}
+          />
         )}
 
         {block.type === "statement" && (
@@ -182,7 +190,7 @@ const HOLD = "\u200b";
 
         {block.type === "metrics" && <Metrics metrics={block.metrics} label={block.label} />}
 
-        {Visual && <Visual />}
+        {Visual && block.type === "visual" && <Visual ground={block.ground} />}
 
         {block.type === "link" && (
           <p>
@@ -196,7 +204,7 @@ const HOLD = "\u200b";
           <NextCase title={block.title} href={block.href} blurb={block.blurb} image={block.image} />
         )}
 
-        {Custom && <Custom />}
+        {Custom && block.type === "custom" && <Custom ground={block.ground} />}
       </>
     );
   })

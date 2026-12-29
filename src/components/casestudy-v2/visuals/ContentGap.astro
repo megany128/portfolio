@@ -4,6 +4,13 @@
   wall of small text, a picture book, and between them a Lingofable story.
 */
 import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 
 /* Line widths, as a share of the page. */
 const dense = [100, 96, 100, 92, 100, 98, 88, 100, 94, 100, 97, 100, 90, 60];
@@ -13,6 +20,7 @@ const simple = [80, 56];
 
 <VisualFigure
   tone="green"
+  ground={ground}
   label="What there is to read"
   alt="Three pages side by side. A page of dense text, written for native speakers: interesting, but linguistically complex. A picture book, written for children: boring. Between them a Lingofable story: interesting, and at your level."
 >

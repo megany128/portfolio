@@ -4,7 +4,8 @@
 
   Every choice of look is one of the fixed lists in case-blocks, which are the
   props the casestudy-v2 components already take: there is no field for a
-  colour, a font, a size, a class or CSS anywhere. A text field holds words
+  colour, a font, a size, a class or CSS anywhere. A background is one of the
+  painted grounds (lib/grounds), picked from swatches of the paintings. A text field holds words
   (a caption, a label, an address), never a style.
 */
 import {
@@ -29,6 +30,8 @@ export type Option =
   | { kind: "text"; key: string; label: string; multiline?: boolean; placeholder?: string; when?: When }
   | { kind: "choice"; key: string; label: string; options: { value: ChoiceValue; label: string }[]; when?: When }
   | { kind: "toggle"; key: string; label: string; when?: When }
+  /** One of the painted grounds, as swatches. `auto` names the choice of none, the default. */
+  | { kind: "ground"; key: string; label: string; auto: string; when?: When }
   | { kind: "media"; key: string; label: string; optional?: boolean; when?: When }
   | { kind: "lines"; key: string; label: string; when?: When }
   /** Whether a top-level section is in the contents list (its `anchor`). */
@@ -51,6 +54,8 @@ const SIZE: Option = {
   label: "Width",
   options: named(FIGURE_SIZES, { full: "Full", "two-thirds": "Two thirds", half: "Half", third: "A third" }),
 };
+/* The painted ground of a block that has no colour of its own to choose. */
+const BACKGROUND: Option = { kind: "ground", key: "ground", label: "Background", auto: "Automatic" };
 const TONE_NAMES = Object.fromEntries(TONES.map((tone) => [tone, title(tone)])) as Record<(typeof TONES)[number], string>;
 
 const VISUAL_LABELS: Record<(typeof VISUALS)[number], string> = {
@@ -151,19 +156,21 @@ export const OPTIONS: Record<BlockType, Option[]> = {
     {
       kind: "choice",
       key: "panel",
-      label: "Tinted background",
+      label: "Painted background",
       options: [
         { value: undefined, label: "Automatic" },
         { value: true, label: "On" },
         { value: false, label: "Off" },
       ],
     },
+    { kind: "ground", key: "ground", label: "Background", auto: "Follows the colour", when: (b) => b.panel !== false },
     {
       kind: "choice",
       key: "tone",
-      label: "Background colour",
+      label: "Colour",
       options: [{ value: undefined, label: "Automatic" }, ...named(TONES, TONE_NAMES, false)],
-      when: (b) => b.panel !== false,
+      // The colour only picks the background, so it is asked for while none is picked.
+      when: (b) => b.panel !== false && !b.ground,
     },
     { kind: "media", key: "smallSrc", label: "Shown instead on small screens", optional: true },
     {
@@ -205,6 +212,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
       options: named(TABS_LAYOUTS, { below: "Tabs under the media", side: "Tabs beside the media" }),
     },
     { ...SIZE, when: (b) => b.layout !== "side" },
+    BACKGROUND,
     {
       kind: "rows",
       key: "items",
@@ -251,6 +259,7 @@ export const OPTIONS: Record<BlockType, Option[]> = {
       label: "Visual",
       options: VISUALS.map((value) => ({ value, label: VISUAL_LABELS[value] })),
     },
+    BACKGROUND,
   ],
   link: [
     { kind: "text", key: "label", label: "Link text" },
@@ -269,12 +278,14 @@ export const OPTIONS: Record<BlockType, Option[]> = {
       label: "Part",
       options: CUSTOM_PARTS.map((value) => ({ value, label: CUSTOM_LABELS[value] })),
     },
+    BACKGROUND,
   ],
 };
 
 export const PAGE_OPTIONS: Option[] = [
   { kind: "text", key: "title", label: "Page title" },
   { kind: "text", key: "description", label: "Description, for search and link previews", multiline: true },
+  { kind: "ground", key: "tile.ground", label: "Tile background, on the Work page", auto: "Automatic" },
 ];
 
 /* ── Text edited in place ─────────────────────────────────────────────── */

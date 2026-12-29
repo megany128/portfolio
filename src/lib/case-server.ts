@@ -6,7 +6,8 @@
 import type { APIContext } from "astro";
 import { env } from "cloudflare:workers";
 import { isAdminAuthorized } from "./admin-server";
-import { validateCaseDoc, type CaseDoc, type CaseSlug } from "./case-blocks";
+import { CASE_SLUGS, isCaseSlug, validateCaseDoc, type CaseDoc, type CaseSlug } from "./case-blocks";
+import { isGround, type Ground } from "./grounds";
 import { MEDIA_ON_WHITE, MEDIA_SIZES } from "../components/casestudy-v2/media-sizes";
 import cuReviews from "../content/case-studies/cu-reviews.json";
 import gcalWrapped from "../content/case-studies/gcal-wrapped.json";
@@ -27,7 +28,8 @@ export const CASE_JSON_MAX = 400_000;
 
 /** The admin bearer-token check, for .astro pages (which have no APIContext). */
 export function isAdminRequest(request: Request): boolean {
-  return isAdminAuthorized({ request } as APIContext);
+  // The check reads the address too (under `astro dev` this machine's own is let in).
+  return isAdminAuthorized({ request, url: new URL(request.url) } as APIContext);
 }
 
 /** The case study as it is in git: the fallback and the first draft. */
@@ -95,6 +97,35 @@ export async function getCaseState(slug: CaseSlug): Promise<CaseState> {
 export async function getPublishedCase(slug: CaseSlug): Promise<CaseDoc> {
   const stored = await row(slug);
   return parseDoc(stored?.published_json, slug) ?? seedCase(slug);
+}
+
+/**
+ * The background each case study chose for its tile on the Work grid, for the
+ * ones that chose one: from the published version, or the one in git for a
+ * case study never published. One query; never throws.
+ */
+export async function getTileGrounds(): Promise<Partial<Record<CaseSlug, Ground>>> {
+  const grounds: Partial<Record<CaseSlug, Ground>> = {};
+  try {
+    for (const slug of CASE_SLUGS) {
+      const ground = (SEED_JSON[slug] as { tile?: { ground?: unknown } } | null)?.tile?.ground;
+      if (isGround(ground)) grounds[slug] = ground;
+    }
+    const rows = await env.DB.prepare(
+      `SELECT slug,
+              CASE WHEN json_valid(published_json) THEN json_extract(published_json, '$.tile.ground') END AS ground
+         FROM case_studies
+        WHERE published_json IS NOT NULL`
+    ).all<{ slug: string; ground: unknown }>();
+    for (const { slug, ground } of rows.results) {
+      if (!isCaseSlug(slug)) continue;
+      if (isGround(ground)) grounds[slug] = ground;
+      else delete grounds[slug];
+    }
+  } catch {
+    // No table yet (migration not applied), or no database: what is in git stands.
+  }
+  return grounds;
 }
 
 /** Save the draft. `doc` must already be validated. */

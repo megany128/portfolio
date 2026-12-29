@@ -4,6 +4,13 @@
   ten filled, to answer before leaving, and twenty open, to come back to.
 */
 import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 import Arrow from "./Arrow.astro";
 
 const dots = Array.from({ length: 30 }, (_, i) => i < 10);
@@ -11,6 +18,7 @@ const dots = Array.from({ length: 30 }, (_, i) => i < 10);
 
 <VisualFigure
   tone="green"
+  ground={ground}
   label="A 30-question test"
   alt="Thirty dots, one per question. The first ten are filled: the least a user answers before they can leave. The other twenty are open: they can come back to them later."
 >

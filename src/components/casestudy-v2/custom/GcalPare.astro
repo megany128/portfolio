@@ -4,11 +4,17 @@
   place, swapped by a button. A custom part: it stays in code and a case
   study places it as a block.
 */
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  ground?: Ground;
+}
+const { ground = "mist" } = Astro.props;
 const IMG = "/images/work/gcal-wrapped";
 ---
 
 <div class="pare" data-pare>
-  <div class="pare__stage">
+  <div class="pare__stage" data-ground={ground}>
     <img
       src={`${IMG}/ideation-list.png`}
       alt="Initial brainstorm list of GCal insight ideas"
@@ -47,12 +53,11 @@ const IMG = "/images/work/gcal-wrapped";
     gap: var(--space-2);
     max-width: calc((100% - var(--grid-gap-x)) / 2);
   }
-  /* Both lists are drawn on white: they sit on the same tinted panel Figure uses. */
+  /* Both lists are drawn on white: they sit on the same painted panel Figure uses. */
   .pare__stage {
     display: grid;
     width: 100%;
     padding: clamp(var(--space-3), 4%, var(--space-6));
-    background: color-mix(in srgb, var(--color-teal-soft) 70%, var(--color-paper));
   }
   .pare__stage img {
     grid-area: 1 / 1;

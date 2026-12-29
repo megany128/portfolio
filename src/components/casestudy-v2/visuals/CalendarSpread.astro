@@ -5,6 +5,13 @@
   colour, sit in the same places in both.
 */
 import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 
 type Span = [day: number, start: number, end: number, kind?: "a" | "b" | "c", name?: string];
 
@@ -55,6 +62,7 @@ const place = ([day, start, end]: Span) => `grid-column:${day};grid-row:${start}
 
 <VisualFigure
   tone="teal"
+  ground={ground}
   label="Two students, one week"
   alt="Two week calendars side by side. One is filled from morning to night, showers and lunches included; the other holds only classes. The classes are in the same places in both."
   caption="Classes were about the only thing every calendar had in common."

@@ -5,6 +5,7 @@
   `layout="below"` puts mono tabs under the media; `layout="side"` puts a
   list of titled tabs beside it (two thirds / one third).
 */
+import { groundOfTone, type Ground } from "../../lib/grounds";
 import { MEDIA_ON_WHITE, MEDIA_SIZES, toneOf } from "./media-sizes";
 
 interface Item {
@@ -21,11 +22,13 @@ interface Props {
   name: string;
   layout?: "below" | "side";
   size?: "full" | "two-thirds" | "half" | "third";
+  /** The painted ground of the panel; unset is the one that goes with the study's colour. */
+  ground?: Ground;
 }
 const { items, name, layout = "below", size = "full" } = Astro.props;
-/* Media drawn on white sits on a tinted panel, as in Figure. */
-const panel = items.length > 0 && items.every((item) => MEDIA_ON_WHITE.has(item.src));
-const tone = panel ? toneOf(items[0]!.src) : undefined;
+/* Media drawn on white sits on a painted panel, as in Figure; so does any media given a ground. */
+const panel = items.length > 0 && (Boolean(Astro.props.ground) || items.every((item) => MEDIA_ON_WHITE.has(item.src)));
+const ground = panel ? (Astro.props.ground ?? groundOfTone(toneOf(items[0]!.src))) : undefined;
 ---
 
 <div class="tabs" data-media-tabs data-layout={layout} data-size={size}>
@@ -47,7 +50,7 @@ const tone = panel ? toneOf(items[0]!.src) : undefined;
     }
   </div>
 
-  <div class="tabs__stage" data-pet-ledge data-panel={panel ? "" : undefined} data-tone={tone}>
+  <div class="tabs__stage" data-pet-ledge data-panel={panel ? "" : undefined} data-ground={ground}>
     {
       items.map((item, i) => {
         const [width, height] = MEDIA_SIZES[item.src] ?? [];
@@ -118,23 +121,10 @@ const tone = panel ? toneOf(items[0]!.src) : undefined;
   /* The same panel Figure gives media drawn on white. */
   .tabs__stage[data-panel] {
     padding: clamp(var(--space-3), 4%, var(--space-6));
-    background: var(--tabs-tint);
   }
   .tabs__stage[data-panel] > * {
     border-radius: var(--space-2);
     background: var(--color-paper);
-  }
-  .tabs__stage[data-tone="pink"] {
-    --tabs-tint: color-mix(in srgb, var(--color-pink-soft) 45%, var(--color-paper));
-  }
-  .tabs__stage[data-tone="teal"] {
-    --tabs-tint: color-mix(in srgb, var(--color-teal-soft) 70%, var(--color-paper));
-  }
-  .tabs__stage[data-tone="green"] {
-    --tabs-tint: color-mix(in srgb, var(--color-green-soft) 40%, var(--color-paper));
-  }
-  .tabs__stage[data-tone="orange"] {
-    --tabs-tint: color-mix(in srgb, var(--color-orange-soft) 60%, var(--color-paper));
   }
 
   .tabs__list {

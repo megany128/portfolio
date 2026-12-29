@@ -376,6 +376,53 @@ if (!isCaseSlug(slug)) return new Response("Not found", { status: 404 });
   .ed-mediafield .admin-btn {
     padding: var(--space-1) var(--space-2);
   }
+  /* A background: the default as a button, then the seven paintings as swatches, each in
+     a paper frame. The frame of the one chosen is edged in ink. */
+  .ed-grounds {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    max-width: var(--ed-panel-w);
+  }
+  .ed-grounds .admin-btn {
+    padding: var(--space-1) var(--space-2);
+  }
+  .ed-grounds__row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+    width: 100%;
+  }
+  .ed-ground {
+    aspect-ratio: 4 / 3;
+    padding: calc(var(--space-1) / 2);
+    border: var(--border-hairline) solid var(--color-line);
+    background: var(--color-paper);
+    transition:
+      border-color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .ed-ground > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ed-ground:active {
+    transform: scale(0.97);
+  }
+  .ed-ground[aria-pressed="true"]:not(:focus-visible) {
+    outline: var(--border-hairline) solid var(--color-ink);
+    outline-offset: 0;
+  }
+  .ed-ground[aria-pressed="true"] {
+    border-color: var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ed-ground:hover {
+      border-color: var(--color-ink);
+    }
+  }
   .ed-check {
     display: flex;
     align-items: center;
@@ -663,7 +710,8 @@ if (!isCaseSlug(slug)) return new Response("Not found", { status: 404 });
   }
   @media (prefers-reduced-motion: reduce) {
     .ed-tools__btn:active,
-    .ed-format__btn:active {
+    .ed-format__btn:active,
+    .ed-ground:active {
       transform: none;
     }
   }

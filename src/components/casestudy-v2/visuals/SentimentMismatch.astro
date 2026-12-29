@@ -4,6 +4,13 @@
   what a high score means. One of them reads the other way.
 */
 import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 
 const metrics = [
   { name: "Overall", reads: "Higher is better" },
@@ -16,6 +23,7 @@ const C = 2 * Math.PI * 40;
 
 <VisualFigure
   tone="pink"
+  ground={ground}
   label="Three gauges, side by side"
   alt="Three identical ring gauges, each at four out of five: Overall, Difficulty and Workload. For Overall a higher score is better; for Difficulty and Workload a higher score is worse."
   caption="The same full gauge means something good for one metric and something bad for the other two."

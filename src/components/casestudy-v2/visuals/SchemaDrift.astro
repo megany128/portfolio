@@ -4,6 +4,13 @@
   structure changes: straight lines, then two that land on the wrong field.
 */
 import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 
 const incoming = ["user", "src_ip", "action"];
 const cim = ["user", "src", "action"];
@@ -17,6 +24,7 @@ const states = [
 
 <VisualFigure
   tone="orange"
+  ground={ground}
   label="Schema drift"
   alt="Two small mappings of incoming data to CIM fields. In the first each piece of data lines up with its field. In the second, after schema drift, two of them land on the wrong field."
   caption="When the structure of the data changes, it gets mapped to the wrong fields."
