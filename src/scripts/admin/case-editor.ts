@@ -979,7 +979,7 @@ function buildForm(
         setPath(work, option.key, input.value);
         changed(false, path);
       });
-      form.append(h("label", { class: "admin-field" }, h("span", { class: "t-label c-mute", text: option.label }), input));
+      form.append(h("label", { class: "admin-field" }, h("span", { class: "t-body c-mute", text: option.label }), input));
     } else if (option.kind === "lines") {
       const input = h("textarea", { class: "admin-input", rows: "3" });
       input.value = Array.isArray(value) ? value.join("\n") : "";
@@ -991,7 +991,7 @@ function buildForm(
           .filter(Boolean);
         changed(false, path);
       });
-      form.append(h("label", { class: "admin-field" }, h("span", { class: "t-label c-mute", text: option.label }), input));
+      form.append(h("label", { class: "admin-field" }, h("span", { class: "t-body c-mute", text: option.label }), input));
     } else if (option.kind === "toggle") {
       const input = h("input", { type: "checkbox" });
       input.checked = value === true;
@@ -1049,7 +1049,7 @@ function buildForm(
           control.append(button);
         });
       }
-      form.append(h("div", { class: "admin-field" }, h("span", { class: "t-label c-mute", text: option.label }), control));
+      form.append(h("div", { class: "admin-field" }, h("span", { class: "t-body c-mute", text: option.label }), control));
     } else if (option.kind === "ground") {
       // The default, then a swatch of each painting; the name of the one chosen is said under them.
       const chosen = isGround(value) ? value : undefined;
@@ -1082,7 +1082,7 @@ function buildForm(
         h(
           "div",
           { class: "admin-field" },
-          h("span", { class: "t-label c-mute", text: option.label }),
+          h("span", { class: "t-body c-mute", text: option.label }),
           control,
           ...(chosen ? [h("span", { class: "c-mute", "aria-hidden": "true", text: GROUND_LABELS[chosen] })] : [])
         )
@@ -1116,7 +1116,7 @@ function buildForm(
         });
         row.append(remove);
       }
-      form.append(h("div", { class: "admin-field" }, h("span", { class: "t-label c-mute", text: option.label }), row));
+      form.append(h("div", { class: "admin-field" }, h("span", { class: "t-body c-mute", text: option.label }), row));
     } else {
       const rows = (Array.isArray(value) ? value : []) as Bag[];
       const list = h("div", { class: "ed-rows" });
@@ -1151,7 +1151,7 @@ function buildForm(
         work[option.key] = [...rows, option.make()];
         changed(true);
       });
-      form.append(h("div", { class: "admin-field" }, h("span", { class: "t-label c-mute", text: option.label }), list, add));
+      form.append(h("div", { class: "admin-field" }, h("span", { class: "t-body c-mute", text: option.label }), list, add));
     }
   }
   return form;
@@ -1692,7 +1692,7 @@ function pickMedia(current: string, chosen: (item: MediaItem) => void) {
           { class: "ed-media__item", type: "button", "aria-current": isCurrent ? "true" : false },
           thumbnail(item.src),
           h("span", { class: `ed-media__name ${isCurrent ? "c-ink" : "c-mute"}`, text: item.src.split("/").pop()! }),
-          ...(isCurrent ? [h("span", { class: "ed-media__now t-label c-ink", text: "In use here" })] : [])
+          ...(isCurrent ? [h("span", { class: "ed-media__now t-body c-ink", text: "In use here" })] : [])
         );
         button.addEventListener("click", () => {
           close();
@@ -2084,7 +2084,7 @@ function buildTools(): HTMLElement {
     }
     return el;
   };
-  const type = h("span", { class: "ed-tools__type t-label" });
+  const type = h("span", { class: "ed-tools__type t-body" });
   type.dataset.type = "";
   const drag = button("drag", "⠿", "Drag to move");
   drag.addEventListener("pointerdown", startDrag);

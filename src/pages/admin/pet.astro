@@ -791,7 +791,7 @@ export const prerender = false;
         ...sections.map((section) => {
           const box = el("section", "pl-sec");
           box.dataset.sec = section.id;
-          box.append(el("h2", "pl-sec__title t-label", section.title));
+          box.append(el("h2", "pl-sec__title t-body", section.title));
           for (const row of data.groups) {
             if (row.section !== section.id) continue;
             const g: Group = { ...row, saved: [...row.lines], draft: [...row.lines], el: box, error: "" };

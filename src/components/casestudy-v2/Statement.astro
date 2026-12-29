@@ -32,7 +32,7 @@ const size = quote ? "t-quote" : ground ? "t-display" : aside ? "t-body" : accen
   data-note={aside ? "" : undefined}
   data-pet-ledge={ground ? "" : undefined}
 >
-  {label && <p class:list={["statement__label", aside ? "t-label c-ink" : "t-body c-mute"]}>{label}</p>}
+  {label && <p class:list={["statement__label", aside ? "t-body c-ink" : "t-body c-mute"]}>{label}</p>}
   <Text class:list={[size, "c-ink", accent && !ground && !aside && "t-strong"]}>
     <slot />
   </Text>

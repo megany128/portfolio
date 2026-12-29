@@ -32,7 +32,7 @@ const { cols = 3 } = Astro.props;
     min-width: 0;
   }
   /* A label and the aside under it are one caption: nothing between their lines. */
-  .columns > :global(*) > :global(.t-label + .t-aside) {
+  .columns > :global(*) > :global(.t-body + .t-aside) {
     margin-top: calc(var(--space-2) * -1);
   }
   .columns[data-cols="4"] {

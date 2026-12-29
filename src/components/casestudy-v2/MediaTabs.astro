@@ -43,7 +43,7 @@ const ground = panel ? (Astro.props.ground ?? groundOfTone(toneOf(items[0]!.src)
           tabindex={i === 0 ? 0 : -1}
           data-tab
         >
-          <span class:list={["tabs__label", item.body ? "t-body" : "t-label"]}>{item.label}</span>
+          <span class:list={["tabs__label", "t-body"]}>{item.label}</span>
           {item.body && <span class="tabs__body t-body c-mute">{item.body}</span>}
         </button>
       ))

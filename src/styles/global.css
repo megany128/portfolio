@@ -134,16 +134,6 @@
     text-wrap: balance;
   }
 
-  /* 14/20 — section labels, set as they are written: DM Sans is never in capitals. */
-  .t-label {
-    font-family: var(--font-sans);
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: var(--font-weight-regular);
-    font-style: normal;
-    font-variation-settings: "opsz" var(--opsz-text);
-  }
-
   .c-ink { color: var(--color-ink); }
   .c-mute { color: var(--color-mute); }
   .c-accent { color: var(--accent); }

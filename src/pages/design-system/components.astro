@@ -36,7 +36,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-states">
       <div class="ds-states__row ds-states__row--head">
         <span></span>
-        {cols.map((c) => <span class="t-label c-mute">{c}</span>)}
+        {cols.map((c) => <span class="t-body c-mute">{c}</span>)}
       </div>
 
       <div class="ds-states__row">
@@ -127,7 +127,7 @@ const hatNotes: Record<string, string> = {
     </div>
     <div class="ds-states ds-states--bare" style="--cols: 3">
       <div class="ds-states__row ds-states__row--head">
-        {cols.slice(0, 3).map((c) => <span class="t-label c-mute">{c}</span>)}
+        {cols.slice(0, 3).map((c) => <span class="t-body c-mute">{c}</span>)}
       </div>
       <div class="ds-states__row ds-states__row--top">
         <div class="ds-state ds-state--fill"><ProjectTile title="GCal Wrapped" meta="14M+ hours analyzed" href="#" /></div>
@@ -151,7 +151,7 @@ const hatNotes: Record<string, string> = {
     </div>
     <div class="ds-states ds-states--bare">
       <div class="ds-states__row ds-states__row--head">
-        {cols.map((c) => <span class="t-label c-mute">{c}</span>)}
+        {cols.map((c) => <span class="t-body c-mute">{c}</span>)}
       </div>
       <div class="ds-states__row ds-states__row--top">
         <div class="ds-state"><ThumbStrip thumbs={photo} captionFor="ds-none" selected={-1} /></div>
@@ -196,19 +196,19 @@ const hatNotes: Record<string, string> = {
     <ul class="ds-cards ds-cards--4">
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="ds-dot"></span></span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-label c-mute">16</span></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-body c-mute">16</span></div>
       </li>
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="ds-dot ds-dot--over"></span></span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Hover</span><span class="t-label c-mute">×1.8</span></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Hover</span><span class="t-body c-mute">×1.8</span></div>
       </li>
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="ds-dot ds-dot--down"></span></span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Pressed</span><span class="t-label c-mute">×1.5</span></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Pressed</span><span class="t-body c-mute">×1.5</span></div>
       </li>
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview"><span class="bar"></span></span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Over text</span><span class="t-label c-mute">2 × line height</span></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Over text</span><span class="t-body c-mute">2 × line height</span></div>
       </li>
     </ul>
   <div class="ds-sub">
@@ -219,7 +219,7 @@ const hatNotes: Record<string, string> = {
     <ul class="ds-cards ds-cards--4">
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--accent"><span class="ds-dot ds-dot--paper"></span></span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-label c-mute">paper</span></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-body c-mute">paper</span></div>
       </li>
     </ul>
   </div>

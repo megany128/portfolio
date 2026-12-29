@@ -130,9 +130,9 @@ const HOLD = "\u200b";
         {block.type === "text" && block.style === "heading" && block.level !== 3 && (
           <h4 class="t-lead c-ink" set:html={renderRich(block.html)} />
         )}
-        {block.type === "text" && block.style === "label" && <p class="t-label" set:html={renderRich(block.html)} />}
+        {block.type === "text" && block.style === "label" && <p class="t-body" set:html={renderRich(block.html)} />}
         {block.type === "text" && block.style === "label-ink" && (
-          <p class="t-label c-ink" set:html={renderRich(block.html)} />
+          <p class="t-body c-ink" set:html={renderRich(block.html)} />
         )}
         {block.type === "text" && block.style === "aside" && <p class="t-aside" set:html={renderRich(block.html)} />}
 

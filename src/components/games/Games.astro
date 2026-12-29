@@ -11,14 +11,14 @@
 
 <div class="game-invaders" data-invaders data-no-text-cursor tabindex="-1" hidden>
   <canvas class="game-invaders__canvas" aria-hidden="true"></canvas>
-  <div class="game-invaders__hud t-label" data-invaders-hud>
+  <div class="game-invaders__hud t-body" data-invaders-hud>
     <p class="game-invaders__stats">
       <span>Score <span data-invaders-score>0</span></span>
       <span>Wave <span data-invaders-wave>1</span></span>
       <span>Lives <span data-invaders-lives>3</span></span>
       <span class="game-invaders__powers" data-invaders-powers></span>
     </p>
-    <button class="game-invaders__quit game-action link-quiet t-label" type="button" data-invaders-quit data-cursor="grow">
+    <button class="game-invaders__quit game-action link-quiet t-body" type="button" data-invaders-quit data-cursor="grow">
       <span class="game-invaders__quit-key">Esc to quit</span>
       <span class="game-invaders__quit-tap">Quit</span>
     </button>
@@ -29,18 +29,18 @@
   <div class="game-pong__score" aria-hidden="true">
     <p class="game-pong__side">
       <span class="game-pong__points" data-pong-score="left">0</span>
-      <span class="t-label" data-pong-who="left"></span>
+      <span class="t-body" data-pong-who="left"></span>
     </p>
     <p class="game-pong__side">
       <span class="game-pong__points" data-pong-score="right">0</span>
-      <span class="t-label" data-pong-who="right"></span>
+      <span class="t-body" data-pong-who="right"></span>
     </p>
   </div>
   <div class="game-pong__paddle" data-pong-paddle="left"></div>
   <div class="game-pong__paddle" data-pong-paddle="right"></div>
-  <div class="game-pong__hud t-label" data-pong-hud>
+  <div class="game-pong__hud t-body" data-pong-hud>
     <p>Ping pong <span class="game-pong__rule">· First to 3</span></p>
-    <button class="game-action link-quiet t-label" type="button" data-pong-quit data-cursor="grow">
+    <button class="game-action link-quiet t-body" type="button" data-pong-quit data-cursor="grow">
       <span class="game-pong__quit-key">Esc to quit</span>
       <span class="game-pong__quit-tap">Quit</span>
     </button>
@@ -58,7 +58,7 @@
   >
     <button class="game-results__close" type="button" data-pong-close data-cursor="grow" aria-label="Close"></button>
     <header class="game-pong__end-head">
-      <p class="t-label c-mute">Ping pong</p>
+      <p class="t-body c-mute">Ping pong</p>
       <p class="t-title" id="game-pong-end-title" data-pong-end-title></p>
     </header>
     <p class="t-aside c-mute" id="game-pong-end-note" data-pong-end-note hidden>
@@ -79,7 +79,7 @@
   >
     <button class="game-results__close" type="button" data-results-close data-cursor="grow" aria-label="Close"></button>
     <header class="game-results__head">
-      <p class="t-label c-mute" data-results-game></p>
+      <p class="t-body c-mute" data-results-game></p>
       <p class="t-title"><span class="sr-only">Score </span><span data-results-score></span></p>
     </header>
     <p class="t-body c-mute" data-results-sticker hidden>
@@ -103,7 +103,7 @@
         autocapitalize="words"
         spellcheck="false"
       />
-      <button class="game-action link t-label" type="submit" data-results-save data-cursor="grow">Save</button>
+      <button class="game-action link t-body" type="submit" data-results-save data-cursor="grow">Save</button>
     </form>
     <p class="game-results__status t-aside c-mute" data-results-status role="status" aria-live="polite"></p>
 

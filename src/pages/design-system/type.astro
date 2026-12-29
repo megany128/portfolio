@@ -9,7 +9,6 @@ const roles = [
   ["t-body", "Body", "DM Sans Regular · 14/20"],
   ["t-body t-strong", "Strong", "DM Sans Bold · 14/20"],
   ["t-aside", "Aside", "DM Sans Italic · 14/20"],
-  ["t-label", "Label", "DM Sans Regular · 14/20"],
 ];
 ---
 
@@ -33,7 +32,7 @@ const roles = [
   <section class="ds-section">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Roles</h2>
-      <p class="t-body c-mute">Seven roles cover every piece of text on the site.</p>
+      <p class="t-body c-mute">Six roles cover every piece of text on the site.</p>
     </div>
     <ul class="ds-rows">
       {
@@ -41,7 +40,7 @@ const roles = [
           <li class="ds-row">
             <div class="ds-row__meta">
               <span class="t-body t-strong c-ink">{name}</span>
-              <span class="t-label c-mute">{spec}</span>
+              <span class="t-body c-mute">{spec}</span>
             </div>
             <p class:list={[cls, "c-ink"]}>{sample}</p>
           </li>

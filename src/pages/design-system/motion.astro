@@ -33,7 +33,7 @@ const durations = [
           <li class="ds-row ds-row--center">
             <div class="ds-row__meta">
               <span class="t-body t-strong c-ink">{name}</span>
-              <span class="t-label c-mute">{curve}</span>
+              <span class="t-body c-mute">{curve}</span>
               <span class="t-body c-mute">{use}</span>
             </div>
             <div class="ease__track"><span class="ds-dot ease__dot" style={`transition-timing-function: var(--${name});`}></span></div>
@@ -41,7 +41,7 @@ const durations = [
         ))
       }
     </ul>
-    <button class="ds-button t-label" type="button" data-play-eases>Play</button>
+    <button class="ds-button t-body" type="button" data-play-eases>Play</button>
   </section>
 
   <section class="ds-section">
@@ -55,7 +55,7 @@ const durations = [
           durations.map(([name, value, use]) => (
             <tr>
               <th class="t-body t-strong c-ink" scope="row">{name}</th>
-              <td class="t-label c-mute">{value}</td>
+              <td class="t-body c-mute">{value}</td>
               <td class="c-mute">{use}</td>
             </tr>
           ))

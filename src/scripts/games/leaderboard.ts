@@ -89,9 +89,9 @@ export function openResults(opts: ResultsOptions): () => void {
     li.className = "game-results__row";
     if (own) li.dataset.own = "";
     const cells: [string, string][] = [
-      ["game-results__rank t-label", String(rank)],
+      ["game-results__rank t-body", String(rank)],
       ["game-results__who", entry.name],
-      ["game-results__points t-label", String(entry.score)],
+      ["game-results__points t-body", String(entry.score)],
     ];
     for (const [className, text] of cells) {
       const span = document.createElement("span");
