@@ -408,13 +408,25 @@ const links = [
     const pop = (x: number, y: number) => {
       const n = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < n; i++) {
-        const img = document.createElement("img");
-        img.src = STICKERS[Math.floor(Math.random() * STICKERS.length)].art;
-        img.alt = "";
+        const sticker = STICKERS[Math.floor(Math.random() * STICKERS.length)];
+        const img = document.createElement("span");
         img.setAttribute("aria-hidden", "true");
-        img.draggable = false;
         img.style.cssText =
-          "position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;z-index:40;will-change:transform,opacity";
+          "position:fixed;left:0;top:0;width:40px;margin:-20px 0 0 -20px;pointer-events:none;z-index:40;will-change:transform,opacity";
+        const art = document.createElement("img");
+        art.src = sticker.art;
+        art.alt = "";
+        art.draggable = false;
+        art.style.cssText = "display:block;width:100%;height:auto";
+        img.append(art);
+        /* The pet's picture has no eyes of its own: they are laid on, as on the cards (Sticker.astro). */
+        if (sticker.id === "pet") {
+          for (const left of ["28.82%", "59.63%"]) {
+            const eye = document.createElement("span");
+            eye.style.cssText = `position:absolute;top:37.55%;left:${left};width:11.554%;height:10.09%;background:var(--color-paper)`;
+            img.append(eye);
+          }
+        }
         document.body.append(img);
         /* Up and out to either side, then down under its own weight. */
         const vx = (Math.random() - 0.5) * 420;
