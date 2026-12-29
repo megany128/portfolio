@@ -105,6 +105,8 @@ const { thumbs, captionFor, selected = 0 } = Astro.props;
       let timer = 0;
 
       const select = (btn: HTMLButtonElement, focus = false) => {
+        // The photo already showing: its caption stays as it is.
+        if (btn.getAttribute("aria-selected") === "true") return;
         items.forEach((b) => {
           const on = b === btn;
           b.setAttribute("aria-selected", on ? "true" : "false");

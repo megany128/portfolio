@@ -97,13 +97,18 @@ export const prerender = false;
     left: calc(var(--thumb-w) - var(--space-16));
     bottom: 100%;
   }
-  /* Two equal columns, the same pair for the bio and for the timelines. */
+  /* Two columns, the same pair for the bio and for the timelines. The second is as wide as
+     the last two photos and the gap between them, so it starts on the fourth photo's edge;
+     the first keeps the measure it had as one of two equal columns. */
   .about__cols {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-30);
+    grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--thumb-w) * 2 + var(--space-6)));
+    column-gap: var(--space-6);
     row-gap: var(--space-10);
     align-items: start;
+  }
+  .about__cols > :global(:first-child) {
+    max-width: calc((var(--content-w) - var(--space-30)) / 2);
   }
   .about__prose {
     display: flex;
@@ -135,6 +140,9 @@ export const prerender = false;
   @media (max-width: 720px) {
     .about__cols {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .about__cols > :global(:first-child) {
+      max-width: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {
