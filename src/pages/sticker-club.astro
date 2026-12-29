@@ -1133,10 +1133,7 @@ const PAST = await getPastCards(Astro);
         const across = Math.abs(d.ux) * d.w + Math.abs(d.uy) * d.h || 1;
         /* The glue gives slowly, then all at once: the first of the pull barely lifts the edge. */
         const pulled = dist - PEEL_GRIP * (1 - Math.exp(-dist / PEEL_GRIP));
-        /* A hand that has left the card has pulled far enough, however little of the sticker
-           the pull has crossed: the rest of it comes up after it. */
-        const gone = d.px < d.rect.left || d.px > d.rect.right || d.py < d.rect.top || d.py > d.rect.bottom;
-        const want = gone ? 1 : dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
+        const want = dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
         d.f = Math.min(want, d.f + PEEL_SPEED * dt);
         setFold(d.el, d.ux, d.uy, d.f);
         if (d.f >= PEEL_OFF) detach(d, now);
@@ -1277,43 +1274,56 @@ const PAST = await getPastCards(Astro);
           };
           /* The one being held goes on top of the others. */
           el.style.zIndex = String(++top);
-          el.setPointerCapture(e.pointerId);
+          /* Captured, the pointer is this sticker's wherever it goes; the drag does not depend
+             on it, though (see carry, below). */
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch {
+            /* The pointer is already gone. */
+          }
           /* The card under a slot's sticker is its ring: it shows as the sticker comes up. */
           ring(id, false);
           dragRaf = requestAnimationFrame(drawDrag);
         },
         { signal },
       );
-      el.addEventListener(
-        "pointermove",
-        (e) => {
-          if (!drag || e.pointerId !== drag.pid) return;
-          const d = drag;
-          d.px = e.clientX;
-          d.py = e.clientY;
-          if (d.phase === "held") {
-            d.x = (e.clientX - d.ox - d.rect.left) / d.rect.width;
-            d.y = (e.clientY - d.oy - d.rect.top) / d.rect.height;
-            d.vx = d.vx * 0.6 + (e.clientX - d.lastX) * 24;
-            /* It can be carried anywhere around the card, but not down into the footer: there it
-               slips the hand and goes back to where it was. */
-            const floor = Math.min(
-              document.querySelector(".site-footer")?.getBoundingClientRect().top ?? Infinity,
-              root.getBoundingClientRect().bottom - FADE,
-            );
-            if (e.clientY - d.oy + d.h * 0.5 > floor) {
-              if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-              drop(e, true);
-              return;
-            }
-          }
-          d.lastX = e.clientX;
-        },
-        { signal },
-      );
-      el.addEventListener("pointerup", (e) => drop(e), { signal });
-      el.addEventListener("pointercancel", (e) => drop(e, true), { signal });
     });
+    /* The rest of a drag is heard on the window, not on the sticker: a pointer that has left the
+       sticker, the card or the capture is still the one carrying it. */
+    const carry = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const d = drag;
+      d.px = e.clientX;
+      d.py = e.clientY;
+      /* A hand that has left the card has pulled far enough, however little of the sticker the
+         pull has crossed: it is off at once, and in the hand. */
+      if (
+        d.phase === "peel" &&
+        (d.px < d.rect.left || d.px > d.rect.right || d.py < d.rect.top || d.py > d.rect.bottom)
+      )
+        detach(d, performance.now());
+      if (d.phase === "held") {
+        /* It can be carried anywhere around the card, but not down into the footer: its lower
+           edge stops short of it, still in the hand, however much further the hand goes. */
+        const floor = Math.min(
+          document.querySelector(".site-footer")?.getBoundingClientRect().top ?? Infinity,
+          root.getBoundingClientRect().bottom - FADE,
+        );
+        d.x = (e.clientX - d.ox - d.rect.left) / d.rect.width;
+        d.y = (Math.min(e.clientY - d.oy, floor - d.h * 0.5) - d.rect.top) / d.rect.height;
+        d.vx = d.vx * 0.6 + (e.clientX - d.lastX) * 24;
+      }
+      d.lastX = e.clientX;
+    };
+    window.addEventListener("pointermove", carry, { signal });
+    window.addEventListener("pointerup", (e) => drop(e), { signal });
+    window.addEventListener("pointercancel", (e) => drop(e, true), { signal });
+    /* The window gone to the back mid-drag: the release will never be heard. */
+    window.addEventListener(
+      "blur",
+      () => drag && drop(new PointerEvent("pointercancel", { pointerId: drag.pid }), true),
+      { signal },
+    );
 
     /* ── The row of cards: one flat in the middle, the rest fanned out on both sides,
           or adrift when there is no card yet ─────────────────────────────── */
