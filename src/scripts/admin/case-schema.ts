@@ -63,8 +63,11 @@ const VISUAL_LABELS: Record<(typeof VISUALS)[number], string> = {
   ContentGap: "Content gap",
   IdeaMessage: "Idea message",
   IdeaOverlap: "Idea overlap",
+  IdeaPare: "Idea pare-down",
   LongLatencyTable: "Long-latency table",
+  RootCauseTree: "Root-cause tree",
   SchemaDrift: "Schema drift",
+  SmeFindings: "SME findings",
   SentimentMismatch: "Sentiment mismatch",
   TestProgress: "Test progress",
 };

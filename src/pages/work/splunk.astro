@@ -9,6 +9,8 @@ import Figure from "../../components/casestudy-v2/Figure.astro";
 import Columns from "../../components/casestudy-v2/Columns.astro";
 import Statement from "../../components/casestudy-v2/Statement.astro";
 import ProsCons from "../../components/casestudy-v2/ProsCons.astro";
+import RootCauseTree from "../../components/casestudy-v2/visuals/RootCauseTree.astro";
+import SmeFindings from "../../components/casestudy-v2/visuals/SmeFindings.astro";
 import NextCase from "../../components/casestudy-v2/NextCase.astro";
 import { artOf } from "../../lib/work";
 import { getTileGrounds } from "../../lib/case-server";
@@ -21,6 +23,8 @@ export const prerender = false;
 const grounds = await getTileGrounds();
 
 const IMG = "/images/work/splunk";
+/* A clip's still: the same name, as a .webp. */
+const poster = (src: string) => (src.endsWith(".mp4") ? src.replace(/\.mp4$/, ".webp") : undefined);
 
 const facts = [
   { label: "Role", lines: ["Sole Product Designer"] },
@@ -55,7 +59,7 @@ const solutionPillars = [
 
 const entryExplorations = [
   {
-    img: `${IMG}/entry-01-semi-separated-ui.webp`,
+    img: `${IMG}/entry-01-semi-separated-ui.mp4`,
     title: "Semi-separated investigations section",
     pros: ["Eye-catching (perfect for completed long latency tasks)"],
     cons: ["Not scalable", "Takes up a lot of real estate"],
@@ -67,7 +71,7 @@ const entryExplorations = [
     cons: ["Duplicated content \u2014 confusing for users", "Extra step in the workflow"],
   },
   {
-    img: `${IMG}/entry-03-filter-cards-ui.webp`,
+    img: `${IMG}/entry-03-filter-cards-ui.mp4`,
     title: "Filter cards",
     pros: ["Latency problem solved without information redundancy"],
     cons: [
@@ -89,19 +93,21 @@ const handoffCritique = {
 const contentExplorations = [
   {
     img: `${IMG}/content-layout-overload.png`,
-    caption: "Information overload! There\u2019s so much going on.",
-    subcaption: "Not all of this content is equally important...",
+    title: "Information overload",
+    alt: "A layout with the root cause analysis, checks and timeline on the left and the recommendations and configuration files on the right",
+    cons: ["There\u2019s so much going on", "Not all of this content is equally important"],
   },
   {
     img: `${IMG}/content-layout-tabs.png`,
-    caption: "Too many tabs and too little content",
-    subcaption: "A lot of clicking necessary",
+    title: "Too many tabs",
+    alt: "A layout that splits the diagnosis and the remediation into tabs",
+    cons: ["Too little content", "A lot of clicking necessary"],
   },
 ];
 
 const rootCauseExplorations = [
   {
-    img: `${IMG}/rootcause-01-multiple-pages-ui.webp`,
+    img: `${IMG}/rootcause-01-multiple-pages-ui.mp4`,
     title: "Multiple pages for root causes and solutions",
     pros: [
       "Users are able to review all potential root causes before diving into one",
@@ -113,7 +119,7 @@ const rootCauseExplorations = [
     ],
   },
   {
-    img: `${IMG}/rootcause-02-three-column-ui.webp`,
+    img: `${IMG}/rootcause-02-three-column-ui.mp4`,
     title: "Three-column view",
     pros: [
       "All information is viewable at a glance immediately",
@@ -133,7 +139,7 @@ const keyFlows = [
     body: "Choose which alerts to begin investigations for, and initiate a long-latency task.",
   },
   {
-    img: `${IMG}/flow-02-examine-root-cause-ui.webp`,
+    img: `${IMG}/flow-02-examine-root-cause-ui.mp4`,
     title: "Examine the root cause and associated details",
     body: "View important information about the root cause of the issue, how this has affected related entities, and the checks performed by Splunk AI.",
   },
@@ -229,7 +235,7 @@ const toc = [
             solutionPillars.map((pillar) => (
               <div>
                 <Figure src={pillar.img} alt={pillar.title} ratio="card" fit="contain" />
-                <h4 class="c-ink">{pillar.title}</h4>
+                <h4 class="t-lead c-ink">{pillar.title}</h4>
                 <p>{pillar.body}</p>
               </div>
             ))
@@ -259,9 +265,9 @@ const toc = [
       {
         entryExplorations.map((exp) => (
           <Columns>
-            <Figure src={exp.img} alt={exp.title} span={2} />
+            <Figure src={exp.img} poster={poster(exp.img)} alt={exp.title} span={2} />
             <div>
-              <h3 class="c-ink">{exp.title}</h3>
+              <h3 class="t-lead c-ink">{exp.title}</h3>
               <ProsCons pros={exp.pros} cons={exp.cons} />
             </div>
           </Columns>
@@ -271,7 +277,8 @@ const toc = [
       <CaseSection sub label="Final pick" heading="Hybrid approach: status cards + separate filter">
         <Columns>
           <Figure
-            src={`${IMG}/entry-final-hybrid-ui.webp`}
+            src={`${IMG}/entry-final-hybrid-ui.mp4`}
+            poster={`${IMG}/entry-final-hybrid-ui.webp`}
             alt="Final entry point design: hybrid status cards with separate filter"
             span={2}
           />
@@ -288,17 +295,17 @@ const toc = [
       </CaseSection>
     </CaseSection>
 
-    <Statement label="My goal">
-      Deliver exactly the right amount of context and supporting data for users to have trust in the AI
-      diagnosis, without including irrelevant details
-    </Statement>
-
     <!-- 04. Fleshing out the content -->
     <CaseSection
       id="content"
       label="Fleshing out the content"
       heading="What do Splunk users actually want to see?"
     >
+      <Statement label="My goal">
+        Deliver exactly the right amount of context and supporting data for users to have trust in the AI
+        diagnosis, without including irrelevant details
+      </Statement>
+
       <p>
         I figured the best people to talk to would be our in-house Getting Data In (GDI) SMEs, and so, I led
         several calls to identify what would be the most helpful for them during an average workflow
@@ -306,12 +313,7 @@ const toc = [
       </p>
       <p>Here&rsquo;s what the SMEs consistently reported would be helpful:</p>
 
-      <Figure
-        src={`${IMG}/content-sme-findings.png`}
-        alt="SME interview findings — key information users want to see"
-        caption="SME interview findings"
-        size="two-thirds"
-      />
+      <SmeFindings />
 
       <CaseSection
         sub
@@ -321,11 +323,12 @@ const toc = [
         <Columns>
           <Figure
             src={`${IMG}/content-initial-handoff-ui.mp4`}
+            poster={`${IMG}/content-initial-handoff-ui.webp`}
             alt="Initial prototype handoff with critique annotations"
             span={2}
           />
           <div>
-            <h4 class="c-ink">Initial prototype handoff &amp; critique</h4>
+            <h4 class="t-lead c-ink">Initial prototype handoff &amp; critique</h4>
             <ProsCons pros={handoffCritique.pros} cons={handoffCritique.cons} />
           </div>
         </Columns>
@@ -341,32 +344,26 @@ const toc = [
           structured, easy-to-read way.
         </p>
 
-        <Columns cols={2}>
-          {
-            contentExplorations.map((exp) => (
-              <Figure src={exp.img} alt={exp.caption} caption={exp.caption}>
-                <span>{exp.subcaption}</span>
-              </Figure>
-            ))
-          }
-        </Columns>
+        {
+          contentExplorations.map((exp) => (
+            <>
+              <Figure src={exp.img} alt={exp.alt} caption={exp.title} />
+              <ProsCons cons={exp.cons} />
+            </>
+          ))
+        }
 
         <CaseSection sub label="Final pick" heading="Linear structure with collapsible sections">
-          <Columns>
-            <Figure
-              src={`${IMG}/content-layout-final.png`}
-              alt="Final content layout: linear structure with collapsible sections"
-              span={2}
-            />
-            <div>
-              <ProsCons
-                pros={[
-                  "Order of information consumption now follows user workflow",
-                  "Content can be hidden when not relevant",
-                ]}
-              />
-            </div>
-          </Columns>
+          <Figure
+            src={`${IMG}/content-layout-final.png`}
+            alt="Final content layout: linear structure with collapsible sections"
+          />
+          <ProsCons
+            pros={[
+              "Order of information consumption now follows user workflow",
+              "Content can be hidden when not relevant",
+            ]}
+          />
         </CaseSection>
       </CaseSection>
     </CaseSection>
@@ -390,20 +387,16 @@ const toc = [
         solutions.
       </Statement>
 
-      <Figure
-        src={`${IMG}/rootcause-tree-diagram.webp`}
-        alt="Diagram showing tree-like branching of root causes and solutions"
-        size="two-thirds"
-      />
+      <RootCauseTree />
 
       <p>These were two of the iterations I explored.</p>
 
       {
         rootCauseExplorations.map((exp) => (
           <Columns>
-            <Figure src={exp.img} alt={exp.title} span={2} />
+            <Figure src={exp.img} poster={poster(exp.img)} alt={exp.title} span={2} />
             <div>
-              <h3 class="c-ink">{exp.title}</h3>
+              <h3 class="t-lead c-ink">{exp.title}</h3>
               <ProsCons pros={exp.pros} cons={exp.cons} />
             </div>
           </Columns>
@@ -416,19 +409,16 @@ const toc = [
         heading="We decided to reduce the scope to just high confidence one root cause per issue to avoid overwhelming users."
       >
         <Figure
-          src={`${IMG}/rootcause-final-linear-ui.webp`}
+          src={`${IMG}/rootcause-final-linear-ui.mp4`}
+          poster={`${IMG}/rootcause-final-linear-ui.webp`}
           alt="Final solution: single root cause per issue in linear format"
-          size="two-thirds"
         />
       </CaseSection>
 
-      <CaseSection
-        sub
-        label="Design consideration"
-        heading="Adding indicators to the rest of the interface once a solution had been applied."
-      >
-        <p>Users need to be able to track changes they have made.</p>
-      </CaseSection>
+      <Statement label="Design consideration">
+        Adding indicators to the rest of the interface once a solution had been applied. Users need to be
+        able to track changes they have made.
+      </Statement>
     </CaseSection>
 
     <!-- 06. Final solution / Key flows -->
@@ -436,9 +426,9 @@ const toc = [
       {
         keyFlows.map((flow) => (
           <Columns>
-            <Figure src={flow.img} alt={flow.title} span={2} />
+            <Figure src={flow.img} poster={poster(flow.img)} alt={flow.title} span={2} />
             <div>
-              <h3 class="c-ink">{flow.title}</h3>
+              <h3 class="t-lead c-ink">{flow.title}</h3>
               <p>{flow.body}</p>
             </div>
           </Columns>
@@ -457,7 +447,7 @@ const toc = [
           {
             reflections.map((r) => (
               <div>
-                <h4 class="c-ink">{r.title}</h4>
+                <h4 class="t-lead c-ink">{r.title}</h4>
                 <p>{r.body}</p>
               </div>
             ))

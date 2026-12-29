@@ -290,3 +290,30 @@ export const UPLOAD_TYPES: Record<string, string> = {
 export const UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
 /** Keys in the bucket: work/{slug}/{file}. Served at /media/{key}. */
 export const MEDIA_KEY = /^work\/[a-z0-9-]+\/[a-z0-9][a-z0-9._-]*\.(png|jpe?g|webp|gif|avif|mp4)$/;
+
+/* The order of the Work page, kept in `settings` (migrations/0011) under `work_order`. */
+const WORK_ORDER_KEY = "work_order";
+
+/** The saved order of the Work page, as project keys; empty when none is saved. */
+export async function getWorkOrder(): Promise<string[]> {
+  try {
+    const row = await env.DB.prepare(`SELECT value FROM settings WHERE key = ?`)
+      .bind(WORK_ORDER_KEY)
+      .first<{ value: string }>();
+    const order: unknown = row ? JSON.parse(row.value) : [];
+    return Array.isArray(order) ? order.filter((key): key is string => typeof key === "string") : [];
+  } catch {
+    // No table, no database, or a value that is not JSON: the order in git stands.
+    return [];
+  }
+}
+
+/** Save the order of the Work page. Throws when the write fails. */
+export async function setWorkOrder(order: readonly string[]): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+  )
+    .bind(WORK_ORDER_KEY, JSON.stringify(order), Date.now())
+    .run();
+}

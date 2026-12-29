@@ -213,7 +213,7 @@ const toc = [
             beforeAfter.map((item) => (
               <div>
                 <Figure src={item.img} alt={item.alt} ratio="card" fit="contain" panel caption={item.label} />
-                <h4 class="c-ink">{item.title}</h4>
+                <h4 class="t-lead c-ink">{item.title}</h4>
                 <ul class="list">
                   {item.points.map((point) => <li>{point}</li>)}
                 </ul>
@@ -422,7 +422,7 @@ const toc = [
           {
             reflections.map((r) => (
               <div>
-                <h4 class="c-ink">{r.title}</h4>
+                <h4 class="t-lead c-ink">{r.title}</h4>
                 <p>{r.body}</p>
               </div>
             ))

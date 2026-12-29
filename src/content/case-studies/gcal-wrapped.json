@@ -263,12 +263,7 @@
         {
           "type": "visual",
           "id": "b31",
-          "name": "IdeaOverlap"
-        },
-        {
-          "type": "custom",
-          "id": "b32",
-          "name": "gcal-pare"
+          "name": "IdeaPare"
         }
       ]
     },

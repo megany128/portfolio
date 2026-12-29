@@ -26,8 +26,11 @@ export const VISUALS = [
   "ContentGap",
   "IdeaMessage",
   "IdeaOverlap",
+  "IdeaPare",
   "LongLatencyTable",
+  "RootCauseTree",
   "SchemaDrift",
+  "SmeFindings",
   "SentimentMismatch",
   "TestProgress",
 ] as const;

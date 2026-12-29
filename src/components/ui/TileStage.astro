@@ -266,7 +266,8 @@ const uiStyle = [
     width: min(60cqh, 30cqw);
     border-width: min(0.7cqh, 0.35cqw);
     border-bottom: 0;
-    border-radius: min(5.6cqh, 2.8cqw) min(5.6cqh, 2.8cqw) 0 0;
+    /* A phone's corners: about an eighth of its width. */
+    border-radius: min(7.8cqh, 3.9cqw) min(7.8cqh, 3.9cqw) 0 0;
   }
   /* The two smaller phones: three quarters of the first one's size, a fifth of the
      banner lower, a little apart from it on either side. Sized by the narrower of
@@ -276,7 +277,7 @@ const uiStyle = [
     width: min(44cqh, 22cqw);
     border-width: min(0.6cqh, 0.3cqw);
     border-bottom: 0;
-    border-radius: min(4.2cqh, 2.1cqw) min(4.2cqh, 2.1cqw) 0 0;
+    border-radius: min(5.8cqh, 2.9cqw) min(5.8cqh, 2.9cqw) 0 0;
   }
   [data-shape="banner"][data-frame="phone-low"] .tile__side {
     top: 42%;

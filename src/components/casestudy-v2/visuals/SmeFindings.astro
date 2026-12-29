@@ -1,0 +1,138 @@
+---
+/*
+  SmeFindings — the three things the SMEs said they wanted to see for a data
+  ingestion issue, each running into the alert it explains.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+const wants = ["Root cause analysis", "Checks performed", "Solutions"];
+/* Row centres in a 0–100 box, three even rows. */
+const Y = [16.67, 50, 83.33];
+---
+
+<VisualFigure
+  tone="orange"
+  ground={ground}
+  label="SME interview findings"
+  alt="Three things the SMEs wanted to see for an issue: root cause analysis, checks performed and solutions. A line runs from each of them to the triggered alert."
+>
+  <div class="wants">
+    <div class="wants__col">
+      {
+        wants.map((want) => (
+          <span class="wants__cell">
+            <span class="v-pill">{want}</span>
+          </span>
+        ))
+      }
+    </div>
+    <svg class="wants__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {Y.map((y) => <path d={`M0 ${y} C 55 ${y}, 45 50, 100 50`} />)}
+    </svg>
+    <span class="wants__alert">
+      <span class="wants__bolt">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13.5 2.5 5 13.5h5.5l-1 8 8.5-11h-5.5z" />
+        </svg>
+      </span>
+      <span class="v-kicker">Triggered alert</span>
+    </span>
+  </div>
+</VisualFigure>
+
+<style>
+  .wants {
+    display: grid;
+    grid-template-columns: auto minmax(var(--space-10), 1fr) auto;
+    width: 100%;
+    max-width: calc(var(--space-16) * 7);
+  }
+  /* Three even rows, so the lines leave the middle of each one. */
+  .wants__col {
+    display: grid;
+    grid-auto-rows: 1fr;
+    justify-items: end;
+  }
+  .wants__cell {
+    display: flex;
+    align-items: center;
+    padding-block: var(--space-2);
+  }
+  .wants__lines {
+    width: 100%;
+    height: 100%;
+  }
+  .wants__lines path {
+    fill: none;
+    stroke: var(--v-base);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 6;
+    vector-effect: non-scaling-stroke;
+    animation: wants-flow 1.6s linear infinite;
+  }
+  /* The square sits on the lines' meeting point; its name hangs under it. */
+  .wants__alert {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .wants__bolt {
+    display: grid;
+    place-items: center;
+    width: var(--space-16);
+    height: var(--space-16);
+    border-radius: var(--v-radius);
+    background: var(--v-soft);
+  }
+  .wants__bolt svg {
+    width: var(--space-6);
+    height: var(--space-6);
+    fill: var(--v-deep);
+  }
+  .wants__alert .v-kicker {
+    position: absolute;
+    top: calc(50% + var(--space-10));
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  @keyframes wants-flow {
+    from {
+      stroke-dashoffset: 12;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .wants {
+      grid-template-columns: auto minmax(var(--space-6), 1fr) auto;
+    }
+    .wants :global(.v-pill) {
+      padding-inline: var(--space-3);
+    }
+    .wants__bolt {
+      width: calc(var(--space-10) + var(--space-2));
+      height: calc(var(--space-10) + var(--space-2));
+    }
+    /* Under the square in two lines, clear of the lowest line. */
+    .wants__alert .v-kicker {
+      top: calc(50% + var(--space-6) + var(--space-2));
+      width: min-content;
+      white-space: normal;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wants__lines path {
+      animation: none;
+    }
+  }
+</style>

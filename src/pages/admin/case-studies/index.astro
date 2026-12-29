@@ -10,6 +10,15 @@ export const prerender = false;
     <h1 class="t-title c-ink">Case studies</h1>
     <ul class="cases__list" data-cases></ul>
     <p class="c-mute" data-cases-note></p>
+
+    <section class="cases__order" aria-labelledby="work-order-title">
+      <div class="cases__text">
+        <h2 class="t-lead c-ink" id="work-order-title">Order on the Work page</h2>
+        <p class="c-mute">Move a project up or down. The Work page follows straight away.</p>
+      </div>
+      <ol class="cases__list" data-work-order></ol>
+      <p class="c-mute" role="status" data-work-order-note></p>
+    </section>
   </main>
 </AdminLayout>
 
@@ -50,6 +59,25 @@ export const prerender = false;
   .cases__actions {
     display: flex;
     gap: var(--space-2);
+  }
+  .cases__order {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: var(--space-10);
+  }
+  .cases__place {
+    display: grid;
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    background: var(--color-paper);
+  }
+  .cases__place svg {
+    width: var(--space-4);
+    height: var(--space-4);
   }
   @media (max-width: 560px) {
     .cases__row {
@@ -137,5 +165,114 @@ export const prerender = false;
         return row;
       })
     );
+  });
+
+  /* The order of the Work page: each project with a button to move it up and one to
+     move it down. Every move is saved as it is made. */
+  interface Placed {
+    key: string;
+    title: string;
+    kind: string;
+    note: string | null;
+  }
+
+  const ARROW = (d: string) =>
+    `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const UP = ARROW("M8 13V3M3.5 7.5 8 3l4.5 4.5");
+  const DOWN = ARROW("M8 3v10M3.5 8.5 8 13l4.5-4.5");
+
+  whenSignedIn(async () => {
+    const list = document.querySelector<HTMLElement>("[data-work-order]");
+    const note = document.querySelector<HTMLElement>("[data-work-order-note]");
+    if (!list || !note) return;
+    const res = await api("/api/admin/work-order");
+    if (!res.ok) {
+      note.textContent = "The order could not be loaded.";
+      return;
+    }
+    let projects = ((await res.json()) as { projects: Placed[] }).projects;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+    function draw(moved?: { key: string; by: -1 | 1 }) {
+      const tops = new Map([...list!.children].map((row) => [(row as HTMLElement).dataset.key, row.getBoundingClientRect().top]));
+      list!.replaceChildren(
+        ...projects.map((project, i) => {
+          const row = document.createElement("li");
+          row.className = "cases__place";
+          row.dataset.key = project.key;
+
+          const at = document.createElement("span");
+          at.className = "c-mute";
+          at.textContent = String(i + 1);
+
+          const text = document.createElement("div");
+          text.className = "cases__text";
+          const title = document.createElement("span");
+          title.className = "c-ink";
+          title.textContent = project.title;
+          const kind = document.createElement("span");
+          kind.className = "c-mute";
+          kind.textContent = project.note ? `${project.kind} · ${project.note}` : project.kind;
+          text.append(title, kind);
+
+          const actions = document.createElement("div");
+          actions.className = "cases__actions";
+          for (const by of [-1, 1] as const) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "admin-btn";
+            button.innerHTML = by < 0 ? UP : DOWN;
+            button.setAttribute("aria-label", `Move ${project.title} ${by < 0 ? "up" : "down"}`);
+            button.disabled = by < 0 ? i === 0 : i === projects.length - 1;
+            button.addEventListener("click", () => move(project.key, by));
+            actions.append(button);
+          }
+
+          row.append(at, text, actions);
+          return row;
+        })
+      );
+      if (!moved) return;
+      /* Each row glides from where it was; the pressed button keeps the focus. */
+      for (const row of list!.children as HTMLCollectionOf<HTMLElement>) {
+        const from = tops.get(row.dataset.key);
+        const shift = from === undefined ? 0 : from - row.getBoundingClientRect().top;
+        if (shift && !still.matches) {
+          row.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], {
+            duration: 200,
+            easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          });
+        }
+        if (row.dataset.key !== moved.key) continue;
+        const [up, down] = row.querySelectorAll<HTMLButtonElement>("button");
+        const wanted = moved.by < 0 ? up : down;
+        (wanted?.disabled ? (moved.by < 0 ? down : up) : wanted)?.focus({ preventScroll: true });
+      }
+    }
+
+    async function move(key: string, by: -1 | 1) {
+      const from = projects.findIndex((project) => project.key === key);
+      const to = from + by;
+      if (from < 0 || to < 0 || to >= projects.length) return;
+      const before = projects;
+      projects = [...projects];
+      [projects[from], projects[to]] = [projects[to]!, projects[from]!];
+      draw({ key, by });
+      note!.textContent = "Saving…";
+      const saved = await api("/api/admin/work-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: projects.map((project) => project.key) }),
+      }).catch(() => null);
+      if (saved?.ok) {
+        note!.textContent = "Saved.";
+        return;
+      }
+      projects = before;
+      draw();
+      note!.textContent = "The order could not be saved. It is back as it was.";
+    }
+
+    draw();
   });
 </script>

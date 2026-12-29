@@ -21,15 +21,17 @@ interface Props {
   size?: "full" | "two-thirds" | "half";
   /** Only as tall as the drawing needs, with less room round it: for a small drawing. */
   compact?: boolean;
+  /** The drawing holds controls: it is then a labelled group rather than one picture. */
+  interactive?: boolean;
 }
-const { alt, label, caption, tone = "teal", size = "full", compact = false } = Astro.props;
+const { alt, label, caption, tone = "teal", size = "full", compact = false, interactive = false } = Astro.props;
 const ground = Astro.props.ground ?? groundOfTone(tone);
 ---
 
 <figure class="figure visual" data-pet-ledge data-size={size} data-tone={tone} data-compact={compact ? "" : undefined}>
   <div class="visual__panel" data-ground={ground} data-ground-auto={Astro.props.ground ? undefined : ""}>
     {label && <p class="visual__label t-lead">{label}</p>}
-    <div class="visual__drawing t-body" role="img" aria-label={alt}>
+    <div class="visual__drawing t-body" role={interactive ? "group" : "img"} aria-label={alt}>
       <slot />
     </div>
   </div>

@@ -1,0 +1,277 @@
+---
+/*
+  IdeaPare — the brain dump and what survived it, in one drawing. Two circles that
+  overlap (relatable and funny, technically feasible) over every idea from the list.
+  A switch pares the list down: the ideas that were cut fade and are struck through,
+  the ones that sat in both circles take the colour of the overlap. It pares itself
+  once, when it first comes into view.
+*/
+import VisualFigure from "../VisualFigure.astro";
+import type { Ground } from "../../../lib/grounds";
+
+interface Props {
+  /** Another ground than the one that goes with the drawing's colour. */
+  ground?: Ground;
+}
+const { ground } = Astro.props;
+
+/* The brain dump, in its own order: [idea, made the cut]. */
+const ideas: [string, boolean][] = [
+  ["Total time on calendar", true],
+  ["Most common labels", false],
+  ["Most overbooked time", false],
+  ["Busiest day", false],
+  ["What kind of person you are", true],
+  ["Busiest week", true],
+  ["Wordcloud", false],
+  ["Words written in event descriptions", true],
+  ["Most scary or odd-sounding event title", true],
+  ["Number of all-nighters", false],
+  ["Time in libraries", false],
+  ["# of concerts", false],
+  ["Amount of traveling", false],
+  ["All-nighter index", false],
+  ["Compare to others at your uni", false],
+  ["Syllabus vs finals week", false],
+  ["Irregularity index", false],
+  ["OH attended", false],
+  ["Weekday vs weekend productivity", false],
+  ["Early bird vs night owl", true],
+  ["Cloud of people you meet with", true],
+  ["A snarky AI roast", true],
+  ["Events by length", false],
+  ["Normal productivity stats", false],
+];
+const kept = ideas.filter(([, keep]) => keep).length;
+const all = `${ideas.length} ideas`;
+const left = `${kept} of ${ideas.length} made the cut`;
+---
+
+<VisualFigure
+  tone="teal"
+  ground={ground}
+  interactive
+  label="Paring down the brain dump"
+  alt={`Two overlapping circles, one for relatable and funny ideas and one for technically feasible ideas, over the ${ideas.length} ideas from the brain dump. A switch pares the list down to the ${kept} that sat in both.`}
+  caption="We cut down our initial brain dump to a smaller subset of ideas that were both feasible and had the potential to be funny."
+>
+  <div class="pare" data-idea-pare>
+    <div class="overlap">
+      <svg viewBox="0 0 440 240" aria-hidden="true">
+        <clipPath id="pare-a"><circle cx="150" cy="120" r="110"></circle></clipPath>
+        <circle class="overlap__both" cx="290" cy="120" r="110" clip-path="url(#pare-a)"></circle>
+        <circle cx="150" cy="120" r="110"></circle>
+        <circle cx="290" cy="120" r="110"></circle>
+      </svg>
+      <p class="overlap__text overlap__text--a v-kicker">Relatable and funny</p>
+      <p class="overlap__text overlap__text--both">Made the cut</p>
+      <p class="overlap__text overlap__text--b v-kicker">Technically feasible</p>
+    </div>
+
+    <div class="pare__switch" role="group" aria-label="Show">
+      <button type="button" aria-pressed="true" data-show="all">Brain dump</button>
+      <button type="button" aria-pressed="false" data-show="kept">Pared down</button>
+    </div>
+
+    <ul class="pare__ideas">
+      {
+        ideas.map(([idea, keep], i) => (
+          <li class="v-pill" data-keep={keep ? "" : undefined} style={`--i:${i}`}>
+            {idea}
+          </li>
+        ))
+      }
+    </ul>
+    <p class="v-kicker" role="status" data-pare-count data-all={all} data-kept={left}>{all}</p>
+  </div>
+</VisualFigure>
+
+<style>
+  .pare {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    width: 100%;
+  }
+
+  /* The two circles, as IdeaOverlap draws them, a size smaller. */
+  .overlap {
+    position: relative;
+    width: 100%;
+    max-width: calc(var(--space-16) * 5);
+  }
+  .overlap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .overlap circle {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .overlap .overlap__both {
+    fill: var(--v-soft);
+    stroke: none;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out);
+  }
+  .pare[data-pared] .overlap__both {
+    opacity: 1;
+  }
+  .overlap__text {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  /* The middle of each circle's own part, and of what they share. */
+  .overlap__text--a {
+    left: 21.5%;
+    width: 24%;
+  }
+  .overlap__text--both {
+    left: 50%;
+    width: 16%;
+  }
+  .overlap__text--b {
+    left: 78.5%;
+    width: 24%;
+  }
+
+  /* Brain dump or pared down: two words on a track, the one showing on paper. */
+  .pare__switch {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--v-chip);
+  }
+  .pare__switch button {
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-pill);
+    color: var(--color-mute);
+    transition:
+      background-color var(--duration-fast) var(--ease-hover),
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .pare__switch button[aria-pressed="true"] {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .pare__switch button:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pare__switch button:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  /* Every idea, in the order it was written down. */
+  .pare__ideas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .pare__ideas li {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    text-decoration: line-through transparent;
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out),
+      text-decoration-color var(--duration-base) var(--ease-out);
+  }
+  /* Pared down: the cut ideas go one after another; putting them back is at once. */
+  .pare[data-pared] .pare__ideas li {
+    transition-delay: calc(var(--i) * 20ms);
+  }
+  .pare[data-pared] .pare__ideas li:not([data-keep]) {
+    opacity: 0.45;
+    text-decoration-color: currentcolor;
+  }
+  .pare[data-pared] .pare__ideas li[data-keep] {
+    background: var(--v-soft);
+  }
+
+  @media (max-width: 560px) {
+    .pare__ideas li {
+      white-space: normal;
+    }
+    /* Smaller words, each in the widest part of its circle. */
+    .overlap__text {
+      font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
+    }
+    .overlap__text--a {
+      left: 24.5%;
+      width: 30%;
+    }
+    .overlap__text--b {
+      left: 75.5%;
+      width: 30%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .overlap .overlap__both,
+    .pare__ideas li,
+    .pare__switch button {
+      transition: none;
+    }
+    .pare__switch button:active {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  function wirePare() {
+    const roots = document.querySelectorAll<HTMLElement>("[data-idea-pare]:not([data-wired])");
+    for (const root of roots) {
+      root.dataset.wired = "";
+      const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-show]")];
+      const count = root.querySelector<HTMLElement>("[data-pare-count]");
+      const set = (pared: boolean) => {
+        root.toggleAttribute("data-pared", pared);
+        for (const button of buttons) {
+          button.setAttribute("aria-pressed", String((button.dataset.show === "kept") === pared));
+        }
+        if (count) count.textContent = (pared ? count.dataset.kept : count.dataset.all) ?? "";
+      };
+
+      let touched = false;
+      for (const button of buttons) {
+        button.addEventListener("click", () => {
+          touched = true;
+          set(button.dataset.show === "kept");
+        });
+      }
+
+      /* Where nothing should move, it is pared from the start. Otherwise it pares
+         itself once, a moment after it comes into view, unless someone got there first. */
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        set(true);
+        continue;
+      }
+      const seen = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          seen.disconnect();
+          setTimeout(() => {
+            if (!touched) set(true);
+          }, 900);
+        },
+        { threshold: 0.6 }
+      );
+      seen.observe(root);
+    }
+  }
+  document.addEventListener("astro:page-load", wirePare);
+  wirePare();
+</script>

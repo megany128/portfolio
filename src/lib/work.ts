@@ -150,6 +150,27 @@ export const PROJECTS: Project[] = [
   },
 ];
 
+/** A project's name in a saved order: its title in plain lowercase ("sklonuj"). */
+export const keyOf = (project: Pick<Project, "title">): string =>
+  project.title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** The projects in a saved order. Any the order does not name follow, in their own order. */
+export function inOrder(order: readonly string[], projects: readonly Project[] = PROJECTS): Project[] {
+  const place = (project: Project) => {
+    const at = order.indexOf(keyOf(project));
+    return at < 0 ? order.length : at;
+  };
+  return projects
+    .map((project, i) => ({ project, at: place(project), i }))
+    .sort((a, b) => a.at - b.at || a.i - b.i)
+    .map(({ project }) => project);
+}
+
 /**
  * The picture of the project at `href` ("/work/splunk", or just "splunk"), for its
  * banner and for the way on to it from another case study. `grounds` holds the

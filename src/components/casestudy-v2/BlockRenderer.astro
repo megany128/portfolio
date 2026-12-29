@@ -28,7 +28,10 @@ import Statement from "./Statement.astro";
 import CalendarSpread from "./visuals/CalendarSpread.astro";
 import ContentGap from "./visuals/ContentGap.astro";
 import IdeaMessage from "./visuals/IdeaMessage.astro";
+import RootCauseTree from "./visuals/RootCauseTree.astro";
+import SmeFindings from "./visuals/SmeFindings.astro";
 import IdeaOverlap from "./visuals/IdeaOverlap.astro";
+import IdeaPare from "./visuals/IdeaPare.astro";
 import LongLatencyTable from "./visuals/LongLatencyTable.astro";
 import SchemaDrift from "./visuals/SchemaDrift.astro";
 import SentimentMismatch from "./visuals/SentimentMismatch.astro";
@@ -55,8 +58,11 @@ const VISUAL: Record<VisualName, typeof CalendarSpread> = {
   ContentGap,
   IdeaMessage,
   IdeaOverlap,
+  IdeaPare,
   LongLatencyTable,
+  RootCauseTree,
   SchemaDrift,
+  SmeFindings,
   SentimentMismatch,
   TestProgress,
 };
@@ -115,10 +121,10 @@ const HOLD = "\u200b";
 
         {block.type === "text" && (block.style ?? "body") === "body" && <p set:html={renderRich(block.html)} />}
         {block.type === "text" && block.style === "heading" && block.level === 3 && (
-          <h3 class="c-ink" set:html={renderRich(block.html)} />
+          <h3 class="t-lead c-ink" set:html={renderRich(block.html)} />
         )}
         {block.type === "text" && block.style === "heading" && block.level !== 3 && (
-          <h4 class="c-ink" set:html={renderRich(block.html)} />
+          <h4 class="t-lead c-ink" set:html={renderRich(block.html)} />
         )}
         {block.type === "text" && block.style === "label" && <p class="t-label" set:html={renderRich(block.html)} />}
         {block.type === "text" && block.style === "label-ink" && (

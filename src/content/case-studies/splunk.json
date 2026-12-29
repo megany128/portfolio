@@ -232,9 +232,10 @@
             {
               "type": "figure",
               "id": "b27",
-              "src": "/images/work/splunk/entry-01-semi-separated-ui.webp",
+              "src": "/images/work/splunk/entry-01-semi-separated-ui.mp4",
               "alt": "Semi-separated investigations section",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/entry-01-semi-separated-ui.webp"
             },
             {
               "type": "group",
@@ -272,7 +273,8 @@
               "id": "b32",
               "src": "/images/work/splunk/entry-02-separate-page-ui.mp4",
               "alt": "Separate Investigations page",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/entry-02-separate-page-ui.webp"
             },
             {
               "type": "group",
@@ -308,9 +310,10 @@
             {
               "type": "figure",
               "id": "b37",
-              "src": "/images/work/splunk/entry-03-filter-cards-ui.webp",
+              "src": "/images/work/splunk/entry-03-filter-cards-ui.mp4",
               "alt": "Filter cards",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/entry-03-filter-cards-ui.webp"
             },
             {
               "type": "group",
@@ -352,9 +355,10 @@
                 {
                   "type": "figure",
                   "id": "b42",
-                  "src": "/images/work/splunk/entry-final-hybrid-ui.webp",
+                  "src": "/images/work/splunk/entry-final-hybrid-ui.mp4",
                   "alt": "Final entry point design: hybrid status cards with separate filter",
-                  "wide": true
+                  "wide": true,
+                  "poster": "/images/work/splunk/entry-final-hybrid-ui.webp"
                 },
                 {
                   "type": "group",
@@ -379,18 +383,18 @@
       ]
     },
     {
-      "type": "statement",
-      "id": "b48",
-      "label": "My goal",
-      "html": "Deliver exactly the right amount of context and supporting data for users to have trust in the AI diagnosis, without including irrelevant details"
-    },
-    {
       "type": "section",
       "id": "b68",
       "anchor": "content",
       "label": "Fleshing out the content",
       "heading": "What do Splunk users actually want to see?",
       "children": [
+        {
+          "type": "statement",
+          "id": "b48",
+          "label": "My goal",
+          "html": "Deliver exactly the right amount of context and supporting data for users to have trust in the AI diagnosis, without including irrelevant details"
+        },
         {
           "type": "text",
           "id": "b49",
@@ -402,12 +406,9 @@
           "html": "Here’s what the SMEs consistently reported would be helpful:"
         },
         {
-          "type": "figure",
+          "type": "visual",
           "id": "b51",
-          "src": "/images/work/splunk/content-sme-findings.png",
-          "alt": "SME interview findings — key information users want to see",
-          "caption": "SME interview findings",
-          "size": "two-thirds"
+          "name": "SmeFindings"
         },
         {
           "type": "section",
@@ -425,7 +426,8 @@
                   "id": "b52",
                   "src": "/images/work/splunk/content-initial-handoff-ui.mp4",
                   "alt": "Initial prototype handoff with critique annotations",
-                  "wide": true
+                  "wide": true,
+                  "poster": "/images/work/splunk/content-initial-handoff-ui.webp"
                 },
                 {
                   "type": "group",
@@ -468,26 +470,35 @@
               "html": "With these initial insights, the next step was exploring how I could communicate all of this in a structured, easy-to-read way."
             },
             {
-              "type": "columns",
-              "id": "b61",
-              "cols": 2,
-              "children": [
-                {
-                  "type": "figure",
-                  "id": "b59",
-                  "src": "/images/work/splunk/content-layout-overload.png",
-                  "alt": "Information overload! There’s so much going on.",
-                  "caption": "Information overload! There’s so much going on.",
-                  "note": "Not all of this content is equally important..."
-                },
-                {
-                  "type": "figure",
-                  "id": "b60",
-                  "src": "/images/work/splunk/content-layout-tabs.png",
-                  "alt": "Too many tabs and too little content",
-                  "caption": "Too many tabs and too little content",
-                  "note": "A lot of clicking necessary"
-                }
+              "type": "figure",
+              "id": "b59",
+              "src": "/images/work/splunk/content-layout-overload.png",
+              "alt": "A layout with the root cause analysis, checks and timeline on the left and the recommendations and configuration files on the right",
+              "caption": "Information overload"
+            },
+            {
+              "type": "prosCons",
+              "id": "b118",
+              "pros": [],
+              "cons": [
+                "There’s so much going on",
+                "Not all of this content is equally important"
+              ]
+            },
+            {
+              "type": "figure",
+              "id": "b60",
+              "src": "/images/work/splunk/content-layout-tabs.png",
+              "alt": "A layout that splits the diagnosis and the remediation into tabs",
+              "caption": "Too many tabs"
+            },
+            {
+              "type": "prosCons",
+              "id": "b119",
+              "pros": [],
+              "cons": [
+                "Too little content",
+                "A lot of clicking necessary"
               ]
             },
             {
@@ -497,33 +508,19 @@
               "heading": "Linear structure with collapsible sections",
               "children": [
                 {
-                  "type": "columns",
-                  "id": "b65",
-                  "cols": 3,
-                  "children": [
-                    {
-                      "type": "figure",
-                      "id": "b62",
-                      "src": "/images/work/splunk/content-layout-final.png",
-                      "alt": "Final content layout: linear structure with collapsible sections",
-                      "wide": true
-                    },
-                    {
-                      "type": "group",
-                      "id": "b64",
-                      "children": [
-                        {
-                          "type": "prosCons",
-                          "id": "b63",
-                          "pros": [
-                            "Order of information consumption now follows user workflow",
-                            "Content can be hidden when not relevant"
-                          ],
-                          "cons": []
-                        }
-                      ]
-                    }
-                  ]
+                  "type": "figure",
+                  "id": "b62",
+                  "src": "/images/work/splunk/content-layout-final.png",
+                  "alt": "Final content layout: linear structure with collapsible sections"
+                },
+                {
+                  "type": "prosCons",
+                  "id": "b63",
+                  "pros": [
+                    "Order of information consumption now follows user workflow",
+                    "Content can be hidden when not relevant"
+                  ],
+                  "cons": []
                 }
               ]
             }
@@ -550,11 +547,9 @@
           "html": "Each investigated alert can have multiple root causes, and each root cause can have multiple solutions."
         },
         {
-          "type": "figure",
+          "type": "visual",
           "id": "b71",
-          "src": "/images/work/splunk/rootcause-tree-diagram.webp",
-          "alt": "Diagram showing tree-like branching of root causes and solutions",
-          "size": "two-thirds"
+          "name": "RootCauseTree"
         },
         {
           "type": "text",
@@ -569,9 +564,10 @@
             {
               "type": "figure",
               "id": "b73",
-              "src": "/images/work/splunk/rootcause-01-multiple-pages-ui.webp",
+              "src": "/images/work/splunk/rootcause-01-multiple-pages-ui.mp4",
               "alt": "Multiple pages for root causes and solutions",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/rootcause-01-multiple-pages-ui.webp"
             },
             {
               "type": "group",
@@ -608,9 +604,10 @@
             {
               "type": "figure",
               "id": "b78",
-              "src": "/images/work/splunk/rootcause-02-three-column-ui.webp",
+              "src": "/images/work/splunk/rootcause-02-three-column-ui.mp4",
               "alt": "Three-column view",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/rootcause-02-three-column-ui.webp"
             },
             {
               "type": "group",
@@ -648,24 +645,17 @@
             {
               "type": "figure",
               "id": "b83",
-              "src": "/images/work/splunk/rootcause-final-linear-ui.webp",
+              "src": "/images/work/splunk/rootcause-final-linear-ui.mp4",
               "alt": "Final solution: single root cause per issue in linear format",
-              "size": "two-thirds"
+              "poster": "/images/work/splunk/rootcause-final-linear-ui.webp"
             }
           ]
         },
         {
-          "type": "section",
+          "type": "statement",
           "id": "b86",
           "label": "Design consideration",
-          "heading": "Adding indicators to the rest of the interface once a solution had been applied.",
-          "children": [
-            {
-              "type": "text",
-              "id": "b85",
-              "html": "Users need to be able to track changes they have made."
-            }
-          ]
+          "html": "Adding indicators to the rest of the interface once a solution had been applied. Users need to be able to track changes they have made."
         }
       ]
     },
@@ -686,7 +676,8 @@
               "id": "b88",
               "src": "/images/work/splunk/flow-01-create-investigations-ui.mp4",
               "alt": "Create investigations for alerts and monitor Splunk AI’s progress",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/flow-01-create-investigations-ui.webp"
             },
             {
               "type": "group",
@@ -716,9 +707,10 @@
             {
               "type": "figure",
               "id": "b93",
-              "src": "/images/work/splunk/flow-02-examine-root-cause-ui.webp",
+              "src": "/images/work/splunk/flow-02-examine-root-cause-ui.mp4",
               "alt": "Examine the root cause and associated details",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/flow-02-examine-root-cause-ui.webp"
             },
             {
               "type": "group",
@@ -750,7 +742,8 @@
               "id": "b98",
               "src": "/images/work/splunk/flow-03-auto-apply-ui.mp4",
               "alt": "Auto-apply a suggested solution",
-              "wide": true
+              "wide": true,
+              "poster": "/images/work/splunk/flow-03-auto-apply-ui.webp"
             },
             {
               "type": "group",
