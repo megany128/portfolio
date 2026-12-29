@@ -35,9 +35,9 @@ export const APPEARANCES: TimelineItem[] = [
   },
   {
     when: "2026",
-    title: "Jan Haaland’s Every Portfolio of 2026",
+    title: "Jan Haaland’s Featured Portfolios of 2026",
     href: "https://www.casestudy.club/issues/025/",
-    preview: { title: "Every portfolio of 2026", meta: "Newsletter by Jan Haaland", image: "/images/about/appearances/jan-haaland.jpg" },
+    preview: { title: "Featured portfolios of 2026", meta: "Newsletter by Jan Haaland", image: "/images/about/appearances/jan-haaland.jpg" },
   },
   {
     when: "2026",
