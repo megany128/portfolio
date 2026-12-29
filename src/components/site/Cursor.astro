@@ -211,7 +211,8 @@
     );
     window.addEventListener(
       "pointerdown",
-      () => {
+      (e) => {
+        if (seen && (e.pointerType === "mouse" || e.pointerType === "pen")) el.setAttribute("data-visible", "");
         el.setAttribute("data-down", "");
         selecting = el.dataset.shape === "text";
       },
@@ -227,6 +228,9 @@
       { passive: true },
     );
     document.documentElement.addEventListener("pointerleave", () => el.removeAttribute("data-visible"));
+    // Typing hides it, as the system's own pointer hides: left where the mouse was, the bar
+    // reads as a second caret that does not follow the words. The next move brings it back.
+    document.addEventListener("beforeinput", () => el.removeAttribute("data-visible"), { capture: true, passive: true });
     // <html> attributes are replaced on client-side navigation; put ours back.
     document.addEventListener("astro:after-swap", () => {
       if (seen) document.documentElement.setAttribute("data-cursor-ready", "");
