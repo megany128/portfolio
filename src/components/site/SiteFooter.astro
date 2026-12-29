@@ -443,26 +443,61 @@ const links = [
        seconds after the last of them the quote says what it always said. */
     const first = words.map((w) => w.el.textContent ?? "");
     let back = 0;
-    const write = (line: string[]) => {
+    let writing = 0;
+    const write = (line: string[], gentle = false) => {
       if (line.length !== words.length) return;
-      words.forEach((w, i) => {
-        if (w.el.textContent === line[i]) return;
-        const fade = w.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-out", fill: "forwards" });
-        fade.finished.then(
-          () => {
-            w.el.textContent = line[i];
-            fade.cancel();
-            w.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
-            measure();
-          },
-          () => {},
-        );
-      });
+      const changed = words.filter((w, i) => w.el.textContent !== line[i]);
+      if (!changed.length) return;
+      const run = ++writing;
+      /* Turning over is quick; going back takes its time, and comes back into focus. */
+      const out = gentle ? 520 : 160;
+      const into = gentle ? 900 : 220;
+      const soft = gentle ? "blur(3px)" : "blur(0px)";
+      const ease = gentle ? "cubic-bezier(0.45, 0, 0.25, 1)" : "ease-out";
+      const fades = changed.map((w) =>
+        w.el.animate(
+          [
+            { opacity: 1, filter: "blur(0px)" },
+            { opacity: 0, filter: soft },
+          ],
+          { duration: out, easing: ease, fill: "forwards" },
+        ),
+      );
+      Promise.all(fades.map((f) => f.finished)).then(
+        () => {
+          if (run !== writing) return fades.forEach((f) => f.cancel());
+          /* The new words are other widths, so the rest shift: each glides from where it was. */
+          const was = words.map((w) => w.el.getBoundingClientRect());
+          words.forEach((w, i) => (w.el.textContent = line[i]));
+          fades.forEach((f) => f.cancel());
+          words.forEach((w, i) => {
+            const r = w.el.getBoundingClientRect();
+            const dx = was[i].left - r.left;
+            const dy = was[i].top - r.top;
+            if (changed.includes(w)) {
+              w.el.animate(
+                [
+                  { opacity: 0, filter: soft },
+                  { opacity: 1, filter: "blur(0px)" },
+                ],
+                { duration: into, easing: ease },
+              );
+            } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+              w.el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
+                duration: gentle ? 700 : 360,
+                easing: "cubic-bezier(0.45, 0, 0.25, 1)",
+              });
+            }
+          });
+          measure();
+        },
+        () => {},
+      );
     };
     const turn = () => {
       write(FOUND);
       window.clearTimeout(back);
-      back = window.setTimeout(() => write(first), HOLD);
+      back = window.setTimeout(() => write(first, true), HOLD);
     };
 
     const answer = (lucky: boolean) => {
