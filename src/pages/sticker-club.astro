@@ -1378,11 +1378,14 @@ const PAST = await getPastCards(Astro);
     /* How many places a card is from a point in the row, the short way round. */
     const away = (i: number, from: number) => ((((i - from + M / 2) % M) + M) % M) - M / 2;
 
-    const shown = new WeakMap<HTMLElement, { opacity: string; haze: number; z: number; grow: boolean }>();
+    /* What was last written to each card. Nothing is taken as known at first: the page can be
+       set up again over cards that still wear the look of a moment ago (a sticker found with
+       the row turned leaves the visitor's own card hazed, off to the side). */
+    const shown = new WeakMap<HTMLElement, { opacity: string; haze: number; z: number; grow: boolean | null }>();
     const show = (el: HTMLElement, opacity: number, z: number, transform: string, out = 0, grow = false) => {
       el.style.transform = transform;
       let was = shown.get(el);
-      if (!was) shown.set(el, (was = { opacity: "", haze: 0, z: NaN, grow: false }));
+      if (!was) shown.set(el, (was = { opacity: "", haze: -1, z: NaN, grow: null }));
       if (was.z !== z) el.style.zIndex = String((was.z = z));
       const o = opacity.toFixed(2);
       if (was.opacity !== o) {
@@ -2106,6 +2109,8 @@ const PAST = await getPastCards(Astro);
         if (pet.mode() === "carry") pet.setMode("roam");
       }
       perch?.removeAttribute("data-pet-ledge");
+      /* The next set-up starts on the visitor's own card: the way back to it is not wanted. */
+      backBtn?.removeAttribute("data-shown");
       root.removeAttribute("data-ready");
     };
   }
