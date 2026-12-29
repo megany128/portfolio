@@ -20,6 +20,7 @@ interface Props {
 }
 const { active = null, specimen = false } = Astro.props;
 const Tag = specimen ? "div" : "footer";
+const words = FOOTER_QUOTE.split(" ");
 
 const links = [
   ...NAV.map((n) => ({ ...n, external: false })),
@@ -30,7 +31,19 @@ const links = [
 
 <Tag class="site-footer-wrap" data-surface="accent" data-footer-root={specimen ? undefined : ""}>
 <div class="site-footer">
-  <p class="site-footer__quote t-quote" data-test-unlock={specimen ? undefined : ""}>{FOOTER_QUOTE}</p>
+  <p
+    class="site-footer__quote t-quote"
+    data-test-unlock={specimen ? undefined : ""}
+    data-quote={specimen ? undefined : ""}
+  >
+    {
+      words.map((w, i) => (
+        <Fragment>
+          <span class="site-footer__word" data-word>{w}</span>{i < words.length - 1 ? " " : ""}
+        </Fragment>
+      ))
+    }
+  </p>
 
   <nav class="site-footer__nav" aria-label={specimen ? undefined : "Footer"}>
     {
@@ -106,6 +119,16 @@ const links = [
     width: var(--footer-quote-w);
     max-width: 100%;
     color: var(--color-paper);
+  }
+  /* It is there to be poked: no text gets selected by all the clicking. */
+  .site-footer__quote[data-quote] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Each word is loose on the band: the script leans it away from the pointer. */
+  .site-footer__word {
+    display: inline-block;
+    will-change: transform;
   }
 
   .site-footer__nav {
@@ -260,4 +283,260 @@ const links = [
     });
   }
   document.addEventListener("astro:page-load", wire);
+</script>
+
+<script>
+  /*
+    The quote can be played with. Its words lean away from the pointer and spring back; a
+    click sends a ripple out through them, the pet answers the question it asks, and now and
+    then stickers pop out of the spot. Under reduced motion only the pet's answer is left.
+  */
+  import { STICKERS } from "../../lib/stickers";
+
+  /* How near the pointer has to be to move a word, and how far the word leans (px). */
+  const REACH = 96;
+  const LEAN = 9;
+  /* The spring that brings a word home. */
+  const STIFF = 170;
+  const DAMP = 13;
+  /* A click's push on the nearest words (px a second), and how far it carries. */
+  const KICK = 240;
+  const CARRY = 280;
+  /* How often a click turns up stickers. */
+  const LUCK = 0.3;
+  /* How long the quote keeps its other wording after stickers fall out (ms). */
+  const HOLD = 5000;
+
+  const ANSWERS = [
+    "why not you?",
+    "i found a hat once",
+    "i know where the stickers are",
+    "try shaking me. gently",
+    "some pages aren't there. go look",
+    "i bounce, you know",
+    "she hid four. i counted",
+    "keep poking. things fall out",
+  ];
+  /* What the quote says once stickers have fallen out of it, word for word against the first. */
+  const FOUND = "Stickers are out there, ready to be found. Why not by you?".split(" ");
+  const LUCKY = ["ooh, stickers!", "told you. things fall out", "those aren't the real ones"];
+
+  interface Word {
+    el: HTMLElement;
+    cx: number;
+    cy: number;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+  }
+
+  let stop = () => {};
+
+  function play() {
+    stop();
+    const quote = document.querySelector<HTMLElement>("[data-quote]");
+    if (!quote) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const words: Word[] = [...quote.querySelectorAll<HTMLElement>("[data-word]")].map((el) => ({
+      el,
+      cx: 0,
+      cy: 0,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+    }));
+    const off = new AbortController();
+    const { signal } = off;
+    let frame = 0;
+    let last = 0;
+    /* The pointer, in the page's own coordinates, while it is over the quote. */
+    let at: { x: number; y: number } | null = null;
+    let spoke = 0;
+    let said = -1;
+
+    /* Where each word rests, in page coordinates. */
+    const measure = () => {
+      for (const w of words) {
+        const r = w.el.getBoundingClientRect();
+        w.cx = r.left + r.width / 2 - w.x + window.scrollX;
+        w.cy = r.top + r.height / 2 - w.y + window.scrollY;
+      }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 1 / 30);
+      last = now;
+      let moving = false;
+      for (const w of words) {
+        let tx = 0;
+        let ty = 0;
+        if (at) {
+          const dx = w.cx - at.x;
+          const dy = w.cy - at.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d < REACH) {
+            const push = (1 - d / REACH) ** 2 * LEAN;
+            tx = (dx / d) * push;
+            ty = (dy / d) * push;
+          }
+        }
+        w.vx += ((tx - w.x) * STIFF - w.vx * DAMP) * dt;
+        w.vy += ((ty - w.y) * STIFF - w.vy * DAMP) * dt;
+        w.x += w.vx * dt;
+        w.y += w.vy * dt;
+        const resting =
+          Math.abs(w.x - tx) < 0.05 && Math.abs(w.y - ty) < 0.05 && Math.abs(w.vx) < 1 && Math.abs(w.vy) < 1;
+        if (resting) {
+          w.x = tx;
+          w.y = ty;
+          w.vx = w.vy = 0;
+        } else moving = true;
+        w.el.style.transform =
+          w.x || w.y ? `translate(${w.x.toFixed(2)}px, ${w.y.toFixed(2)}px) rotate(${(w.x * 0.5).toFixed(2)}deg)` : "";
+      }
+      frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+
+    /* Stickers thrown up out of a spot on the screen, turning as they fall away. */
+    const pop = (x: number, y: number) => {
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const img = document.createElement("img");
+        img.src = STICKERS[Math.floor(Math.random() * STICKERS.length)].art;
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+        img.draggable = false;
+        img.style.cssText =
+          "position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;z-index:40;will-change:transform,opacity";
+        document.body.append(img);
+        /* Up and out to either side, then down under its own weight. */
+        const vx = (Math.random() - 0.5) * 420;
+        const vy = -(340 + Math.random() * 220);
+        const spin = (Math.random() - 0.5) * 540;
+        const g = 1500;
+        const T = 1.1;
+        const steps = 16;
+        const keys: Keyframe[] = [];
+        for (let k = 0; k <= steps; k++) {
+          const t = (k / steps) * T;
+          const s = k === 0 ? 0.6 : 1;
+          keys.push({
+            transform: `translate(${x + vx * t}px, ${y + vy * t + 0.5 * g * t * t}px) rotate(${spin * t}deg) scale(${s})`,
+            opacity: k === 0 ? 0 : t > T * 0.75 ? 1 - (t - T * 0.75) / (T * 0.25) : 1,
+          });
+        }
+        img.animate(keys, { duration: T * 1000, delay: i * 40, easing: "linear", fill: "both" }).finished.then(
+          () => img.remove(),
+          () => img.remove(),
+        );
+      }
+    };
+
+    /* When stickers fall out, the words that differ turn over to the other line, and a few
+       seconds after the last of them the quote says what it always said. */
+    const first = words.map((w) => w.el.textContent ?? "");
+    let back = 0;
+    const write = (line: string[]) => {
+      if (line.length !== words.length) return;
+      words.forEach((w, i) => {
+        if (w.el.textContent === line[i]) return;
+        const fade = w.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-out", fill: "forwards" });
+        fade.finished.then(
+          () => {
+            w.el.textContent = line[i];
+            fade.cancel();
+            w.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+            measure();
+          },
+          () => {},
+        );
+      });
+    };
+    const turn = () => {
+      write(FOUND);
+      window.clearTimeout(back);
+      back = window.setTimeout(() => write(first), HOLD);
+    };
+
+    const answer = (lucky: boolean) => {
+      const pet = window.pet;
+      const now = performance.now();
+      if (!pet || pet.mode() !== "roam" || (!lucky && now - spoke < 2600)) return;
+      spoke = now;
+      if (lucky) return pet.say(LUCKY[Math.floor(Math.random() * LUCKY.length)]);
+      let i = Math.floor(Math.random() * ANSWERS.length);
+      if (i === said) i = (i + 1) % ANSWERS.length;
+      said = i;
+      pet.say(ANSWERS[i]);
+    };
+
+    if (!still) {
+      quote.addEventListener(
+        "pointerenter",
+        (e) => {
+          if (e.pointerType === "mouse") measure();
+        },
+        { signal },
+      );
+      quote.addEventListener(
+        "pointermove",
+        (e) => {
+          if (e.pointerType !== "mouse") return;
+          at = { x: e.pageX, y: e.pageY };
+          wake();
+        },
+        { signal },
+      );
+      quote.addEventListener(
+        "pointerleave",
+        () => {
+          at = null;
+          wake();
+        },
+        { signal },
+      );
+    }
+    quote.addEventListener(
+      "click",
+      (e) => {
+        const lucky = !still && Math.random() < LUCK;
+        if (!still) {
+          measure();
+          for (const w of words) {
+            const dx = w.cx - e.pageX;
+            const dy = w.cy - e.pageY;
+            const d = Math.hypot(dx, dy) || 1;
+            const push = Math.max(0, 1 - d / CARRY) ** 2 * KICK;
+            w.vx += (dx / d) * push;
+            w.vy += (dy / d) * push;
+          }
+          wake();
+          if (lucky) {
+            pop(e.clientX, e.clientY);
+            turn();
+          }
+        }
+        answer(lucky);
+      },
+      { signal },
+    );
+
+    stop = () => {
+      off.abort();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(back);
+      words.forEach((w, i) => {
+        w.el.style.transform = "";
+        w.el.textContent = first[i];
+      });
+    };
+  }
+  document.addEventListener("astro:page-load", play);
 </script>
