@@ -1,0 +1,89 @@
+---
+/* Accent options — what could stand where the orange does, each beside the three
+   accents that stay: on the visitor cards, on the footer, and as text on paper. */
+import SiteLayout from "../layouts/SiteLayout.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
+import StickerCard from "../components/club/StickerCard.astro";
+
+export const prerender = false;
+
+/* `on` is how strongly paper text stands out on the colour (4.5 and up reads well). */
+const OPTIONS = [
+  { key: "orange", title: "Orange", note: "As it is", base: "#cb7836", soft: "#f7c9a5", deep: "#7a3f12", on: "3.3" },
+  { key: "rust", title: "Rust", note: "Still the warm one, deeper and redder", base: "#b5583a", soft: "#f2bfa8", deep: "#6e2c17", on: "4.8" },
+  { key: "ochre", title: "Ochre", note: "A yellow, kept dark enough for paper text", base: "#9c7418", soft: "#e6cf96", deep: "#56400a", on: "4.3" },
+  { key: "violet", title: "Violet", note: "A cool fourth, away from the teal", base: "#7a62b3", soft: "#cbbfe8", deep: "#40307a", on: "5.0" },
+  { key: "blue", title: "Blue", note: "Cool and plain, nearer the teal", base: "#4470b8", soft: "#b6c8ea", deep: "#1f3c78", on: "4.9" },
+];
+---
+
+<SiteLayout title="Accent options — Megan Yap" rail={false} noindex>
+  <h1 class="t-title">Accent options</h1>
+  {
+    OPTIONS.map((o) => (
+      <section
+        class="opt"
+        style={`--opt:${o.base};--opt-soft:${o.soft};--opt-deep:${o.deep}`}
+      >
+        <div class="opt__head">
+          <h2 class="t-heading">{o.title}</h2>
+          <p class="t-body c-mute">
+            {o.note} · {o.base} · paper text {o.on}:1
+          </p>
+        </div>
+        <ul class="opt__cards">
+          <li><StickerCard name="Lucky Fern" date="12/29/26" color="pink" found={["pet"]} /></li>
+          <li><StickerCard name="Brave Otter" date="12/29/26" color="teal" found={["pet", "pong"]} /></li>
+          <li><StickerCard name="Sunny Moth" date="12/29/26" color="green" found={["pet", "invaders"]} /></li>
+          <li><StickerCard name="Gentle Comet" date="12/29/26" color="orange" found={["pet", "invaders", "pong", "maze"]} /></li>
+        </ul>
+        <p class="opt__text t-lead">
+          <span class="opt__name">Megan Yap</span> is a designer and builder who loves tinkering with delightful software.
+        </p>
+        <div class="opt__footer">
+          <SiteFooter specimen />
+        </div>
+      </section>
+    ))
+  }
+</SiteLayout>
+
+<style>
+  .opt {
+    /* Everything accent-coloured in this section takes the option. */
+    --accent: var(--opt);
+    --accent-soft: var(--opt-soft);
+    --accent-deep: var(--opt-deep);
+
+    margin-top: var(--space-16);
+  }
+  .opt :global([data-card="orange"]) {
+    --card-bg: var(--opt);
+  }
+  .opt__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  .opt__cards {
+    --card-w: 100%;
+
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--grid-gap-x);
+  }
+  .opt__text {
+    max-width: 40ch;
+    margin-block: var(--space-6);
+  }
+  .opt__name {
+    color: var(--accent);
+  }
+  @media (max-width: 720px) {
+    .opt__cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
