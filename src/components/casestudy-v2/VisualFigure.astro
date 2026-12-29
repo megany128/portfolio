@@ -27,7 +27,7 @@ const ground = Astro.props.ground ?? groundOfTone(tone);
 ---
 
 <figure class="figure visual" data-pet-ledge data-size={size} data-tone={tone} data-compact={compact ? "" : undefined}>
-  <div class="visual__panel" data-ground={ground}>
+  <div class="visual__panel" data-ground={ground} data-ground-auto={Astro.props.ground ? undefined : ""}>
     {label && <p class="visual__label t-lead">{label}</p>}
     <div class="visual__drawing t-body" role="img" aria-label={alt}>
       <slot />

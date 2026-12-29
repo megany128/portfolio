@@ -59,13 +59,13 @@ export const MEDIA_SIZES: Record<string, [number, number]> = {
   "/images/work/splunk/content-layout-overload.png": [1440, 960],
   "/images/work/splunk/content-layout-tabs.png": [1440, 960],
   "/images/work/splunk/content-sme-findings.png": [848, 444],
-  "/images/work/splunk/entry-01-semi-separated.webp": [1624, 1080],
-  "/images/work/splunk/entry-03-filter-cards.webp": [1624, 1080],
-  "/images/work/splunk/entry-final-hybrid.webp": [1624, 1080],
-  "/images/work/splunk/flow-02-examine-root-cause.webp": [1512, 1080],
-  "/images/work/splunk/rootcause-01-multiple-pages.webp": [1512, 1080],
-  "/images/work/splunk/rootcause-02-three-column.webp": [1512, 1080],
-  "/images/work/splunk/rootcause-final-linear.webp": [1512, 1080],
+  "/images/work/splunk/entry-01-semi-separated-ui.webp": [1392, 846],
+  "/images/work/splunk/entry-03-filter-cards-ui.webp": [1390, 846],
+  "/images/work/splunk/entry-final-hybrid-ui.webp": [1390, 846],
+  "/images/work/splunk/flow-02-examine-root-cause-ui.webp": [1290, 858],
+  "/images/work/splunk/rootcause-01-multiple-pages-ui.webp": [1290, 856],
+  "/images/work/splunk/rootcause-02-three-column-ui.webp": [1290, 856],
+  "/images/work/splunk/rootcause-final-linear-ui.webp": [1290, 856],
   "/images/work/splunk/solution-investigate.png": [756, 356],
   "/images/work/splunk/solution-remediate.png": [986, 440],
   "/images/work/splunk/solution-root-cause.png": [658, 130],
@@ -98,9 +98,13 @@ export const MEDIA_SIZES: Record<string, [number, number]> = {
   "/images/work/lingofable/tutorial-sentence.mp4": [786, 628],
   "/images/work/lingofable/tutorial-word.mp4": [786, 628],
   "/images/work/splunk/content-initial-handoff.mp4": [1080, 720],
+  "/images/work/splunk/content-initial-handoff-ui.mp4": [924, 562],
   "/images/work/splunk/entry-02-separate-page.mp4": [1080, 720],
+  "/images/work/splunk/entry-02-separate-page-ui.mp4": [924, 562],
   "/images/work/splunk/flow-01-create-investigations.mp4": [1512, 1080],
+  "/images/work/splunk/flow-01-create-investigations-ui.mp4": [1290, 858],
   "/images/work/splunk/flow-03-auto-apply.mp4": [1512, 1080],
+  "/images/work/splunk/flow-03-auto-apply-ui.mp4": [1290, 858],
 };
 
 /*
@@ -119,8 +123,12 @@ export const MEDIA_ON_WHITE = new Set([
   "/images/work/cu-reviews/position-03.png",
   "/images/work/cu-reviews/previous-design.png",
   "/images/work/cu-reviews/simplified-metrics.png",
+  "/images/work/gcal-wrapped/gcal-screenshot.webp",
+  "/images/work/gcal-wrapped/landing-page.png",
   "/images/work/gcal-wrapped/launch-post.png",
+  "/images/work/gcal-wrapped/posters.png",
   "/images/work/gcal-wrapped/stickers.png",
+  "/images/work/gcal-wrapped/v0-prototype.png",
   "/images/work/lingofable/admin-levels.webp",
   "/images/work/lingofable/admin-stories.webp",
   "/images/work/lingofable/admin-stories.mp4",
@@ -128,6 +136,24 @@ export const MEDIA_ON_WHITE = new Set([
   "/images/work/lingofable/interaction-sentence.gif",
   "/images/work/lingofable/interaction-word.gif",
   "/images/work/splunk/content-sme-findings.png",
+  "/images/work/splunk/content-initial-handoff-ui.mp4",
+  "/images/work/splunk/content-layout-final.png",
+  "/images/work/splunk/content-layout-overload.png",
+  "/images/work/splunk/content-layout-tabs.png",
+  "/images/work/splunk/entry-01-semi-separated-ui.webp",
+  "/images/work/splunk/entry-02-separate-page-ui.mp4",
+  "/images/work/splunk/entry-03-filter-cards-ui.webp",
+  "/images/work/splunk/entry-final-hybrid-ui.webp",
+  "/images/work/splunk/flow-01-create-investigations-ui.mp4",
+  "/images/work/splunk/flow-02-examine-root-cause-ui.webp",
+  "/images/work/splunk/flow-03-auto-apply-ui.mp4",
+  "/images/work/splunk/rootcause-01-multiple-pages-ui.webp",
+  "/images/work/splunk/rootcause-02-three-column-ui.webp",
+  "/images/work/splunk/rootcause-final-linear-ui.webp",
+  "/images/work/splunk/rootcause-tree-diagram.webp",
+  "/images/work/splunk/solution-investigate.png",
+  "/images/work/splunk/solution-remediate.png",
+  "/images/work/splunk/solution-root-cause.png",
 ]);
 
 /** The palette colour each case study's panels are tinted with. */
@@ -139,3 +165,36 @@ const CASE_TONES: Record<string, CaseTone> = {
   splunk: "orange",
 };
 export const toneOf = (src: string): CaseTone => CASE_TONES[src.split("/")[3] ?? ""] ?? "teal";
+
+/*
+  Cut-outs: a piece of UI or a diagram with nothing behind it. On a panel it
+  sits straight on the ground, with no card under it.
+*/
+export const MEDIA_CUTOUT = new Set([
+  "/images/work/gcal-wrapped/posters.png",
+  "/images/work/splunk/rootcause-tree-diagram.webp",
+  "/images/work/splunk/solution-investigate.png",
+  "/images/work/splunk/solution-remediate.png",
+  "/images/work/splunk/solution-root-cause.png",
+]);
+
+/*
+  App windows: a whole screen of an app, edge to edge. On a panel it keeps its
+  own square corners.
+*/
+export const MEDIA_WINDOW = new Set([
+  "/images/work/splunk/content-initial-handoff-ui.mp4",
+  "/images/work/splunk/content-layout-final.png",
+  "/images/work/splunk/content-layout-overload.png",
+  "/images/work/splunk/content-layout-tabs.png",
+  "/images/work/splunk/entry-01-semi-separated-ui.webp",
+  "/images/work/splunk/entry-02-separate-page-ui.mp4",
+  "/images/work/splunk/entry-03-filter-cards-ui.webp",
+  "/images/work/splunk/entry-final-hybrid-ui.webp",
+  "/images/work/splunk/flow-01-create-investigations-ui.mp4",
+  "/images/work/splunk/flow-02-examine-root-cause-ui.webp",
+  "/images/work/splunk/flow-03-auto-apply-ui.mp4",
+  "/images/work/splunk/rootcause-01-multiple-pages-ui.webp",
+  "/images/work/splunk/rootcause-02-three-column-ui.webp",
+  "/images/work/splunk/rootcause-final-linear-ui.webp",
+]);

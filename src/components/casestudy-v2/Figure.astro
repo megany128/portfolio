@@ -12,7 +12,7 @@
   goes with its `tone`.
 */
 import { groundOfTone, type Ground } from "../../lib/grounds";
-import { MEDIA_ON_WHITE, MEDIA_SIZES, toneOf, type CaseTone } from "./media-sizes";
+import { MEDIA_CUTOUT, MEDIA_ON_WHITE, MEDIA_SIZES, MEDIA_WINDOW, toneOf, type CaseTone } from "./media-sizes";
 
 interface Props {
   src: string;
@@ -62,7 +62,10 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
   data-fit={ratio && ratio !== "wide" ? fit : undefined}
   data-span={span}
   data-panel={panel ? "" : undefined}
+  data-cutout={panel && MEDIA_CUTOUT.has(src) ? "" : undefined}
+  data-window={panel && MEDIA_WINDOW.has(src) ? "" : undefined}
   data-ground={panel ? ground : undefined}
+  data-ground-auto={panel && !Astro.props.ground ? "" : undefined}
 >
   {
     panel && hasCaption && (
@@ -164,6 +167,8 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
      the top in the ground's own ink, and the picture as a white card with its corners
      taken off. */
   .figure[data-panel] {
+    /* In a row of columns, as tall as its neighbours. */
+    align-self: stretch;
     gap: var(--space-4);
     padding: var(--space-6);
   }
@@ -173,6 +178,14 @@ const hasCaption = Boolean(caption) || Astro.slots.has("default");
   .figure[data-panel] :is(img, video) {
     border-radius: var(--space-3);
     background: var(--color-paper);
+  }
+  /* A cut-out has no card: it sits on the ground as it is. */
+  .figure[data-panel][data-cutout] :is(img, video) {
+    border-radius: 0;
+    background: none;
+  }
+  .figure[data-panel][data-window] :is(img, video) {
+    border-radius: 0;
   }
   .figure[data-panel][data-fit="contain"] :is(img, video) {
     object-position: center;

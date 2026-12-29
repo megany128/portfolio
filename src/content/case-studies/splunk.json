@@ -232,7 +232,7 @@
             {
               "type": "figure",
               "id": "b27",
-              "src": "/images/work/splunk/entry-01-semi-separated.webp",
+              "src": "/images/work/splunk/entry-01-semi-separated-ui.webp",
               "alt": "Semi-separated investigations section",
               "wide": true
             },
@@ -270,7 +270,7 @@
             {
               "type": "figure",
               "id": "b32",
-              "src": "/images/work/splunk/entry-02-separate-page.mp4",
+              "src": "/images/work/splunk/entry-02-separate-page-ui.mp4",
               "alt": "Separate Investigations page",
               "wide": true
             },
@@ -308,7 +308,7 @@
             {
               "type": "figure",
               "id": "b37",
-              "src": "/images/work/splunk/entry-03-filter-cards.webp",
+              "src": "/images/work/splunk/entry-03-filter-cards-ui.webp",
               "alt": "Filter cards",
               "wide": true
             },
@@ -352,7 +352,7 @@
                 {
                   "type": "figure",
                   "id": "b42",
-                  "src": "/images/work/splunk/entry-final-hybrid.webp",
+                  "src": "/images/work/splunk/entry-final-hybrid-ui.webp",
                   "alt": "Final entry point design: hybrid status cards with separate filter",
                   "wide": true
                 },
@@ -423,7 +423,7 @@
                 {
                   "type": "figure",
                   "id": "b52",
-                  "src": "/images/work/splunk/content-initial-handoff.mp4",
+                  "src": "/images/work/splunk/content-initial-handoff-ui.mp4",
                   "alt": "Initial prototype handoff with critique annotations",
                   "wide": true
                 },
@@ -569,7 +569,7 @@
             {
               "type": "figure",
               "id": "b73",
-              "src": "/images/work/splunk/rootcause-01-multiple-pages.webp",
+              "src": "/images/work/splunk/rootcause-01-multiple-pages-ui.webp",
               "alt": "Multiple pages for root causes and solutions",
               "wide": true
             },
@@ -608,7 +608,7 @@
             {
               "type": "figure",
               "id": "b78",
-              "src": "/images/work/splunk/rootcause-02-three-column.webp",
+              "src": "/images/work/splunk/rootcause-02-three-column-ui.webp",
               "alt": "Three-column view",
               "wide": true
             },
@@ -648,7 +648,7 @@
             {
               "type": "figure",
               "id": "b83",
-              "src": "/images/work/splunk/rootcause-final-linear.webp",
+              "src": "/images/work/splunk/rootcause-final-linear-ui.webp",
               "alt": "Final solution: single root cause per issue in linear format",
               "size": "two-thirds"
             }
@@ -684,7 +684,7 @@
             {
               "type": "figure",
               "id": "b88",
-              "src": "/images/work/splunk/flow-01-create-investigations.mp4",
+              "src": "/images/work/splunk/flow-01-create-investigations-ui.mp4",
               "alt": "Create investigations for alerts and monitor Splunk AI’s progress",
               "wide": true
             },
@@ -716,7 +716,7 @@
             {
               "type": "figure",
               "id": "b93",
-              "src": "/images/work/splunk/flow-02-examine-root-cause.webp",
+              "src": "/images/work/splunk/flow-02-examine-root-cause-ui.webp",
               "alt": "Examine the root cause and associated details",
               "wide": true
             },
@@ -748,7 +748,7 @@
             {
               "type": "figure",
               "id": "b98",
-              "src": "/images/work/splunk/flow-03-auto-apply.mp4",
+              "src": "/images/work/splunk/flow-03-auto-apply-ui.mp4",
               "alt": "Auto-apply a suggested solution",
               "wide": true
             },

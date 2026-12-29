@@ -325,35 +325,45 @@
     var(--ground) center / cover no-repeat,
     var(--ground-flat);
 }
-[data-ground="mist"] {
+/* Inside a case study, a panel that chose no ground takes the study's (data-case-ground). */
+[data-ground="mist"],
+[data-case-ground="mist"] [data-ground-auto] {
   --ground: url("/images/grounds/mist.webp");
   --ground-flat: #a9c5d3;
   --ground-ink: color-mix(in srgb, var(--color-teal-deep) 80%, var(--color-ink));
 }
-[data-ground="rose"] {
+[data-ground="rose"],
+[data-case-ground="rose"] [data-ground-auto] {
   --ground: url("/images/grounds/rose.webp");
   --ground-flat: #e6c3cc;
   --ground-ink: color-mix(in srgb, var(--color-pink-deep) 70%, var(--color-ink));
 }
-[data-ground="sage"] {
+[data-ground="sage"],
+[data-case-ground="sage"] [data-ground-auto] {
   --ground: url("/images/grounds/sage.webp");
   --ground-flat: #bcd1be;
   --ground-ink: var(--color-green-deep);
 }
-[data-ground="sand"] {
+[data-ground="sand"],
+[data-case-ground="sand"] [data-ground-auto] {
   --ground: url("/images/grounds/sand.webp");
   --ground-flat: #edd5b7;
   --ground-ink: var(--color-orange-deep);
 }
-[data-ground="lilac"] {
+[data-ground="lilac"],
+[data-case-ground="lilac"] [data-ground-auto] {
   --ground: url("/images/grounds/lilac.webp");
   --ground-flat: #cbc5e1;
+  --ground-ink: var(--color-ink);
 }
-[data-ground="paper"] {
+[data-ground="paper"],
+[data-case-ground="paper"] [data-ground-auto] {
   --ground: url("/images/grounds/paper.webp");
   --ground-flat: #edeae4;
+  --ground-ink: var(--color-ink);
 }
-[data-ground="night"] {
+[data-ground="night"],
+[data-case-ground="night"] [data-ground-auto] {
   --ground: url("/images/grounds/night.webp");
   --ground-flat: #232e38;
   --ground-ink: var(--color-paper);

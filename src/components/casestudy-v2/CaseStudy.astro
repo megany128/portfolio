@@ -2,11 +2,18 @@
 /*
   CaseStudy — the column of a case-study page. Text and media share its two
   edges. Sets the voice (muted body text, emphasis in ink) and the rhythm:
-  wide between sections, close inside them.
+  wide between sections, close inside them. `ground` is the study's own painted
+  ground: its panels take it unless they choose another.
 */
+import type { Ground } from "../../lib/grounds";
+
+interface Props {
+  ground?: Ground;
+}
+const { ground } = Astro.props;
 ---
 
-<article class="case t-body c-mute">
+<article class="case t-body c-mute" data-case-ground={ground}>
   <slot />
 </article>
 

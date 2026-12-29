@@ -55,19 +55,19 @@ const solutionPillars = [
 
 const entryExplorations = [
   {
-    img: `${IMG}/entry-01-semi-separated.webp`,
+    img: `${IMG}/entry-01-semi-separated-ui.webp`,
     title: "Semi-separated investigations section",
     pros: ["Eye-catching (perfect for completed long latency tasks)"],
     cons: ["Not scalable", "Takes up a lot of real estate"],
   },
   {
-    img: `${IMG}/entry-02-separate-page.mp4`,
+    img: `${IMG}/entry-02-separate-page-ui.mp4`,
     title: "Separate Investigations page",
     pros: ["Scalable and easier to navigate"],
     cons: ["Duplicated content \u2014 confusing for users", "Extra step in the workflow"],
   },
   {
-    img: `${IMG}/entry-03-filter-cards.webp`,
+    img: `${IMG}/entry-03-filter-cards-ui.webp`,
     title: "Filter cards",
     pros: ["Latency problem solved without information redundancy"],
     cons: [
@@ -101,7 +101,7 @@ const contentExplorations = [
 
 const rootCauseExplorations = [
   {
-    img: `${IMG}/rootcause-01-multiple-pages.webp`,
+    img: `${IMG}/rootcause-01-multiple-pages-ui.webp`,
     title: "Multiple pages for root causes and solutions",
     pros: [
       "Users are able to review all potential root causes before diving into one",
@@ -113,7 +113,7 @@ const rootCauseExplorations = [
     ],
   },
   {
-    img: `${IMG}/rootcause-02-three-column.webp`,
+    img: `${IMG}/rootcause-02-three-column-ui.webp`,
     title: "Three-column view",
     pros: [
       "All information is viewable at a glance immediately",
@@ -128,17 +128,17 @@ const rootCauseExplorations = [
 
 const keyFlows = [
   {
-    img: `${IMG}/flow-01-create-investigations.mp4`,
+    img: `${IMG}/flow-01-create-investigations-ui.mp4`,
     title: "Create investigations for alerts and monitor Splunk AI\u2019s progress",
     body: "Choose which alerts to begin investigations for, and initiate a long-latency task.",
   },
   {
-    img: `${IMG}/flow-02-examine-root-cause.webp`,
+    img: `${IMG}/flow-02-examine-root-cause-ui.webp`,
     title: "Examine the root cause and associated details",
     body: "View important information about the root cause of the issue, how this has affected related entities, and the checks performed by Splunk AI.",
   },
   {
-    img: `${IMG}/flow-03-auto-apply.mp4`,
+    img: `${IMG}/flow-03-auto-apply-ui.mp4`,
     title: "Auto-apply a suggested solution",
     body: "Explore multiple recommended suggestions, and auto-apply one of choice.",
   },
@@ -176,7 +176,7 @@ const toc = [
   active="work"
   toc={toc}
 >
-  <CaseStudy>
+  <CaseStudy ground={artOf("splunk", grounds)?.ground}>
     <CaseHeader
       banner={artOf("splunk", grounds)}
       title="Splunk self-healing pipeline"
@@ -271,7 +271,7 @@ const toc = [
       <CaseSection sub label="Final pick" heading="Hybrid approach: status cards + separate filter">
         <Columns>
           <Figure
-            src={`${IMG}/entry-final-hybrid.webp`}
+            src={`${IMG}/entry-final-hybrid-ui.webp`}
             alt="Final entry point design: hybrid status cards with separate filter"
             span={2}
           />
@@ -320,7 +320,7 @@ const toc = [
       >
         <Columns>
           <Figure
-            src={`${IMG}/content-initial-handoff.mp4`}
+            src={`${IMG}/content-initial-handoff-ui.mp4`}
             alt="Initial prototype handoff with critique annotations"
             span={2}
           />
@@ -416,7 +416,7 @@ const toc = [
         heading="We decided to reduce the scope to just high confidence one root cause per issue to avoid overwhelming users."
       >
         <Figure
-          src={`${IMG}/rootcause-final-linear.webp`}
+          src={`${IMG}/rootcause-final-linear-ui.webp`}
           alt="Final solution: single root cause per issue in linear format"
           size="two-thirds"
         />

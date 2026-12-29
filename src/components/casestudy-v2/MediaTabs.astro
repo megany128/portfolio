@@ -50,7 +50,7 @@ const ground = panel ? (Astro.props.ground ?? groundOfTone(toneOf(items[0]!.src)
     }
   </div>
 
-  <div class="tabs__stage" data-pet-ledge data-panel={panel ? "" : undefined} data-ground={ground}>
+  <div class="tabs__stage" data-pet-ledge data-panel={panel ? "" : undefined} data-ground={ground} data-ground-auto={panel && !Astro.props.ground ? "" : undefined}>
     {
       items.map((item, i) => {
         const [width, height] = MEDIA_SIZES[item.src] ?? [];

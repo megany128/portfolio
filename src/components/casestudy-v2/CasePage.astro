@@ -5,6 +5,7 @@
 */
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import CaseStudy from "./CaseStudy.astro";
+import { artOf } from "../../lib/work";
 import BlockRenderer from "./BlockRenderer.astro";
 import { tocOf, type CaseDoc } from "../../lib/case-blocks";
 import type { Ground } from "../../lib/grounds";
@@ -19,7 +20,7 @@ const { doc, noindex = false, grounds } = Astro.props;
 ---
 
 <SiteLayout title={doc.title} description={doc.description} active="work" toc={tocOf(doc)} noindex={noindex}>
-  <CaseStudy>
+  <CaseStudy ground={artOf(doc.slug, grounds)?.ground}>
     <BlockRenderer blocks={doc.blocks} slug={doc.slug} grounds={grounds} />
   </CaseStudy>
 </SiteLayout>
