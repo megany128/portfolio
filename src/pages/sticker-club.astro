@@ -99,7 +99,10 @@ const PAST = await getPastCards(Astro);
        (and before the bottom of the section) instead of being cut off. */
     --club-edge: clamp(var(--page-pad), 5vw, var(--space-16));
     margin-inline: calc(var(--page-pad) * -1);
-    padding: calc(var(--space-10) + var(--space-2)) var(--page-pad) calc(var(--space-30) + var(--space-16));
+    /* At the top they run up under the header: the section starts where the header ends,
+       and makes up the page's own gap in its padding. */
+    margin-top: calc(var(--page-top) * -1);
+    padding: calc(var(--page-top) + var(--space-10) + var(--space-2)) var(--page-pad) calc(var(--space-30) + var(--space-16));
     overflow: clip;
     mask-image:
       linear-gradient(to right, transparent, #000 var(--club-edge), #000 calc(100% - var(--club-edge)), transparent),
@@ -189,7 +192,7 @@ const PAST = await getPastCards(Astro);
   /* With no card yet, earlier visitors' cards have the whole section: the window, less the top
      of the footer, where the pet is to be found. */
   .club[data-mode="empty"] {
-    min-height: max(var(--card-w), 100svh - var(--header-h) - var(--space-16) - var(--space-10));
+    min-height: calc(max(var(--card-w), 100svh - var(--header-h) - var(--space-16) - var(--space-10)) + var(--page-top));
   }
   .club[data-mode="empty"] .club__stage {
     display: none;
