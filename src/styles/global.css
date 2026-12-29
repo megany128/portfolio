@@ -23,6 +23,22 @@
     overflow-x: clip;
   }
 
+  /* A fine grain over the whole site, as on printed paper. It is only a picture laid on
+     top: nothing under it is changed, and it takes no clicks. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-grain);
+    pointer-events: none;
+    background-image: var(--texture-site-grain);
+  }
+  @media print {
+    body::after {
+      display: none;
+    }
+  }
+
   /* Selected text takes the visitor's accent over a light tint of it. */
   ::selection {
     background: color-mix(in srgb, var(--accent) 16%, transparent);
