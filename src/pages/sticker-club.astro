@@ -247,6 +247,7 @@ const PAST = await getPastCards(Astro);
      so the cards behind do not show through it. */
   .club__drift--yours :global(.card) {
     --card-bg: var(--color-paper);
+    --card-texture: none;
     color: var(--color-mute);
     outline: calc(var(--border-hairline) * 2) dashed var(--color-mute-on-ink);
     outline-offset: calc(var(--border-hairline) * -2);
