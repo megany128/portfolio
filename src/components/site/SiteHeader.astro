@@ -20,13 +20,13 @@ const Tag = specimen ? "div" : "header";
 ---
 
 <Tag class="site-header" data-notify={notify ? "" : undefined}>
-  <a class="site-header__mark link t-label" href="/">Megan Yap</a>
+  <a class="site-header__mark link t-body" href="/">Megan Yap</a>
 
   <nav class="site-header__nav" aria-label={specimen ? undefined : "Primary"}>
     {
       NAV.map((item) => (
         <a
-          class="site-header__link nav-link t-label"
+          class="site-header__link nav-link t-body"
           href={item.href}
           aria-current={active === item.key ? "page" : undefined}
           data-nav={item.key}

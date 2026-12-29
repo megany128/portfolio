@@ -134,14 +134,14 @@
     text-wrap: balance;
   }
 
-  /* 14/20 mono caps — navigation and section labels. */
+  /* 14/20 caps — section labels. */
   .t-label {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     line-height: var(--text-label--line-height);
     font-weight: var(--font-weight-regular);
     font-style: normal;
-    font-variation-settings: normal;
+    font-variation-settings: "opsz" var(--opsz-text);
     text-transform: uppercase;
   }
 

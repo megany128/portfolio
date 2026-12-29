@@ -173,10 +173,11 @@ const onSlot = (id: StickerId) => found.includes(id) && !placements[id];
     text-overflow: ellipsis;
   }
   .card__date {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: var(--card-date);
     line-height: var(--card-date-lh);
-    font-variation-settings: normal;
+    font-variation-settings: "opsz" var(--opsz-text);
+    font-variant-numeric: tabular-nums;
     color: var(--card-meta);
   }
   .card__drawing {

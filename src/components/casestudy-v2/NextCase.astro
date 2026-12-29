@@ -32,6 +32,8 @@ const { title, href, blurb, image } = Astro.props;
   .next {
     position: relative;
     padding-top: var(--space-10);
+    /* With the page's own foot, as much room below the card as above it. */
+    padding-bottom: var(--space-3);
     border-top: var(--border-hairline) solid var(--color-line);
   }
   /* Picture and words on the page's two-column grid. */
@@ -78,7 +80,7 @@ const { title, href, blurb, image } = Astro.props;
   .next :global(.next__hat) {
     position: absolute;
     right: 0;
-    bottom: 0;
+    bottom: var(--space-3);
   }
 
   @media (max-width: 560px) {

@@ -1,6 +1,4 @@
 /* Self-hosted, variable. DM Sans carries the optical-size axis the design
-   uses (14 for text, 9 for asides); Fragment Mono is the label face. */
+   uses (14 for text, 9 for asides). */
 @import "@fontsource-variable/dm-sans/opsz.css";
 @import "@fontsource-variable/dm-sans/opsz-italic.css";
-@import "@fontsource/fragment-mono/latin-400.css";
-@import "@fontsource/fragment-mono/latin-ext-400.css";

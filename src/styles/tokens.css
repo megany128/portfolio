@@ -56,7 +56,6 @@
 
   /* ── Type ──────────────────────────────────────────────────────────── */
   --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --text-body: 0.875rem; /* 14 */
   --text-body--line-height: 1.25rem; /* 20 */
@@ -66,7 +65,7 @@
   --text-title--line-height: 2rem; /* 32 */
   --text-display: 2rem; /* 32, case-study section headings */
   --text-display--line-height: 2.5rem; /* 40 */
-  --text-label: 0.875rem; /* 14, mono caps */
+  --text-label: 0.875rem; /* 14, caps */
   --text-label--line-height: 1.25rem; /* 20 */
 
   --font-weight-regular: 400;

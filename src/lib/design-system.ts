@@ -7,7 +7,7 @@ export interface DsItem {
 
 export const DS_ITEMS: DsItem[] = [
   { slug: "colour", title: "Colour", description: "Neutrals, the four accents and the two veils." },
-  { slug: "type", title: "Type", description: "Two families and seven roles for all text." },
+  { slug: "type", title: "Type", description: "One family and seven roles for all text." },
   { slug: "space", title: "Space", description: "One scale in multiples of 8." },
   { slug: "motion", title: "Motion", description: "Easings and durations, and when each is used." },
   { slug: "icons", title: "Icons", description: "Six glyphs drawn in the current text colour." },
