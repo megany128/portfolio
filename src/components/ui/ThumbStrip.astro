@@ -1,0 +1,143 @@
+---
+/*
+  ThumbStrip — the row of photos on About. Click one to read its caption in
+  the slot to the right of the bio. The selected photo is full strength, the
+  rest sit back.
+*/
+import Placeholder from "./Placeholder.astro";
+
+export interface Thumb {
+  src?: string;
+  alt?: string;
+  caption: string;
+  /** Marks the thumbnail whose caption is something other than text. */
+  special?: string;
+}
+interface Props {
+  thumbs: Thumb[];
+  /** id of the element that shows the caption. */
+  captionFor: string;
+  /** Index selected at first; -1 for none. */
+  selected?: number;
+}
+const { thumbs, captionFor, selected = 0 } = Astro.props;
+---
+
+<div class="thumbs" role="tablist" aria-label="Photos" data-thumbs data-caption-for={captionFor}>
+  {
+    thumbs.map((t, i) => (
+      <button
+        class="thumbs__item"
+        type="button"
+        role="tab"
+        aria-selected={i === selected ? "true" : "false"}
+        aria-controls={captionFor}
+        aria-label={t.alt || `Photo ${i + 1}`}
+        data-caption={t.caption}
+        data-special={t.special}
+        data-pet-ledge
+        tabindex={i === Math.max(selected, 0) ? 0 : -1}
+      >
+        <Placeholder class="thumbs__media" src={t.src} alt="" />
+      </button>
+    ))
+  }
+</div>
+
+<style>
+  .thumbs {
+    display: flex;
+    gap: var(--space-6);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .thumbs__item {
+    flex: none;
+    width: var(--thumb-w);
+    height: var(--thumb-h);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .thumbs__item :global(.thumbs__media) {
+    width: 100%;
+    height: 100%;
+    background: var(--color-fill-soft);
+    transition: background-color var(--duration-base) var(--ease-hover);
+  }
+  .thumbs__item :global(.thumbs__media img) {
+    opacity: 0.45;
+    transition: opacity var(--duration-base) var(--ease-hover);
+  }
+  .thumbs__item[aria-selected="true"] :global(.thumbs__media) {
+    background: var(--color-fill);
+  }
+  .thumbs__item[aria-selected="true"] :global(.thumbs__media img) {
+    opacity: 1;
+  }
+  .thumbs__item:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .thumbs__item:hover :global(.thumbs__media) {
+      background: var(--color-fill);
+    }
+    .thumbs__item:hover :global(.thumbs__media img) {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thumbs__item:active {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  function wire() {
+    document.querySelectorAll<HTMLElement>("[data-thumbs]").forEach((strip) => {
+      if (strip.dataset.wired) return;
+      strip.dataset.wired = "1";
+      const items = Array.from(strip.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const panel = document.getElementById(strip.dataset.captionFor ?? "");
+      const text = panel?.querySelector<HTMLElement>("[data-caption-text]") ?? null;
+      let timer = 0;
+
+      const select = (btn: HTMLButtonElement, focus = false) => {
+        items.forEach((b) => {
+          const on = b === btn;
+          b.setAttribute("aria-selected", on ? "true" : "false");
+          b.tabIndex = on ? 0 : -1;
+        });
+        if (focus) btn.focus();
+        if (panel) {
+          const special = btn.dataset.special;
+          if (special) panel.dataset.special = special;
+          else delete panel.dataset.special;
+        }
+        if (text) {
+          // Blur bridges the swap so it reads as one caption changing.
+          text.setAttribute("data-swapping", "");
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            text.textContent = btn.dataset.caption ?? "";
+            text.removeAttribute("data-swapping");
+          }, 110);
+        }
+        strip.dispatchEvent(
+          new CustomEvent("thumbs:select", { bubbles: true, detail: { index: items.indexOf(btn) } }),
+        );
+      };
+
+      items.forEach((btn, i) => {
+        btn.addEventListener("click", () => select(btn));
+        // Arrow keys move the selection; no animation delay on keyboard.
+        btn.addEventListener("keydown", (e) => {
+          const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          if (!dir) return;
+          e.preventDefault();
+          select(items[(i + dir + items.length) % items.length]!, true);
+        });
+      });
+    });
+  }
+  document.addEventListener("astro:page-load", wire);
+</script>

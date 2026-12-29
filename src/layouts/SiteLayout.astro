@@ -1,0 +1,149 @@
+---
+/*
+  SiteLayout — the shell every redesigned page sits in: header, optional bio
+  rail, content, accent footer, pet and cursor.
+*/
+import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
+import SiteHeader from "../components/site/SiteHeader.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
+import Rail from "../components/site/Rail.astro";
+import Pet from "../components/site/Pet.astro";
+import Games from "../components/games/Games.astro";
+import Cursor from "../components/site/Cursor.astro";
+import { ACCENTS, type NavKey } from "../lib/site";
+import { getLocation } from "../lib/site-server";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  active?: NavKey | null;
+  /** Show the bio rail on the left (Work, About). */
+  rail?: boolean;
+  canonical?: string;
+  noindex?: boolean;
+}
+
+const {
+  title = "Megan Yap",
+  description = "Megan Yap is a designer and builder who loves tinkering with delightful software.",
+  image = "/og.png",
+  active = null,
+  rail = true,
+  canonical,
+  noindex = false,
+} = Astro.props;
+
+/* Where Megan is right now; set on the admin page. */
+const location = rail ? await getLocation(Astro) : null;
+
+const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
+const ogImageUrl = new URL(image, Astro.site).href;
+
+/* Runs before first paint so the accent never flashes. A visitor keeps the
+   accent they were dealt. */
+const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS)};function apply(){var a=null;try{a=localStorage.getItem(K)}catch(e){}if(A.indexOf(a)<0){a=A[Math.floor(Math.random()*A.length)];try{localStorage.setItem(K,a)}catch(e){}}document.documentElement.dataset.accent=a;var u=false;try{var c=JSON.parse(localStorage.getItem("club:v1")||"{}");u=(c.found||[]).some(function(i){return (c.seen||[]).indexOf(i)<0})}catch(e){}document.documentElement.toggleAttribute("data-club-unseen",u)}apply();document.addEventListener("astro:after-swap",apply)})();`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonicalUrl} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:site_name" content="Megan Yap" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <link rel="icon" type="image/png" href="/portfolio-logo.png" />
+    <title>{title}</title>
+    <script is:inline set:html={accentScript} />
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip-link t-label" href="#main">Skip to content</a>
+    <SiteHeader active={active} />
+    <div class="page" data-rail={rail ? "" : undefined}>
+      {rail && <Rail city={location?.city} timeZone={location?.timeZone} />}
+      <main id="main" class="page__main">
+        <slot />
+      </main>
+    </div>
+    <div class="pet-ground" data-pet-ground aria-hidden="true"></div>
+    <SiteFooter active={active} />
+    <slot name="after" />
+    <Pet />
+    <Games />
+    <Cursor />
+  </body>
+</html>
+
+<style is:global>
+  .skip-link {
+    position: absolute;
+    left: var(--page-pad);
+    top: var(--space-2);
+    z-index: var(--z-cursor);
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  .page {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: var(--rail-gap);
+    /* 16 between header and the content row, plus the row's own 12 */
+    padding: calc(var(--space-4) + var(--space-3)) var(--page-pad);
+  }
+  .page__main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  @media (max-width: 1100px) {
+    .page {
+      gap: var(--space-10);
+    }
+  }
+  @media (max-width: 900px) {
+    .page {
+      flex-direction: column;
+    }
+  }
+
+  /* Page changes are frequent: keep them quick and keep the header still. */
+  .site-header {
+    view-transition-name: site-header;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--duration-fast);
+  }
+  ::view-transition-group(site-header) {
+    animation: none;
+  }
+  ::view-transition-old(site-header) {
+    display: none;
+  }
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+</style>

@@ -1,0 +1,235 @@
+---
+/*
+  MediaTabs — several images or videos in one place, one shown at a time,
+  chosen from a list of plain text tabs. Only the chosen video plays.
+  `layout="below"` puts mono tabs under the media; `layout="side"` puts a
+  list of titled tabs beside it (two thirds / one third).
+*/
+import { MEDIA_SIZES } from "./media-sizes";
+
+interface Item {
+  label: string;
+  /** A line of description under the label (side layout). */
+  body?: string;
+  src: string;
+  alt: string;
+  poster?: string;
+}
+interface Props {
+  items: Item[];
+  /** Names the group for assistive tech. */
+  name: string;
+  layout?: "below" | "side";
+  size?: "full" | "two-thirds" | "half" | "third";
+}
+const { items, name, layout = "below", size = "full" } = Astro.props;
+---
+
+<div class="tabs" data-media-tabs data-layout={layout} data-size={size}>
+  <div class="tabs__list" role="tablist" aria-label={name}>
+    {
+      items.map((item, i) => (
+        <button
+          class="tabs__tab"
+          type="button"
+          role="tab"
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? 0 : -1}
+          data-tab
+        >
+          <span class:list={["tabs__label", item.body ? "t-body" : "t-label"]}>{item.label}</span>
+          {item.body && <span class="tabs__body t-body c-mute">{item.body}</span>}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="tabs__stage" data-pet-ledge>
+    {
+      items.map((item, i) => {
+        const [width, height] = MEDIA_SIZES[item.src] ?? [];
+        return item.src.endsWith(".mp4") ? (
+          <video
+            src={item.src}
+            poster={item.poster}
+            width={width}
+            height={height}
+            loop
+            muted
+            playsinline
+            preload={i === 0 ? "auto" : "metadata"}
+            aria-label={item.alt}
+            data-media
+            data-active={i === 0 ? "" : undefined}
+          />
+        ) : (
+          <img
+            src={item.src}
+            alt={item.alt}
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+            data-media
+            data-active={i === 0 ? "" : undefined}
+          />
+        );
+      })
+    }
+  </div>
+</div>
+
+<style>
+  .tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .tabs[data-layout="below"][data-size="two-thirds"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3 * 2 + var(--grid-gap-x));
+  }
+  .tabs[data-layout="below"][data-size="half"] {
+    max-width: calc((100% - var(--grid-gap-x)) / 2);
+  }
+  .tabs[data-layout="below"][data-size="third"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3);
+  }
+
+  /* Every item sits in the same cell, so the block never changes height. */
+  .tabs__stage {
+    display: grid;
+    min-width: 0;
+  }
+  .tabs__stage > * {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    align-self: start;
+    visibility: hidden;
+  }
+  .tabs__stage > [data-active] {
+    visibility: visible;
+  }
+
+  .tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-6);
+  }
+  /* Below: the tabs come first in the markup and sit under the media. */
+  .tabs[data-layout="below"] .tabs__list {
+    order: 1;
+  }
+  .tabs__tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .tabs__label {
+    color: var(--color-mute);
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  .tabs__tab[aria-selected="true"] .tabs__label,
+  .tabs__tab:active .tabs__label {
+    color: var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tabs__tab:hover .tabs__label {
+      color: var(--color-ink);
+    }
+  }
+
+  /* Side: the list takes two thirds, the media the last third. */
+  .tabs[data-layout="side"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    row-gap: var(--space-4);
+    align-items: start;
+  }
+  .tabs[data-layout="side"] .tabs__list {
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+  }
+  .tabs[data-layout="side"] .tabs__stage {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  @media (max-width: 560px) {
+    .tabs[data-layout="below"][data-size] {
+      max-width: none;
+    }
+    .tabs[data-layout="side"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tabs[data-layout="side"] .tabs__list,
+    .tabs[data-layout="side"] .tabs__stage {
+      grid-column: auto;
+      grid-row: auto;
+    }
+  }
+</style>
+
+<script>
+  function wire() {
+    document.querySelectorAll<HTMLElement>("[data-media-tabs]").forEach((root) => {
+      if (root.dataset.wired) return;
+      root.dataset.wired = "1";
+
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+      const media = Array.from(root.querySelectorAll<HTMLElement>("[data-media]"));
+      if (!tabs.length || tabs.length !== media.length) return;
+
+      let active = 0;
+      const show = (index: number) => {
+        active = (index + media.length) % media.length;
+        tabs.forEach((tab, i) => {
+          tab.setAttribute("aria-selected", i === active ? "true" : "false");
+          tab.tabIndex = i === active ? 0 : -1;
+        });
+        media.forEach((el, i) => {
+          el.toggleAttribute("data-active", i === active);
+          if (!(el instanceof HTMLVideoElement)) return;
+          if (i === active) {
+            // After a page swap a video can sit stalled with nothing fetched.
+            if (el.readyState === 0) el.load();
+            el.currentTime = 0;
+            el.play().catch(() => {});
+          } else {
+            el.pause();
+          }
+        });
+      };
+
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => show(i));
+        tab.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          e.preventDefault();
+          show(active + (e.key === "ArrowLeft" ? -1 : 1));
+          tabs[active]?.focus();
+        });
+      });
+
+      // A video that starts on its own while hidden goes back to sleep.
+      media.forEach((el, i) => {
+        if (el instanceof HTMLVideoElement) {
+          el.addEventListener("play", () => {
+            if (i !== active) el.pause();
+          });
+        }
+      });
+
+      show(0);
+    });
+  }
+  document.addEventListener("astro:page-load", wire);
+</script>

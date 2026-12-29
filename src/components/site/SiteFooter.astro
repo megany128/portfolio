@@ -1,0 +1,229 @@
+---
+/*
+  SiteFooter — the accent band: quote, site map, contact. The pet lives on
+  its floor until someone lets it out.
+*/
+import Icon from "../ui/Icon.astro";
+import {
+  NAV,
+  EMAIL,
+  SOCIALS,
+  RESUME_URL,
+  OLD_PORTFOLIO_URL,
+  FOOTER_QUOTE,
+  type NavKey,
+} from "../../lib/site";
+
+interface Props {
+  active?: NavKey | null;
+  specimen?: boolean;
+}
+const { active = null, specimen = false } = Astro.props;
+const Tag = specimen ? "div" : "footer";
+
+const links = [
+  ...NAV.map((n) => ({ ...n, external: false })),
+  { key: "design-system" as NavKey, label: "Design System", href: "/design-system", external: false },
+  { key: "resume" as const, label: "Resume", href: RESUME_URL, external: true },
+];
+---
+
+<Tag class="site-footer-wrap" data-surface="accent" data-footer-root={specimen ? undefined : ""}>
+<div class="site-footer">
+  <p class="site-footer__quote t-quote">{FOOTER_QUOTE}</p>
+
+  <nav class="site-footer__nav" aria-label={specimen ? undefined : "Footer"}>
+    {
+      links.map((l) => (
+        <a
+          class="nav-link t-label"
+          href={l.href}
+          aria-current={active === l.key ? "page" : undefined}
+          target={l.external ? "_blank" : undefined}
+          rel={l.external ? "noopener" : undefined}
+        >
+          {l.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="site-footer__contact">
+    <div class="site-footer__reach">
+      <div>
+        <p class="site-footer__hello t-body" data-copy-label data-idle="Let’s chat!" data-done="Copied!">
+          Let’s chat!
+        </p>
+        <button class="site-footer__email t-lead" type="button" data-copy={EMAIL} aria-label={`Copy ${EMAIL}`}>
+          {EMAIL}
+          <Icon name="copy" />
+        </button>
+      </div>
+      <div class="site-footer__icons">
+        <a class="icon-link" href={SOCIALS.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">
+          <Icon name="linkedin" />
+        </a>
+        <a class="icon-link" href={SOCIALS.x} target="_blank" rel="noopener" aria-label="X">
+          <Icon name="x" />
+        </a>
+        <a class="icon-link" href={SOCIALS.github} target="_blank" rel="noopener" aria-label="GitHub">
+          <Icon name="github" />
+        </a>
+      </div>
+    </div>
+    <a class="link-quiet t-aside" href={OLD_PORTFOLIO_URL}>Visit the old portfolio</a>
+  </div>
+</div>
+</Tag>
+
+<style>
+  /* The wrapper is the query container, so the footer lays itself out from
+     the room it actually has (the page, or a specimen box). */
+  .site-footer-wrap {
+    position: relative;
+    container-type: inline-size;
+    background: var(--accent);
+    transition: background-color var(--duration-slow) var(--ease-hover);
+  }
+  .site-footer {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--footer-gap);
+    min-height: var(--footer-h);
+    padding: var(--space-6) var(--page-pad);
+    color: var(--accent-soft);
+  }
+
+  .site-footer__quote {
+    flex: none;
+    width: var(--footer-quote-w);
+    max-width: 100%;
+    color: var(--color-paper);
+  }
+
+  .site-footer__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .site-footer__contact {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-6);
+    min-height: calc(var(--footer-h) - var(--space-6) * 2);
+  }
+  .site-footer__reach {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .site-footer__hello {
+    transition:
+      filter var(--duration-base) var(--ease-hover),
+      opacity var(--duration-base) var(--ease-hover);
+  }
+  .site-footer__hello[data-swapping] {
+    filter: blur(2px);
+    opacity: 0.4;
+  }
+  .site-footer__email {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-paper);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .site-footer__email :global(.icon) {
+    color: var(--accent-soft);
+    transition: color var(--duration-fast) var(--ease-hover);
+  }
+  .site-footer__email:active {
+    transform: scale(0.97);
+  }
+
+  .site-footer__icons {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .site-footer__email:active :global(.icon) {
+    color: var(--color-paper);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .site-footer__email:hover :global(.icon) {
+      color: var(--color-paper);
+    }
+  }
+
+  @container (max-width: 1180px) {
+    .site-footer {
+      gap: var(--space-16);
+      justify-content: space-between;
+    }
+    .site-footer__quote {
+      flex: 0 1 var(--footer-quote-w);
+      width: auto;
+    }
+  }
+  @container (max-width: 760px) {
+    .site-footer {
+      flex-wrap: wrap;
+      gap: var(--space-10);
+      justify-content: flex-start;
+      /* room for the pet to pace along the floor */
+      padding-bottom: var(--space-16);
+    }
+    .site-footer__quote {
+      flex-basis: 100%;
+    }
+    .site-footer__contact {
+      min-height: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__email:active {
+      transform: none;
+    }
+    .site-footer__hello[data-swapping] {
+      filter: none;
+    }
+  }
+</style>
+
+<script>
+  /* Copy the email; the "Let's chat!" line confirms it, then settles back. */
+  function wire() {
+    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = "1";
+      const label = btn.parentElement?.querySelector<HTMLElement>("[data-copy-label]");
+      let timer = 0;
+      const swap = (text: string) => {
+        if (!label) return;
+        label.setAttribute("data-swapping", "");
+        window.setTimeout(() => {
+          label.textContent = text;
+          label.removeAttribute("data-swapping");
+        }, 110);
+      };
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy ?? "");
+        } catch {
+          window.location.href = `mailto:${btn.dataset.copy}`;
+          return;
+        }
+        window.clearTimeout(timer);
+        swap(label?.dataset.done ?? "Copied!");
+        timer = window.setTimeout(() => swap(label?.dataset.idle ?? ""), 1800);
+      });
+    });
+  }
+  document.addEventListener("astro:page-load", wire);
+</script>

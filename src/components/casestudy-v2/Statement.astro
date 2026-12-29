@@ -1,0 +1,33 @@
+---
+/*
+  Statement — a sentence set apart from the prose: a problem statement, a
+  goal, an insight, or a quote. `accent` marks the one that matters most on
+  the page.
+*/
+interface Props {
+  label?: string;
+  accent?: boolean;
+  quote?: boolean;
+}
+const { label, accent = false, quote = false } = Astro.props;
+const Text = quote ? "blockquote" : "p";
+---
+
+<div class="statement">
+  {label && <p class="t-label c-mute">{label}</p>}
+  <Text class:list={[quote ? "t-aside" : "t-body", accent ? "t-strong c-accent" : "c-ink"]}>
+    <slot />
+  </Text>
+</div>
+
+<style>
+  .statement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  /* Inside the highlight every word already carries the emphasis. */
+  .statement :global(.c-accent strong) {
+    color: inherit;
+  }
+</style>

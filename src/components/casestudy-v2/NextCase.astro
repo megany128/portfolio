@@ -1,0 +1,36 @@
+---
+/* NextCase — the pointer to the next case study at the foot of the page.
+   One of the pet's hats waits here for anyone who reads to the end. */
+import HatSpot from "../ui/HatSpot.astro";
+interface Props {
+  title: string;
+  href: string;
+  blurb?: string;
+}
+const { title, href, blurb } = Astro.props;
+---
+
+<nav class="next" aria-label="Next case study">
+  <p class="t-label c-mute">Next up</p>
+  <a class="link" href={href}>{title}</a>
+  {blurb && <p>{blurb}</p>}
+  <HatSpot hat="party" class="next__hat" />
+</nav>
+
+<style>
+  .next {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  .next .t-label {
+    margin-bottom: var(--space-1);
+  }
+  .next :global(.next__hat) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+</style>

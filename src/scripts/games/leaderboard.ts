@@ -1,0 +1,244 @@
+/*
+  The results panel both games end on: the score, a name field to save it,
+  the top ten, and "Play again" / "Close". The markup lives in Games.astro.
+*/
+import { getClub } from "../../lib/club";
+import { GAME_NAMES, type GameId } from "./session";
+
+interface ScoreEntry {
+  name: string;
+  score: number;
+}
+
+export interface ResultsOptions {
+  game: GameId;
+  score: number;
+  /** A line under the score, shown until a save replaces it. */
+  message?: string;
+  /** "Play again" was chosen. The panel is already closed. */
+  onAgain: () => void;
+  /** Closed any other way (Close, Escape, navigation). */
+  onClose: () => void;
+}
+
+const NAME_MAX = 24;
+const SCORE_MAX = 100_000;
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+/** The name last saved in this visit, so a second game doesn't ask again. */
+let lastName: string | null = null;
+
+/** The server's reasons, in plain words. */
+function reason(status: number, body: string): string {
+  if (status === 429) return "Too many scores from here for now — try again later";
+  const text = body.trim();
+  if (text === "Invalid name") return "That name can’t be used. Try 1 to 24 characters.";
+  if (text === "Please choose a different name") return "Please choose a different name.";
+  if (text === "Invalid score") return "That score can’t be saved.";
+  return "The score couldn’t be saved. Try again.";
+}
+
+/**
+ * Opens the panel. Returns a function that closes it (as "Close" would).
+ */
+export function openResults(opts: ResultsOptions): () => void {
+  const root = document.querySelector<HTMLElement>("[data-results]");
+  if (!root) {
+    opts.onClose();
+    return () => {};
+  }
+  const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-results-${name}]`)!;
+  const panel = find("panel");
+  const form = find<HTMLFormElement>("form");
+  const input = find<HTMLInputElement>("name");
+  const save = find<HTMLButtonElement>("save");
+  const status = find("status");
+  const note = find("note");
+  const board = find("board");
+  const again = find<HTMLButtonElement>("again");
+  const closeButton = find<HTMLButtonElement>("close");
+
+  const score = Math.max(0, Math.min(SCORE_MAX, Math.round(opts.score)));
+  const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const requests = new AbortController();
+  let closed = false;
+  let saving = false;
+
+  find("game").textContent = GAME_NAMES[opts.game];
+  find("score").textContent = String(score);
+  status.textContent = opts.message ?? "";
+  form.hidden = score === 0;
+  input.value = (lastName ?? getClub().name ?? "").slice(0, NAME_MAX);
+  save.disabled = false;
+
+  /** Rows are built with textContent only: names come from other visitors. */
+  function row(rank: number, entry: ScoreEntry, own: boolean) {
+    const li = document.createElement("li");
+    li.className = "game-results__row";
+    if (own) li.dataset.own = "";
+    const cells: [string, string][] = [
+      ["game-results__rank t-label", String(rank)],
+      ["game-results__who", entry.name],
+      ["game-results__points t-label", String(entry.score)],
+    ];
+    for (const [className, text] of cells) {
+      const span = document.createElement("span");
+      span.className = className;
+      span.textContent = text;
+      li.append(span);
+    }
+    return li;
+  }
+
+  function showBoard(scores: ScoreEntry[], own?: { rank: number; name: string }) {
+    board.replaceChildren(...scores.map((entry, i) => row(i + 1, entry, own?.rank === i + 1)));
+    // Saved, but below the top ten: show the visitor's own row under it.
+    if (own && own.rank > scores.length) {
+      board.append(row(own.rank, { name: own.name, score }, true));
+    }
+    board.hidden = board.childElementCount === 0;
+    note.textContent = board.hidden ? "No scores yet" : "";
+    note.hidden = !board.hidden;
+  }
+
+  function showNote(text: string) {
+    board.replaceChildren();
+    board.hidden = true;
+    note.textContent = text;
+    note.hidden = false;
+  }
+
+  async function load() {
+    showNote("Loading scores…");
+    try {
+      const res = await fetch(`/api/scores?game=${opts.game}`, { signal: requests.signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { scores?: ScoreEntry[] };
+      if (!closed && !form.dataset.saved) showBoard(data.scores ?? []);
+    } catch {
+      if (!closed && !form.dataset.saved) showNote("The scores couldn’t be loaded.");
+    }
+  }
+
+  async function submit(e: Event) {
+    e.preventDefault();
+    if (saving || closed) return;
+    const name = input.value.replace(/\s+/g, " ").trim();
+    if (!name) {
+      status.textContent = "Add a name to save your score.";
+      input.focus();
+      return;
+    }
+    saving = true;
+    save.disabled = true;
+    status.textContent = "Saving…";
+    try {
+      const res = await fetch("/api/scores", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ game: opts.game, name, score }),
+        signal: requests.signal,
+      });
+      if (closed) return;
+      if (!res.ok) {
+        status.textContent = reason(res.status, await res.text().catch(() => ""));
+        return;
+      }
+      const data = (await res.json()) as { scores?: ScoreEntry[]; rank?: number | null };
+      if (closed) return;
+      if (typeof data.rank !== "number") {
+        status.textContent = "The score couldn’t be saved. Try again.";
+        return;
+      }
+      lastName = name;
+      form.dataset.saved = "";
+      form.hidden = true;
+      showBoard(data.scores ?? [], { rank: data.rank, name });
+      status.textContent = `Saved. You’re number ${data.rank}.`;
+      again.focus();
+    } catch {
+      if (!closed) status.textContent = "The leaderboard can’t be reached. Your score is still here — try again.";
+    } finally {
+      saving = false;
+      save.disabled = false;
+    }
+  }
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    // Keep focus inside the panel.
+    const stops = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      (el) => !el.closest("[hidden]"),
+    );
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (!first || !last) return;
+    const at = document.activeElement;
+    if (!panel.contains(at) || at === panel) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (e.shiftKey && at === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && at === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function teardown() {
+    closed = true;
+    requests.abort();
+    document.removeEventListener("keydown", onKeydown, true);
+    form.removeEventListener("submit", submit);
+    again.removeEventListener("click", playAgain);
+    closeButton.removeEventListener("click", close);
+    root!.hidden = true;
+    delete root!.dataset.open;
+    delete form.dataset.saved;
+    board.replaceChildren();
+    if (returnTo?.isConnected && returnTo !== document.body) returnTo.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (closed) return;
+    teardown();
+    opts.onClose();
+  }
+
+  function playAgain() {
+    if (closed) return;
+    teardown();
+    opts.onAgain();
+  }
+
+  document.addEventListener("keydown", onKeydown, true);
+  form.addEventListener("submit", submit);
+  again.addEventListener("click", playAgain);
+  closeButton.addEventListener("click", close);
+
+  root.hidden = false;
+  // Next frame, so the entrance transition has a starting state to leave.
+  requestAnimationFrame(() => {
+    if (!closed) root.dataset.open = "";
+  });
+
+  // The name field takes focus, except on touch, where the keyboard it
+  // summons would cover the score, and when there is nothing to save.
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  if (score === 0) again.focus({ preventScroll: true });
+  else if (touch) panel.focus({ preventScroll: true });
+  else {
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+
+  void load();
+  return close;
+}

@@ -1,0 +1,66 @@
+---
+/*
+  PetSprite — the little square pet, a square ink body, two legs that
+  tuck under it, two square eyes. Scales from its width.
+  `walking` runs the leg stomp; the engine in Pet.astro toggles it.
+*/
+interface Props {
+  walking?: boolean;
+  class?: string;
+}
+const { walking = false, class: className } = Astro.props;
+---
+
+<svg
+  class:list={["pet-sprite", className]}
+  data-walking={walking ? "" : undefined}
+  viewBox="0 0 30 35.512"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  <rect class="pet-sprite__leg pet-sprite__leg--l" x="5" y="26" width="6.951" height="9.512"></rect>
+  <rect class="pet-sprite__leg pet-sprite__leg--r" x="19.269" y="26" width="6.951" height="9.512"></rect>
+  <rect class="pet-sprite__body" x="0" y="0" width="30" height="30"></rect>
+  <g class="pet-sprite__eyes">
+    <rect class="pet-sprite__eye" x="6.95" y="12.34" width="4.39" height="4.39"></rect>
+    <rect class="pet-sprite__eye" x="18.657" y="12.34" width="4.39" height="4.39"></rect>
+  </g>
+</svg>
+
+<style>
+  .pet-sprite {
+    display: block;
+    width: var(--pet-w);
+    height: auto;
+    overflow: visible;
+    color: var(--color-ink);
+  }
+  .pet-sprite__body,
+  .pet-sprite__leg {
+    fill: currentColor;
+  }
+  .pet-sprite__eye {
+    fill: var(--color-paper);
+  }
+  .pet-sprite__eyes {
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  /* Stompies: legs lift in turn. Stepped, like a two-frame sprite. */
+  .pet-sprite[data-walking] .pet-sprite__leg--l {
+    animation: pet-stomp 360ms steps(1, end) infinite;
+  }
+  .pet-sprite[data-walking] .pet-sprite__leg--r {
+    animation: pet-stomp 360ms steps(1, end) infinite -180ms;
+  }
+  @keyframes pet-stomp {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pet-sprite[data-walking] .pet-sprite__leg {
+      animation: none;
+    }
+  }
+</style>

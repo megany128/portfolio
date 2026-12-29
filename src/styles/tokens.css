@@ -1,119 +1,187 @@
 /*
- * Design tokens — sourced from Figma (Portfolio Jan 2026) variables.
- * Variable names mirror Figma where possible. Tailwind v4 reads variables under
- * @theme to generate utility classes.
+ * Design tokens — the single source of truth for the redesigned site.
+ * Components must use these and nothing else: no raw hex, px type sizes,
+ * easings or durations in component CSS.
+ *
+ * `static` emits every token even when unused, so the design-system page and
+ * inline styles can rely on all of them.
  */
+@theme static {
+  /* Drop Tailwind's stock palette, type scale and radii so only the
+     tokens below exist as utilities. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --ease-*: initial;
 
-@theme {
-  /* === Surfaces (paper-like cream palette) === */
-  --color-bg: #f3f1eb;             /* page background */
-  --color-bg-light: #EAE6DB;
-  --color-bg-neutral: #eee8d8;
-  --color-bg-neutral-2: #dbd4bf;
-  --color-bg-white: #ffffff;
-  --color-fg-neutral: #8a8576;
+  /* ── Neutrals ──────────────────────────────────────────────────────── */
+  --color-paper: #ffffff; /* page, text on ink and on accent */
+  --color-ink: #2f2f2f; /* primary text, pet, dark card, hover preview */
+  --color-ink-soft: #626262; /* hovered ink link, bubble text on paper */
+  --color-mute: #8e8e8e; /* secondary text, inactive nav, icons */
+  --color-mute-on-ink: #a0a0a0; /* secondary text on ink */
+  --color-line: #e9e9e9; /* hairlines */
+  --color-fill: #b7b7b7; /* image placeholder, selected thumbnail */
+  --color-fill-soft: #e4e4e4; /* unselected thumbnail */
+  --color-veil: rgb(177 177 177 / 0.25); /* speech bubble on paper */
+  --color-veil-on-accent: rgb(0 0 0 / 0.25); /* speech bubble on accent */
 
-  /* === Ink === */
-  --color-ink: #242424;            /* dark-emphasis */
-  --color-ink-dim: #666666;        /* text-dark-grey */
-  --color-ink-mute: #a2a2a2;       /* text-grey */
-  --color-ink-inverted: #ffffff;
-
-  /* === Brand: Pink === */
+  /* ── Accent palette ────────────────────────────────────────────────── */
+  /* base = surfaces and highlights · soft = quiet text on the base ·
+     deep = quiet text on a card of that colour */
   --color-pink: #bf5a7a;
-  --color-pink-0: #e599b1;
-  --color-pink-1: #eabaca;
-  --color-pink-2: #eec9d5;
+  --color-pink-soft: #eda9bf;
+  --color-pink-deep: #8b2a49;
 
-  /* === Brand: Teal === */
   --color-teal: #168b9d;
-  --color-teal-0: #76aab2;
-  --color-teal-1: #65b6c3;
-  --color-teal-3: #b3d0d5;
+  --color-teal-soft: #b3d0d5;
+  --color-teal-deep: #0a4a55;
 
-  /* === Brand: Orange === */
-  --color-orange: #cb7836;
-  --color-orange-0: #e3a06b;
-  --color-orange-1: #eebc94;
-  --color-orange-2: #f7c9a5;
-
-  /* === Brand: Green === */
   --color-green: #1a7b3f;
-  --color-green-0: #3c9b60;
-  --color-green-1: #7db592;
-  --color-green-2: #6dbd8b;
+  --color-green-soft: #7db592;
+  --color-green-deep: #09411f;
 
-  /* === Theme: Starlight (cool silver-cream for cosmic surfaces) ===
-     A neutral, silvery-cream accent used across the cosmos theme — think
-     moonlight, not gold. Used for outlines, nav text, porthole chips, and
-     anywhere we want a "quiet starlight" vs the warm cream paper palette.
-     Not part of the visitor-selectable card palette — theme-level only. */
-  --color-starlight: #d8dde8;
-  --color-starlight-0: #eef1f8;
-  --color-starlight-1: #7b849e;
-  --color-starlight-2: rgba(216, 221, 232, 0.22);
+  /* The pet's hats; the party hat is the brand pink and teal. */
+  --color-hat-yellow: #e8c84a;
+  --color-hat-leaf: #3ca564;
+  --color-hat-stem: #2a8f50;
 
-  /* === Theme: Cosmos (deep space surfaces) === */
-  --color-cosmos: #0a0d16;
-  --color-cosmos-1: #1b1f30;
-  --color-cosmos-2: #05060d;
+  --color-orange: #cb7836;
+  --color-orange-soft: #f7c9a5;
+  --color-orange-deep: #7a3f12;
 
-  /* === Typography === */
-  --font-display: "Gelica", "Cormorant Garamond", "Times New Roman", serif;
-  --font-mono: "Source Code Pro", ui-monospace, "SF Mono", Menlo, monospace;
-  /* --font-mono minus the web font, for the braille card art. Source Code Pro
-     has no braille glyphs, so it never draws the art — but listing it makes
-     every SCP weight that arrives on a cold cache re-shape all of it. */
-  --font-art: ui-monospace, "SF Mono", Menlo, monospace;
-  --font-body: "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, Roboto, "Noto Sans", sans-serif;
+  /* ── Type ──────────────────────────────────────────────────────────── */
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* H1 — Gelica Light 36 / 100% line-height */
-  --text-h1: 2.25rem;
-  --text-h1--line-height: 1;
-  --text-h1--font-weight: 300;
+  --text-body: 0.875rem; /* 14 */
+  --text-body--line-height: 1.25rem; /* 20 */
+  --text-lead: 1.125rem; /* 18 */
+  --text-lead--line-height: 1.5rem; /* 24 */
+  --text-title: 1.5rem; /* 24 */
+  --text-title--line-height: 2rem; /* 32 */
+  --text-label: 0.875rem; /* 14, mono caps */
+  --text-label--line-height: 1.25rem; /* 20 */
 
-  /* H2 — Gelica Light 24 / 100% */
-  --text-h2: 1.5rem;
-  --text-h2--line-height: 1;
-  --text-h2--font-weight: 300;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
 
-  /* Subtitle — Source Code Pro Regular 16 / 100% */
-  --text-subtitle: 1rem;
-  --text-subtitle--line-height: 1;
-  --text-subtitle--font-weight: 400;
+  /* DM Sans optical sizes used in the file. */
+  --opsz-text: 14;
+  --opsz-aside: 9;
 
-  /* Subtitle 2 — 14 / 100% */
-  --text-subtitle-2: 0.875rem;
-  --text-subtitle-2--line-height: 1;
+  /* ── Space ─────────────────────────────────────────────────────────── */
+  /* Multiples of 8; 4, 12 and 20 only where 8 is too coarse. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --space-16: 64px;
+  --space-30: 120px;
 
-  /* Body Mono — 18 / 100% */
-  --text-body-mono: 1.125rem;
-  --text-body-mono--line-height: 1;
+  /* ── Layout measures (all on the 8/4 grid) ─────────────────────────── */
+  --page-pad: 24px; /* left/right page margin */
+  --rail-w: 208px; /* bio column */
+  --rail-gap: 48px; /* bio column → content */
+  --content-w: 856px; /* reading column on text pages */
+  --grid-gap-x: 24px; /* work grid */
+  --grid-gap-y: 32px;
+  --footer-h: 200px;
+  --footer-gap: 240px; /* between footer columns */
+  --footer-quote-w: 376px;
+  --thumb-w: 152px;
+  --thumb-h: 100px;
+  --tile-ratio: 304 / 288; /* work tile image */
+  --card-w: 496px; /* visitor card on the sticker page */
+  --card-ratio: 496 / 304;
+  --preview-w: 248px; /* hover preview */
+  --preview-media-h: 120px;
+  --cursor-size: 16px;
+  --cursor-bar-w: 2px; /* the cursor over text */
+  --pet-w: 32px;
+  --dot-size: 4px; /* notification dot */
+  --list-indent: 16px;
+  --icon-hit: 8px; /* invisible padding that enlarges small icon targets */
 
-  /* Display — extrapolated for hero moments */
-  --text-display: 4.5rem;
-  --text-display--line-height: 0.95;
-  --text-display--letter-spacing: -0.01em;
+  /* ── Shape ─────────────────────────────────────────────────────────── */
+  --radius-none: 0;
+  --radius-pill: 24px; /* speech bubble — the only rounded thing */
+  --border-hairline: 1px;
 
-  --text-body: 1rem;
-  --text-body--line-height: 1.55;
-  --text-small: 0.8125rem;
+  /* ── Motion ────────────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering, responding */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* moving on screen */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* large surfaces rising */
+  --ease-hover: ease; /* colour changes */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1); /* small overshoot: the cursor changing shape */
 
-  /* === Radii === */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
-  --radius-pill: 9999px;
+  --duration-press: 120ms; /* press feedback */
+  --duration-fast: 160ms; /* hover colour, cursor, bubble */
+  --duration-base: 220ms; /* popovers, swaps */
+  --duration-slow: 400ms; /* cards, carousel */
+  --duration-reveal: 700ms; /* first-time moments: card rising, sticker landing */
+  --stagger: 50ms;
 
-  /* === Motion === */
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
-  --duration-fast: 160ms;
-  --duration-base: 240ms;
-  --duration-slow: 480ms;
+  /* ── Layers ────────────────────────────────────────────────────────── */
+  --z-base: 0;
+  --z-pet: 20;
+  --z-popover: 30;
+  --z-game: 40;
+  --z-cursor: 50;
+}
 
-  /* === Layout === */
-  --container-narrow: 36rem;
-  --container-base: 64rem;
-  --container-wide: 80rem;
+/*
+ * Semantic accent. The visitor gets one of four accents at random on their
+ * first visit; everything accent-coloured reads these three variables, so a
+ * theme is a single attribute on <html>.
+ */
+:root,
+[data-accent="pink"] {
+  --accent: var(--color-pink);
+  --accent-soft: var(--color-pink-soft);
+  --accent-deep: var(--color-pink-deep);
+}
+[data-accent="teal"] {
+  --accent: var(--color-teal);
+  --accent-soft: var(--color-teal-soft);
+  --accent-deep: var(--color-teal-deep);
+}
+[data-accent="green"] {
+  --accent: var(--color-green);
+  --accent-soft: var(--color-green-soft);
+  --accent-deep: var(--color-green-deep);
+}
+[data-accent="orange"] {
+  --accent: var(--color-orange);
+  --accent-soft: var(--color-orange-soft);
+  --accent-deep: var(--color-orange-deep);
+}
+
+/*
+ * Card colours. A visitor card is either ink or one of the accents.
+ * `--card-meta` is the quiet text (the date) on that colour.
+ */
+[data-card="ink"] {
+  --card-bg: var(--color-ink);
+  --card-meta: var(--color-mute-on-ink);
+}
+[data-card="pink"] {
+  --card-bg: var(--color-pink);
+  --card-meta: var(--color-pink-deep);
+}
+[data-card="teal"] {
+  --card-bg: var(--color-teal);
+  --card-meta: var(--color-teal-deep);
+}
+[data-card="green"] {
+  --card-bg: var(--color-green);
+  --card-meta: var(--color-green-deep);
+}
+[data-card="orange"] {
+  --card-bg: var(--color-orange);
+  --card-meta: var(--color-orange-deep);
 }

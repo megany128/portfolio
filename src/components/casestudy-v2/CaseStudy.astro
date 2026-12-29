@@ -1,0 +1,43 @@
+---
+/*
+  CaseStudy — the reading column of a case-study page. Sets the voice (muted
+  body text, emphasis in ink) and the rhythm between sections.
+*/
+---
+
+<article class="case t-body c-mute">
+  <slot />
+</article>
+
+<style>
+  .case {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    max-width: var(--content-w);
+  }
+  /* Emphasis is a colour step, not a weight. */
+  .case :global(strong) {
+    font-weight: inherit;
+    color: var(--color-ink);
+  }
+  .case :global(strong.t-strong) {
+    font-weight: var(--font-weight-bold);
+    color: var(--accent);
+  }
+  .case :global(:is(p, li, h1, h2, h3, h4, blockquote)) {
+    max-width: 64ch;
+  }
+  .case :global(ol.list) {
+    list-style: decimal;
+  }
+</style>
+
+<script>
+  import { initVideoBlobs } from "../../lib/video-blob";
+
+  /* Safari will not play these videos from their own URLs; see video-blob. */
+  document.addEventListener("astro:page-load", () => {
+    if (document.querySelector(".case")) initVideoBlobs();
+  });
+</script>

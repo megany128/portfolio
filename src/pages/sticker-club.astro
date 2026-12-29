@@ -1,0 +1,988 @@
+---
+/*
+  Sticker Club — the visitor's card and the stickers they have found.
+  Everything about the visitor lives in their browser (src/lib/club.ts), so
+  the page renders the same for everyone and the script fills it in.
+*/
+import SiteLayout from "../layouts/SiteLayout.astro";
+import StickerCard from "../components/club/StickerCard.astro";
+import Sticker from "../components/club/Sticker.astro";
+import { STICKER_IDS, type StickerId } from "../lib/stickers";
+
+export const prerender = false;
+
+type Past = { name: string; date: string; color: "ink" | "pink" | "teal" | "green" | "orange"; found: number };
+/* Earlier visitors. Placeholders until real cards are stored. */
+const PAST: Past[] = [
+  { name: "rosy pearl", date: "02/08/26", color: "pink", found: 1 },
+  { name: "snowy flower", date: "02/08/26", color: "ink", found: 3 },
+  { name: "dreaming elf", date: "02/08/26", color: "green", found: 2 },
+  { name: "tangerine drifter", date: "02/11/26", color: "orange", found: 4 },
+  { name: "lovely philosophist", date: "02/14/26", color: "teal", found: 1 },
+  { name: "quiet comet", date: "02/19/26", color: "ink", found: 2 },
+  { name: "paper lantern", date: "02/23/26", color: "pink", found: 4 },
+  { name: "mossy wanderer", date: "03/02/26", color: "green", found: 1 },
+  { name: "salty breeze", date: "03/07/26", color: "teal", found: 3 },
+  { name: "golden hour", date: "03/15/26", color: "orange", found: 2 },
+];
+const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
+---
+
+<SiteLayout
+  title="Sticker Club — Megan Yap"
+  description="Find the hidden stickers around Megan Yap’s portfolio and collect them on your visitor card."
+  active="club"
+  rail={false}
+>
+  <section class="club" data-club>
+    <header class="club__copy" data-club-copy>
+      <h1 class="t-title c-ink" data-club-title></h1>
+      <p class="club__sub t-aside c-mute">
+        <span data-club-sub></span>
+        <button class="link-quiet" type="button" data-club-hint hidden>Give me a hint</button>
+      </p>
+    </header>
+
+    <div class="club__stage" data-club-stage tabindex="0" role="group" aria-label="Visitor cards">
+      <ul class="club__ring" aria-label="Cards from earlier visitors">
+        {
+          PAST.map((p) => (
+            <li class="club__past" data-past>
+              <StickerCard
+                name={p.name}
+                date={p.date}
+                color={p.color}
+                found={foundOf(p.found)}
+                drawing="/images/stickers-club/doodle-heart.svg"
+              />
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="club__main" data-club-main>
+        <StickerCard name="" date="" editable>
+          <canvas class="club__ink" data-club-canvas data-cursor-mode="pen" width="992" height="608"></canvas>
+          <div class="club__stickers" data-club-stickers>
+            {STICKER_IDS.map((id) => <Sticker id={id} free />)}
+          </div>
+        </StickerCard>
+      </div>
+    </div>
+  </section>
+  <canvas slot="after" class="confetti" data-confetti aria-hidden="true"></canvas>
+</SiteLayout>
+
+<style>
+  .club {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-16);
+    /* Past cards run off both edges of the window. */
+    margin-inline: calc(var(--page-pad) * -1);
+    padding: calc(var(--space-10) + var(--space-2)) var(--page-pad) var(--space-30);
+    overflow: clip;
+  }
+
+  .club__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    text-align: center;
+    opacity: 0;
+    transform: translateY(var(--space-2));
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      transform var(--duration-slow) var(--ease-out);
+  }
+  .club[data-ready] .club__copy {
+    opacity: 1;
+    transform: none;
+  }
+  .club__sub {
+    min-height: var(--text-body--line-height);
+    transition:
+      filter var(--duration-fast) var(--ease-hover),
+      opacity var(--duration-fast) var(--ease-hover);
+  }
+  .club__sub[data-swapping] {
+    filter: blur(var(--space-1));
+    opacity: 0;
+  }
+  .club__sub button {
+    font: inherit;
+  }
+
+  .club__stage {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    outline: none;
+    touch-action: pan-y;
+    isolation: isolate;
+  }
+  .club__ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .club__past {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(var(--card-w), 100%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: transform;
+    transition: opacity var(--duration-base) var(--ease-hover);
+  }
+
+  /* The visitor's own card comes up from below and settles. */
+  .club__main {
+    position: relative;
+    /* Above every past card, whose order runs from 0 to about 60. */
+    z-index: 100;
+    width: min(var(--card-w), 100%);
+    opacity: 0;
+    transform: translateY(60%) rotate(4deg);
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      transform var(--duration-reveal) var(--ease-drawer);
+  }
+  .club[data-ready]:not([data-mode="empty"]) .club__main {
+    opacity: 1;
+    transform: none;
+  }
+  /* With no card yet, the drifting cards have the whole section. */
+  .club[data-mode="empty"] {
+    min-height: var(--card-w);
+  }
+  .club[data-mode="empty"] .club__stage {
+    position: absolute;
+    inset: 0;
+  }
+  .club[data-mode="empty"] .club__main {
+    display: none;
+  }
+  /* With no card yet, the words sit where the card will be. */
+  .club[data-mode="empty"] .club__copy {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 5;
+    width: min(100% - var(--page-pad) * 2, var(--footer-quote-w));
+    translate: -50% -50%;
+  }
+
+  .club__ink {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* Lighter than the card's own marks. */
+    opacity: 0.4;
+    touch-action: none;
+  }
+  .club__stickers {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .club__stickers :global(.sticker) {
+    pointer-events: auto;
+  }
+  .club__main :global(.card__name) {
+    outline: none;
+    caret-color: var(--color-paper);
+  }
+  .club__main :global(.card__name[contenteditable]) {
+    text-overflow: clip;
+  }
+
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .club__copy,
+    .club__main {
+      transform: none;
+      transition: opacity var(--duration-base) var(--ease-hover);
+    }
+    .club__sub[data-swapping] {
+      filter: none;
+    }
+  }
+</style>
+
+<script>
+  import { getClub, updateClub, unseen, markSeen } from "../lib/club";
+  import { STICKERS, STICKER_IDS, type StickerId } from "../lib/stickers";
+  import type { Placement } from "../lib/club";
+  import { generateVisitorName } from "../lib/visitor-name";
+  import type {} from "../lib/pet-api";
+
+  /* Slot centres on the card, as fractions of its width and height. */
+  const SLOT_X = [0.1492, 0.3831, 0.6169, 0.8508];
+  const SLOT_Y = 0.7417;
+  const TILT = 5.03;
+  const NAME_MAX = 24;
+  /* Cards with nothing found yet drift around the words. x, y from the stage centre. */
+  const SCATTER: [number, number, number, number][] = [
+    [-520, -24, -1, 0.62],
+    [-296, 168, -1, 0.48],
+    [-256, -120, -1, 0.4],
+    [520, 32, 1, 0.62],
+    [304, -112, 1, 0.48],
+    [264, 176, 1, 0.4],
+  ];
+
+  /* The same on a narrow screen, where they keep above and below the words. In px. */
+  const SCATTER_NARROW: [number, number, number, number][] = [
+    [-104, -168, -1, 0.5],
+    [72, -184, 1, 0.42],
+    [-64, 176, -1, 0.42],
+    [104, 168, 1, 0.5],
+  ];
+
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  let teardown: (() => void) | null = null;
+
+  function init() {
+    teardown?.();
+    teardown = null;
+    const root = document.querySelector<HTMLElement>("[data-club]");
+    if (!root) return;
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const EASE_OUT = token("--ease-out") || "ease-out";
+    const EASE_BOUNCE = token("--ease-bounce") || "ease-out";
+    const ac = new AbortController();
+    const { signal } = ac;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    let raf = 0;
+    let alive = true;
+
+    const title = root.querySelector<HTMLElement>("[data-club-title]")!;
+    const subWrap = root.querySelector<HTMLElement>(".club__sub")!;
+    const sub = root.querySelector<HTMLElement>("[data-club-sub]")!;
+    const hintBtn = root.querySelector<HTMLButtonElement>("[data-club-hint]")!;
+    const stage = root.querySelector<HTMLElement>("[data-club-stage]")!;
+    const main = root.querySelector<HTMLElement>("[data-club-main]")!;
+    const card = main.querySelector<HTMLElement>("[data-sticker-card]")!;
+    const face = card.querySelector<HTMLElement>(".card__face")!;
+    const nameEl = card.querySelector<HTMLElement>("[data-card-name]")!;
+    const dateEl = card.querySelector<HTMLElement>("[data-card-date]")!;
+    const editBtn = card.querySelector<HTMLButtonElement>("[data-card-edit]");
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-club-canvas]")!;
+    const past = [...root.querySelectorAll<HTMLElement>("[data-past]")];
+    const confettiCanvas = document.querySelector<HTMLCanvasElement>("[data-confetti]");
+
+    /* ── What the visitor has ─────────────────────────────────────────── */
+    const state = getClub();
+    const total = STICKER_IDS.length;
+    const fresh = unseen(state);
+    const mode =
+      state.found.length === 0 ? "empty" : state.found.length === total ? "all" : fresh.length ? "new" : "count";
+    root.dataset.mode = mode;
+
+    hintBtn.hidden = mode !== "count";
+    if (mode === "empty") {
+      title.textContent = "Find a hidden sticker to unlock your visitor card";
+      sub.textContent = "Poke around Megan’s portfolio to find one :)";
+    } else if (mode === "all") {
+      title.textContent = "Congrats, you’ve found them all!";
+      sub.textContent = "Thank you for spending time here :)";
+    } else if (mode === "new") {
+      title.textContent =
+        fresh.length > 1
+          ? `Congrats, you’ve found ${fresh.length} hidden stickers!`
+          : "Congrats, you’ve found a hidden sticker!";
+      sub.textContent = "Poke around Megan’s portfolio to find more :)";
+    } else {
+      title.textContent = `You’ve found ${state.found.length}/${total} stickers`;
+      sub.textContent = "";
+    }
+
+    hintBtn.addEventListener(
+      "click",
+      () => {
+        const next = STICKERS.find((s) => !getClub().found.includes(s.id));
+        if (!next) return;
+        subWrap.setAttribute("data-swapping", "");
+        later(() => {
+          hintBtn.hidden = true;
+          sub.textContent = `Hint: ${next.hint}`;
+          subWrap.removeAttribute("data-swapping");
+        }, 160);
+      },
+      { signal },
+    );
+
+    /* ── The visitor's card ───────────────────────────────────────────── */
+    card.dataset.card = document.documentElement.dataset.accent || "ink";
+    let name = state.name;
+    if (!name) {
+      name = generateVisitorName();
+      if (mode !== "empty") updateClub({ name });
+    }
+    nameEl.textContent = name;
+    nameEl.setAttribute("role", "textbox");
+    nameEl.setAttribute("aria-label", "Name on your card");
+    nameEl.tabIndex = 0;
+    const today = new Date();
+    const two = (n: number) => String(n).padStart(2, "0");
+    dateEl.textContent =
+      state.issued ?? `${two(today.getMonth() + 1)}/${two(today.getDate())}/${two(today.getFullYear() % 100)}`;
+
+    const startEdit = () => {
+      if (nameEl.isContentEditable) return;
+      nameEl.contentEditable = "plaintext-only";
+      if (!nameEl.isContentEditable) nameEl.contentEditable = "true";
+      nameEl.focus();
+      const range = document.createRange();
+      range.selectNodeContents(nameEl);
+      const sel = getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    };
+    const commit = () => {
+      if (!nameEl.isContentEditable) return;
+      nameEl.removeAttribute("contenteditable");
+      const text = (nameEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
+      name = text || generateVisitorName();
+      nameEl.textContent = name;
+      nameEl.scrollLeft = 0;
+      updateClub({ name });
+    };
+    nameEl.addEventListener("click", startEdit, { signal });
+    editBtn?.addEventListener("click", startEdit, { signal });
+    nameEl.addEventListener("blur", commit, { signal });
+    nameEl.addEventListener(
+      "keydown",
+      (e) => {
+        if (!nameEl.isContentEditable) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            startEdit();
+          }
+          return;
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          nameEl.blur();
+        } else if (e.key === "Escape") {
+          nameEl.textContent = name;
+          nameEl.blur();
+        }
+      },
+      { signal },
+    );
+    nameEl.addEventListener(
+      "beforeinput",
+      (e) => {
+        const ev = e as InputEvent;
+        if (!ev.inputType.startsWith("insert")) return;
+        const selected = String(getSelection() ?? "").length;
+        const adding = (ev.data ?? ev.dataTransfer?.getData("text/plain") ?? "").length;
+        if ((nameEl.textContent || "").length - selected + adding > NAME_MAX || ev.inputType === "insertParagraph")
+          e.preventDefault();
+      },
+      { signal },
+    );
+
+    /* ── Drawing on the card, in a lighter line than its own marks ────── */
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = ctx.fillStyle = token("--color-paper") || "white";
+      if (state.drawing) {
+        const img = new Image();
+        img.onload = () => alive && ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = state.drawing;
+      }
+      let pen: { id: number; x: number; y: number } | null = null;
+      let saveTimer = 0;
+      const at = (e: PointerEvent) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+      };
+      canvas.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (pen || e.button !== 0) return;
+          e.preventDefault();
+          canvas.setPointerCapture(e.pointerId);
+          const p = at(e);
+          pen = { id: e.pointerId, ...p };
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+          ctx.fill();
+        },
+        { signal },
+      );
+      canvas.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!pen || e.pointerId !== pen.id) return;
+          const events = e.getCoalescedEvents?.() ?? [e];
+          ctx.beginPath();
+          ctx.moveTo(pen.x, pen.y);
+          for (const ev of events.length ? events : [e]) {
+            const p = at(ev);
+            ctx.lineTo(p.x, p.y);
+            pen.x = p.x;
+            pen.y = p.y;
+          }
+          ctx.stroke();
+        },
+        { signal },
+      );
+      const lift = (e: PointerEvent) => {
+        if (!pen || e.pointerId !== pen.id) return;
+        pen = null;
+        clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => updateClub({ drawing: canvas.toDataURL("image/png") }), 400);
+        timers.push(saveTimer);
+      };
+      canvas.addEventListener("pointerup", lift, { signal });
+      canvas.addEventListener("pointercancel", lift, { signal });
+    }
+
+    /* ── Stickers: pasted on, and peeled off to stick somewhere else ──── */
+    const stickerEls = new Map<StickerId, HTMLElement>();
+    root.querySelectorAll<HTMLElement>("[data-club-stickers] [data-sticker]").forEach((el) => {
+      stickerEls.set(el.dataset.sticker as StickerId, el);
+      el.hidden = true;
+      el.getAnimations().forEach((a) => a.cancel());
+    });
+    const home = (id: StickerId): Placement => ({ x: SLOT_X[STICKER_IDS.indexOf(id)] ?? 0.5, y: SLOT_Y, r: TILT });
+    const placed = (id: StickerId): Placement => getClub().placements[id] ?? home(id);
+    const flat = (p: Placement) => `translate(-50%, -50%) rotate(${p.r}deg)`;
+    /* The ring of a slot shows whenever its sticker is not sitting on it. */
+    const ring = (id: StickerId, covered: boolean) =>
+      card.querySelector(`[data-slot="${id}"]`)?.toggleAttribute("data-filled", covered);
+    STICKER_IDS.forEach((id) => ring(id, false));
+    const rest = (el: HTMLElement, p: Placement) => {
+      el.style.left = `${p.x * 100}%`;
+      el.style.top = `${p.y * 100}%`;
+      el.style.transform = flat(p);
+      const id = el.dataset.sticker as StickerId;
+      ring(id, !el.hidden && !getClub().placements[id]);
+    };
+
+    const paste = (el: HTMLElement, p: Placement, delay: number) => {
+      el.hidden = false;
+      rest(el, p);
+      ring(el.dataset.sticker as StickerId, false);
+      later(() => rest(el, p), delay + (reduce ? 0 : 350));
+      if (reduce) {
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: "backwards" });
+        return;
+      }
+      /* Comes down at an angle, touches, gets pressed flat. */
+      el.animate(
+        [
+          { opacity: 0, transform: `translate(-50%, -50%) translateY(-70%) rotate(${p.r - 16}deg) scale(1.4)`, easing: EASE_OUT },
+          { opacity: 1, offset: 0.25 },
+          { transform: `translate(-50%, -50%) rotate(${p.r + 3}deg) scale(1.04)`, offset: 0.55, easing: "ease-out" },
+          { transform: `${flat(p)} scale(0.93)`, offset: 0.72, easing: EASE_BOUNCE },
+          { opacity: 1, transform: `${flat(p)} scale(1)` },
+        ],
+        { duration: 640, delay, fill: "backwards" },
+      );
+    };
+
+    type Drag = {
+      id: StickerId;
+      el: HTMLElement;
+      pid: number;
+      from: Placement;
+      rect: DOMRect;
+      /* Pointer offset from the sticker's centre, and where on it the grab is (−1…1). */
+      ox: number;
+      oy: number;
+      gx: number;
+      gy: number;
+      x: number;
+      y: number;
+      vx: number;
+      lastX: number;
+      lastT: number;
+      lift: number;
+      swing: number;
+      swingV: number;
+    };
+    let drag: Drag | null = null;
+    let dragRaf = 0;
+    let top = 1;
+
+    const drawDrag = (now: number) => {
+      if (!drag) return;
+      const d = drag;
+      const dt = Math.min(0.032, (now - d.lastT) / 1000 || 0.016);
+      d.lift += (1 - d.lift) * Math.min(1, dt * 18);
+      /* Held by one point, it trails behind the hand and swings back. */
+      const target = clamp(d.vx * 0.045, -22, 22);
+      d.swingV += ((target - d.swing) * 220 - d.swingV * 16) * dt;
+      d.swing += d.swingV * dt;
+      d.vx *= Math.max(0, 1 - dt * 8);
+      const tx = (d.x - d.from.x) * d.rect.width;
+      const ty = (d.y - d.from.y) * d.rect.height;
+      d.el.style.transform =
+        `translate(-50%, -50%) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) perspective(480px) ` +
+        `rotateX(${(d.gy * 16 * d.lift).toFixed(2)}deg) rotateY(${(-d.gx * 16 * d.lift).toFixed(2)}deg) ` +
+        `rotate(${(d.from.r + d.swing).toFixed(2)}deg) scale(${(1 + 0.14 * d.lift).toFixed(3)})`;
+      d.lastT = now;
+      dragRaf = requestAnimationFrame(drawDrag);
+    };
+
+    const drop = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const d = drag;
+      drag = null;
+      cancelAnimationFrame(dragRaf);
+      d.el.removeAttribute("data-lifted");
+      const from = d.el.style.transform;
+      const inside = d.x > 0.06 && d.x < 0.94 && d.y > 0.12 && d.y < 0.88;
+      if (inside) {
+        /* Close to its own slot it goes back in; anywhere else it never lands quite straight. */
+        const slot = home(d.id);
+        const near = Math.hypot((d.x - slot.x) * d.rect.width, (d.y - slot.y) * d.rect.height) < d.rect.width * 0.05;
+        const p: Placement = near
+          ? slot
+          : { x: d.x, y: d.y, r: clamp(d.from.r + d.swing * 0.5 + (Math.random() - 0.5) * 6, -24, 24) };
+        const placements = { ...getClub().placements };
+        if (near) delete placements[d.id];
+        else placements[d.id] = p;
+        updateClub({ placements });
+        rest(d.el, p);
+        if (reduce) return;
+        /* `from` is relative to the old spot: shift it so the press starts where the hand is. */
+        const start = from.replace(
+          /translate3d\([^)]*\)/,
+          `translate3d(${((d.x - p.x) * d.rect.width).toFixed(1)}px, ${((d.y - p.y) * d.rect.height).toFixed(1)}px, 0)`,
+        );
+        d.el.animate(
+          [
+            { transform: start, easing: EASE_OUT },
+            { transform: `${flat(p)} scale(0.93)`, offset: 0.4, easing: EASE_BOUNCE },
+            { transform: `${flat(p)} scale(1)` },
+          ],
+          { duration: 360 },
+        );
+      } else {
+        rest(d.el, d.from);
+        if (reduce) return;
+        d.el.animate([{ transform: from }, { transform: flat(d.from) }], { duration: 320, easing: EASE_OUT });
+      }
+    };
+
+    stickerEls.forEach((el, id) => {
+      el.setAttribute("data-cursor", "grow");
+      el.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (drag || e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          el.getAnimations().forEach((a) => a.finish());
+          const rect = face.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const from = placed(id);
+          drag = {
+            id,
+            el,
+            pid: e.pointerId,
+            from,
+            rect,
+            ox: e.clientX - cx,
+            oy: e.clientY - cy,
+            gx: clamp((e.clientX - cx) / (r.width / 2), -1, 1),
+            gy: clamp((e.clientY - cy) / (r.height / 2), -1, 1),
+            x: from.x,
+            y: from.y,
+            vx: 0,
+            lastX: e.clientX,
+            lastT: performance.now(),
+            lift: 0,
+            swing: 0,
+            swingV: 0,
+          };
+          /* The one being held goes on top of the others. */
+          el.style.zIndex = String(++top);
+          el.setPointerCapture(e.pointerId);
+          el.setAttribute("data-lifted", "");
+          ring(id, false);
+          dragRaf = requestAnimationFrame(drawDrag);
+        },
+        { signal },
+      );
+      el.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!drag || e.pointerId !== drag.pid) return;
+          const d = drag;
+          d.x = (e.clientX - d.ox - d.rect.left) / d.rect.width;
+          d.y = (e.clientY - d.oy - d.rect.top) / d.rect.height;
+          d.vx = d.vx * 0.6 + (e.clientX - d.lastX) * 24;
+          d.lastX = e.clientX;
+        },
+        { signal },
+      );
+      el.addEventListener("pointerup", drop, { signal });
+      el.addEventListener("pointercancel", drop, { signal });
+    });
+
+    /* ── Past cards: a fan on both sides, or adrift when there is no card ── */
+    const N = past.length;
+    let p = 0; // which card is behind the visitor's own
+    let pv = 0;
+    let target = 0;
+    let spread = mode === "empty" || reduce ? 1 : 0;
+    let sv = 0;
+    let spreadTo = 1;
+    let fanOpen = reduce || mode === "empty";
+    let k = 1;
+    let pull: { id: number; x0: number; p0: number; lastX: number; lastT: number; v: number; moved: boolean } | null = null;
+    let last = performance.now();
+    let x1 = 430; // how far the nearest past card sits from the centre
+    let narrow = false;
+    const measure = () => {
+      const w = stage.clientWidth;
+      narrow = w < 720;
+      k = Math.min(1, w / 1280);
+      /* On a narrow screen the nearest card tucks against the visitor's own and peeks in from the edge. */
+      const mainW = main.offsetWidth;
+      const half = (mainW * 0.7 * Math.SQRT1_2) / 2;
+      x1 = Math.max(430 * k, Math.min(mainW / 2 + 8 + half, w / 2 - 24 + half));
+    };
+    measure();
+
+    const show = (el: HTMLElement, opacity: number, z: number, transform: string) => {
+      el.style.transform = transform;
+      el.style.zIndex = String(z);
+      const o = opacity.toFixed(2);
+      if (el.style.opacity !== o) {
+        el.style.opacity = o;
+        el.style.visibility = opacity > 0 ? "visible" : "hidden";
+      }
+    };
+
+    const layout = (now: number) => {
+      if (mode === "empty") {
+        past.forEach((el, i) => {
+          const s = (narrow ? SCATTER_NARROW : SCATTER)[i];
+          if (!s) return show(el, 0, 0, "translate(-50%, -50%)");
+          const unit = narrow ? 1 : k;
+          const t = reduce ? 0 : now / 1000;
+          const bob = Math.sin(t * 0.6 + i * 1.7) * 10;
+          const turn = Math.sin(t * 0.4 + i * 2.3) * 2;
+          show(
+            el,
+            1,
+            i,
+            `translate(-50%, -50%) translate3d(${(s[0] * unit).toFixed(1)}px, ${(s[1] * unit + bob).toFixed(1)}px, 0) ` +
+              `rotateX(-8deg) rotateY(${45 * s[2]}deg) rotate(${turn.toFixed(2)}deg) scale(${s[3]})`,
+          );
+        });
+        return;
+      }
+      past.forEach((el, i) => {
+        let u = (((i - p + N / 2) % N) + N) % N - N / 2;
+        if (N % 2 === 0 && u === -N / 2) u = N / 2;
+        const side = u < 0 ? -1 : 1;
+        /* Each card leaves from behind the visitor's own a beat after the one before it. */
+        const e = Math.abs(u) * clamp(spread * 1.6 - (Math.abs(u) - 1) * 0.2, 0, 1);
+        const flatness = Math.min(e, 1);
+        const x = side * (e < 1 ? x1 * e : x1 + (75 * (e - 1) + 15 * (e - 1) ** 2) * k);
+        const y = (e < 1 ? 7 * e : 7 + 10 * (e - 1) + 10 * (e - 1) ** 2) * k;
+        const scale = 0.7 + 0.13 * Math.max(0, e - 2);
+        const opacity = e < 0.35 ? 0 : clamp((5 - e) / 0.6, 0, 1);
+        show(
+          el,
+          opacity,
+          e < 1 ? 0 : 10 + Math.round(e * 10),
+          `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) ` +
+            `rotateX(${(-8 * flatness).toFixed(2)}deg) rotateY(${(45 * side * flatness).toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+        );
+      });
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      if (!alive) return;
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      if (!pull) {
+        pv += ((target - p) * 150 - pv * 20) * dt;
+        p += pv * dt;
+      }
+      if (fanOpen) {
+        sv += ((spreadTo - spread) * 60 - sv * 13) * dt;
+        spread += sv * dt;
+      }
+      layout(now);
+      const settled =
+        !pull && Math.abs(target - p) < 0.001 && Math.abs(pv) < 0.001 && Math.abs(spreadTo - spread) < 0.001 && Math.abs(sv) < 0.001;
+      if ((mode === "empty" && !reduce) || !settled) wake();
+    };
+    const wake = () => {
+      if (!raf && alive && !document.hidden) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const nudge = () => {
+      last = performance.now();
+      wake();
+    };
+
+    if (mode !== "empty") {
+      stage.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (pull || drag || e.button !== 0 || (e.target as Element).closest("[data-club-main]")) return;
+          e.preventDefault();
+          stage.focus({ preventScroll: true });
+          pull = { id: e.pointerId, x0: e.clientX, p0: p, lastX: e.clientX, lastT: performance.now(), v: 0, moved: false };
+        },
+        { signal },
+      );
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!pull || e.pointerId !== pull.id) return;
+          const dx = e.clientX - pull.x0;
+          if (!pull.moved && Math.abs(dx) < 6) return;
+          if (!pull.moved) {
+            pull.moved = true;
+            stage.setPointerCapture(e.pointerId);
+          }
+          const now = performance.now();
+          const step = 150 * k + 60;
+          p = pull.p0 - dx / step;
+          pull.v = (-(e.clientX - pull.lastX) / step / Math.max(1, now - pull.lastT)) * 1000;
+          pull.lastX = e.clientX;
+          pull.lastT = now;
+          pv = 0;
+          nudge();
+        },
+        { signal },
+      );
+      const release = (e: PointerEvent) => {
+        if (!pull || e.pointerId !== pull.id) return;
+        const moved = pull.moved;
+        const v = pull.v;
+        pull = null;
+        if (!moved) return;
+        /* A flick carries on for a card or two before settling. */
+        target = Math.round(p + clamp(v * 0.18, -3, 3));
+        pv = v;
+        nudge();
+      };
+      window.addEventListener("pointerup", release, { signal });
+      window.addEventListener("pointercancel", release, { signal });
+
+      let wheelTimer = 0;
+      stage.addEventListener(
+        "wheel",
+        (e) => {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          target = clamp(target + e.deltaX / 240, p - 3, p + 3);
+          clearTimeout(wheelTimer);
+          wheelTimer = window.setTimeout(() => {
+            target = Math.round(target);
+            nudge();
+          }, 140);
+          timers.push(wheelTimer);
+          nudge();
+        },
+        { passive: false, signal },
+      );
+      stage.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.target !== stage) return;
+          if (e.key === "ArrowLeft") target = Math.round(target) - 1;
+          else if (e.key === "ArrowRight") target = Math.round(target) + 1;
+          else return;
+          e.preventDefault();
+          nudge();
+        },
+        { signal },
+      );
+    }
+    window.addEventListener(
+      "resize",
+      () => {
+        measure();
+        nudge();
+      },
+      { signal },
+    );
+    document.addEventListener("visibilitychange", () => !document.hidden && nudge(), { signal });
+
+    /* ── Confetti: square bits in the four accents ────────────────────── */
+    const confetti = (amount: number) => {
+      const cv = confettiCanvas;
+      const c = cv?.getContext("2d");
+      if (!cv || !c || reduce) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = innerWidth;
+      const H = innerHeight;
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const colours = ["--color-pink", "--color-teal", "--color-green", "--color-orange", "--color-ink"].map(token);
+      type Bit = { x: number; y: number; vx: number; vy: number; s: number; r: number; vr: number; f: number; vf: number; c: string; t0: number };
+      const bits: Bit[] = [];
+      const burst = (fromLeft: boolean, n: number, t0: number) => {
+        for (let i = 0; i < n; i++) {
+          const angle = ((fromLeft ? -62 : -118) + (Math.random() - 0.5) * 44) * (Math.PI / 180);
+          const speed = (0.55 + Math.random() * 0.75) * Math.min(1900, 1100 + H);
+          bits.push({
+            x: fromLeft ? -8 : W + 8,
+            y: H * 0.92,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            s: 6 + Math.round(Math.random() * 2) * 4,
+            r: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 8,
+            f: Math.random() * Math.PI,
+            vf: 6 + Math.random() * 8,
+            c: colours[i % colours.length]!,
+            t0,
+          });
+        }
+      };
+      burst(true, amount, 0);
+      burst(false, amount, 0.08);
+      if (amount > 60) {
+        burst(true, amount * 0.6, 0.7);
+        burst(false, amount * 0.6, 0.78);
+      }
+      const start = performance.now();
+      let prev = start;
+      const LIFE = 5.2;
+      const frame = (now: number) => {
+        if (!alive) return;
+        const t = (now - start) / 1000;
+        const dt = Math.min(0.032, (now - prev) / 1000);
+        prev = now;
+        c.clearRect(0, 0, W, H);
+        c.globalAlpha = clamp((LIFE - t) / 0.6, 0, 1);
+        for (const b of bits) {
+          if (t < b.t0) continue;
+          b.vy += 1500 * dt;
+          const dragF = Math.max(0, 1 - 1.6 * dt);
+          b.vx *= dragF;
+          b.vy *= b.vy > 0 ? Math.max(0, 1 - 2.6 * dt) : dragF;
+          b.x += b.vx * dt + Math.sin(b.f) * 40 * dt;
+          b.y += b.vy * dt;
+          b.r += b.vr * dt;
+          b.f += b.vf * dt;
+          if (b.y > H + 20) continue;
+          c.save();
+          c.translate(b.x, b.y);
+          c.rotate(b.r);
+          c.scale(1, Math.cos(b.f));
+          c.fillStyle = b.c;
+          c.fillRect(-b.s / 2, -b.s / 2, b.s, b.s);
+          c.restore();
+        }
+        if (t < LIFE) requestAnimationFrame(frame);
+        else c.clearRect(0, 0, W, H);
+      };
+      requestAnimationFrame(frame);
+    };
+
+    /* ── Bring it all on ──────────────────────────────────────────────── */
+    const landed = reduce ? 0 : 520;
+    state.found.forEach((id) => {
+      const el = stickerEls.get(id);
+      if (!el) return;
+      if (fresh.includes(id)) paste(el, placed(id), landed + 260 + fresh.indexOf(id) * 380);
+      else {
+        el.hidden = false;
+        rest(el, placed(id));
+      }
+    });
+    layout(performance.now());
+    requestAnimationFrame(() => {
+      root.setAttribute("data-ready", "");
+      nudge();
+    });
+    if (!fanOpen)
+      later(() => {
+        fanOpen = true;
+        nudge();
+      }, 280);
+
+    const pastedBy = landed + 260 + Math.max(0, fresh.length - 1) * 380 + 640;
+    if (fresh.length) later(markSeen, pastedBy);
+    if (mode === "all") {
+      later(
+        () => {
+          confetti(fresh.length ? 130 : 45);
+          if (fresh.length) window.pet?.say("you found them all!!");
+          if (reduce) return;
+          /* The four stickers hop in turn. */
+          STICKER_IDS.forEach((id, i) => {
+            const el = stickerEls.get(id);
+            if (!el) return;
+            const pl = placed(id);
+            el.animate(
+              [
+                { transform: flat(pl), easing: EASE_OUT },
+                { transform: `${flat(pl)} translateY(-24%) scale(1.06)`, easing: EASE_BOUNCE },
+                { transform: flat(pl) },
+              ],
+              { duration: 520, delay: i * 90, iterations: fresh.length ? 2 : 1 },
+            );
+          });
+        },
+        fresh.length ? pastedBy - 200 : landed + 200,
+      );
+    }
+
+    /* A sticker found while this page is open: start over with it. */
+    document.addEventListener("club:found", () => later(init, 600), { signal, once: true });
+
+    teardown = () => {
+      alive = false;
+      ac.abort();
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(dragRaf);
+      root.removeAttribute("data-ready");
+    };
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => {
+    teardown?.();
+    teardown = null;
+  });
+</script>

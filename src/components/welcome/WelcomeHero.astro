@@ -55,7 +55,7 @@ const quote: Word[] = [
       <div class="flex flex-col items-center gap-4">
         <a
           id="enter-cta"
-          href={returning ? "/home" : "/onboarding"}
+          href={returning ? "/v1/home" : "/v1/onboarding"}
           data-returning={returning ? "" : undefined}
           class="btn-springy font-[family-name:var(--font-mono)] inline-flex items-center justify-center px-3 py-2 rounded-[12px] bg-[var(--color-bg)] text-[var(--color-ink)] text-[14px] uppercase leading-none whitespace-nowrap"
         >
@@ -63,7 +63,7 @@ const quote: Word[] = [
         </a>
         {!returning && (
           <a
-            href="/home"
+            href="/v1/home"
             data-skip-link
             class="font-[family-name:var(--font-mono)] text-xs uppercase text-[var(--color-ink-mute)] hover:text-[var(--color-ink-inverted)] transition-colors leading-none tracking-wide"
             style="opacity: 0.55; transition: opacity 0.24s var(--ease-out-soft), color 0.24s var(--ease-out-soft);"

@@ -1,0 +1,178 @@
+---
+/*
+  HoverPreview — the ink card that appears beside the pointer when a link
+  with `data-preview-title` is hovered or focused. One per page.
+  It grows from its bottom-left corner (where the pointer is). Moving from
+  one previewed link straight to the next swaps the content with no
+  animation, so scanning a list feels instant.
+*/
+import Placeholder from "./Placeholder.astro";
+
+interface Props {
+  /** Render open and in-flow, for the design-system page. */
+  specimen?: { title: string; meta: string; image?: string };
+}
+const { specimen } = Astro.props;
+---
+
+<div
+  class="preview"
+  data-hover-preview={specimen ? undefined : ""}
+  data-specimen={specimen ? "" : undefined}
+  data-open={specimen ? "" : undefined}
+  role="presentation"
+  aria-hidden="true"
+>
+  <Placeholder class="preview__media" src={specimen?.image} alt="" />
+  <div class="preview__text t-body">
+    <p class="preview__title" data-preview-slot="title">{specimen?.title}</p>
+    <p class="preview__meta" data-preview-slot="meta">{specimen?.meta}</p>
+  </div>
+</div>
+
+<style>
+  .preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: var(--preview-w);
+    padding: var(--space-4);
+    background: var(--color-ink);
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: bottom left;
+    scale: 0.96;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      scale var(--duration-fast) var(--ease-out);
+    will-change: transform;
+  }
+  .preview[data-open] {
+    opacity: 1;
+    scale: 1;
+  }
+  .preview[data-specimen] {
+    position: static;
+  }
+  .preview :global(.preview__media) {
+    width: 100%;
+    height: var(--preview-media-h);
+  }
+  .preview__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .preview__title {
+    color: var(--color-paper);
+    max-width: 22ch;
+    text-wrap: balance;
+  }
+  .preview__meta {
+    color: var(--color-mute-on-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .preview {
+      scale: 1;
+      transition: opacity var(--duration-fast) var(--ease-hover);
+    }
+  }
+</style>
+
+<script>
+  function wire() {
+    const card = document.querySelector<HTMLElement>("[data-hover-preview]");
+    if (!card || card.dataset.wired) return;
+    card.dataset.wired = "1";
+
+    const title = card.querySelector<HTMLElement>('[data-preview-slot="title"]')!;
+    const meta = card.querySelector<HTMLElement>('[data-preview-slot="meta"]')!;
+    const media = card.querySelector<HTMLElement>(".preview__media")!;
+    const GAP = 16;
+    let current: HTMLElement | null = null;
+    let tx = 0;
+    let ty = 0;
+    let x = 0;
+    let y = 0;
+    let raf = 0;
+
+    const place = (now = false) => {
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      // Sit up and to the right of the pointer; flip if it would leave the viewport.
+      let px = tx;
+      let py = ty - GAP - h;
+      if (px + w > window.innerWidth - GAP) px = tx - w;
+      if (py < GAP) py = ty + GAP * 1.5;
+      if (now) {
+        x = px;
+        y = py;
+      } else {
+        x += (px - x) * 0.22;
+        y += (py - y) * 0.22;
+      }
+      card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      const settled = Math.abs(px - x) < 0.1 && Math.abs(py - y) < 0.1;
+      raf = current && !settled ? requestAnimationFrame(() => place()) : 0;
+    };
+
+    const fill = (el: HTMLElement) => {
+      title.textContent = el.dataset.previewTitle ?? "";
+      meta.textContent = el.dataset.previewMeta ?? "";
+      const src = el.dataset.previewImage;
+      media.querySelector("img")?.remove();
+      if (src) {
+        const img = new Image();
+        img.src = src;
+        img.alt = "";
+        media.append(img);
+      }
+    };
+
+    const open = (el: HTMLElement, px: number, py: number) => {
+      const wasOpen = !!current;
+      current = el;
+      fill(el);
+      tx = px;
+      ty = py;
+      if (!wasOpen) place(true);
+      card.setAttribute("data-open", "");
+      if (!raf) raf = requestAnimationFrame(() => place());
+    };
+    const close = () => {
+      current = null;
+      card.removeAttribute("data-open");
+    };
+
+    document.addEventListener("pointerover", (e) => {
+      if (e.pointerType === "touch") return;
+      const el = (e.target as Element | null)?.closest<HTMLElement>("[data-preview-title]");
+      if (el && el !== current) open(el, e.clientX, e.clientY);
+      else if (!el && current) close();
+    });
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!current) return;
+        tx = e.clientX;
+        ty = e.clientY;
+        if (!raf) raf = requestAnimationFrame(() => place());
+      },
+      { passive: true },
+    );
+    document.addEventListener("focusin", (e) => {
+      const el = (e.target as Element | null)?.closest<HTMLElement>("[data-preview-title]");
+      if (!el || !el.matches(":focus-visible")) return;
+      const r = el.getBoundingClientRect();
+      open(el, r.left + Math.min(r.width, 96), r.top);
+    });
+    document.addEventListener("focusout", () => current && close());
+    document.addEventListener("scroll", () => current && close(), { passive: true });
+    document.addEventListener("astro:before-swap", close);
+  }
+  document.addEventListener("astro:page-load", wire);
+</script>

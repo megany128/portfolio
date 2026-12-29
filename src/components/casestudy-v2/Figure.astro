@@ -1,0 +1,129 @@
+---
+/*
+  Figure — an image or a looping video as a plain rectangle, with an optional
+  caption. `size` holds it to a share of the column; `ratio` gives a set of
+  figures one shape; `span` widens it inside Columns.
+*/
+import { MEDIA_SIZES } from "./media-sizes";
+
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  /** Shown instead of `src` on narrow screens. */
+  smallSrc?: string;
+  poster?: string;
+  size?: "full" | "two-thirds" | "half" | "third";
+  ratio?: "tile" | "card";
+  fit?: "cover" | "contain";
+  span?: 2;
+  eager?: boolean;
+}
+const {
+  src,
+  alt,
+  caption,
+  smallSrc,
+  poster,
+  size = "full",
+  ratio,
+  fit = "cover",
+  span,
+  eager = false,
+} = Astro.props;
+
+const isVideo = src.endsWith(".mp4");
+const [width, height] = MEDIA_SIZES[src] ?? [];
+const hasCaption = Boolean(caption) || Astro.slots.has("default");
+---
+
+<figure class="figure" data-pet-ledge data-size={size} data-ratio={ratio} data-fit={ratio ? fit : undefined} data-span={span}>
+  {
+    isVideo ? (
+      <video
+        src={src}
+        poster={poster}
+        width={width}
+        height={height}
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="metadata"
+        aria-label={alt}
+      />
+    ) : (
+      <picture>
+        {smallSrc && <source media="(max-width: 560px)" srcset={smallSrc} />}
+        <img
+          src={src}
+          alt={alt}
+          width={smallSrc ? undefined : width}
+          height={smallSrc ? undefined : height}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+        />
+      </picture>
+    )
+  }
+  {
+    hasCaption && (
+      <figcaption class="t-aside c-mute">
+        {caption && <span>{caption}</span>}
+        <slot />
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    width: 100%;
+  }
+  /* Shares of the column, on the same thirds as the Work grid. */
+  .figure[data-size="two-thirds"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3 * 2 + var(--grid-gap-x));
+  }
+  .figure[data-size="half"] {
+    max-width: calc((100% - var(--grid-gap-x)) / 2);
+  }
+  .figure[data-size="third"] {
+    max-width: calc((100% - var(--grid-gap-x) * 2) / 3);
+  }
+  .figure picture {
+    display: block;
+  }
+  .figure img,
+  .figure video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .figure[data-ratio="tile"] :is(img, video) {
+    aspect-ratio: var(--tile-ratio);
+  }
+  .figure[data-ratio="card"] :is(img, video) {
+    aspect-ratio: var(--card-ratio);
+  }
+  .figure[data-fit="cover"] :is(img, video) {
+    object-fit: cover;
+  }
+  .figure[data-fit="contain"] :is(img, video) {
+    object-fit: contain;
+    object-position: left center;
+  }
+  .figure figcaption {
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (max-width: 560px) {
+    .figure[data-size] {
+      max-width: none;
+    }
+  }
+</style>

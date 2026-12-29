@@ -1,13 +1,13 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import Sidebar from "../components/home/Sidebar.astro";
-import LatestLog from "../components/home/LatestLog.astro";
-import ProjectIndexCard from "../components/home/ProjectIndexCard.astro";
-import Footer from "../components/home/Footer.astro";
-import CustomCursor from "../components/home/CustomCursor.astro";
-import SitePreviewLinks from "../components/home/SitePreviewLinks.astro";
-import { getCurrentVisitor } from "../lib/visitor-server";
-import { getLatestLog, renderLogHtml, formatLogDate, viewerTimeZone, FALLBACK_LOG } from "../lib/logs-server";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Sidebar from "../../components/home/Sidebar.astro";
+import LatestLog from "../../components/home/LatestLog.astro";
+import ProjectIndexCard from "../../components/home/ProjectIndexCard.astro";
+import Footer from "../../components/home/Footer.astro";
+import CustomCursor from "../../components/home/CustomCursor.astro";
+import SitePreviewLinks from "../../components/home/SitePreviewLinks.astro";
+import { getCurrentVisitor } from "../../lib/visitor-server";
+import { getLatestLog, renderLogHtml, formatLogDate, viewerTimeZone, FALLBACK_LOG } from "../../lib/logs-server";
 
 export const prerender = false;
 
@@ -64,7 +64,7 @@ const logHtml = renderLogHtml(log.body, { previews: true });
               ]}
               image="/images/projects/gcal-wrapped.gif"
               imageAspect="716 / 476"
-              href="/work/gcal-wrapped"
+              href="/v1/work/gcal-wrapped"
               tilt={-0.6}
             />
             <ProjectIndexCard
@@ -82,7 +82,7 @@ const logHtml = renderLogHtml(log.body, { previews: true });
               image="/images/projects/lingofable.gif"
               imageHeight={280}
               imagePosition="bottom"
-              href="/work/lingofable"
+              href="/v1/work/lingofable"
               tilt={0.5}
             />
             {/* ARCHIVED — Loop
@@ -116,7 +116,7 @@ const logHtml = renderLogHtml(log.body, { previews: true });
               ]}
               image="/images/projects/splunk.gif"
               imageHeight={240}
-              href="/work/splunk"
+              href="/v1/work/splunk"
               tilt={0.6}
             />
             <ProjectIndexCard
@@ -150,7 +150,7 @@ const logHtml = renderLogHtml(log.body, { previews: true });
               ]}
               image="/images/projects/cu-reviews.gif"
               imageHeight={230}
-              href="/work/cu-reviews"
+              href="/v1/work/cu-reviews"
               tilt={-0.4}
             />
             */}

@@ -1,9 +1,9 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import CustomCursor from "../components/home/CustomCursor.astro";
-import SitePreviewLinks from "../components/home/SitePreviewLinks.astro";
-import { listLogs, renderLogHtml, formatLogDate, viewerTimeZone, FALLBACK_LOG } from "../lib/logs-server";
-import { getCurrentVisitor } from "../lib/visitor-server";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CustomCursor from "../../components/home/CustomCursor.astro";
+import SitePreviewLinks from "../../components/home/SitePreviewLinks.astro";
+import { listLogs, renderLogHtml, formatLogDate, viewerTimeZone, FALLBACK_LOG } from "../../lib/logs-server";
+import { getCurrentVisitor } from "../../lib/visitor-server";
 
 export const prerender = false;
 
@@ -17,7 +17,7 @@ const logs = rows.length ? rows : [FALLBACK_LOG];
   description="Every log entry from Megan Yap's portfolio, newest first."
 >
   <main class="logs-page mx-auto w-full max-w-[720px] px-4 sm:px-6 py-10 sm:py-16 flex flex-col">
-    <a href="/home" data-cursor="link" class="logs-page__back font-[family-name:var(--font-mono)]"
+    <a href="/v1/home" data-cursor="link" class="logs-page__back font-[family-name:var(--font-mono)]"
       >← back home</a
     >
 

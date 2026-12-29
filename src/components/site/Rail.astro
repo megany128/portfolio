@@ -1,0 +1,93 @@
+---
+/*
+  Rail — the bio column on the left of every page, with Megan's local time
+  pinned to the bottom of it.
+*/
+import { BIO, DEFAULT_LOCATION } from "../../lib/site";
+
+interface Props {
+  city?: string;
+  timeZone?: string;
+  class?: string;
+}
+const {
+  city = DEFAULT_LOCATION.city,
+  timeZone = DEFAULT_LOCATION.timeZone,
+  class: className,
+} = Astro.props;
+
+function formatTime(tz: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: tz,
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("hour")}:${get("minute")}${get("dayPeriod").toLowerCase()}`;
+}
+---
+
+<aside class:list={["rail t-body", className]}>
+  <div class="rail__bio">
+    {BIO.map((line) => <p>{line}</p>)}
+  </div>
+  <p class="rail__clock">
+    <time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}
+  </p>
+</aside>
+
+<style>
+  .rail {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-10);
+    flex: none;
+    width: var(--rail-w);
+    color: var(--color-ink);
+  }
+  .rail__bio {
+    display: flex;
+    flex-direction: column;
+    gap: var(--text-body--line-height);
+  }
+  .rail__clock {
+    color: var(--color-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 900px) {
+    .rail {
+      width: auto;
+      max-width: 40ch;
+      gap: var(--space-4);
+    }
+  }
+</style>
+
+<script>
+  /* Megan's time, not the visitor's: ticks on the minute in her time zone. */
+  function wire() {
+    document.querySelectorAll<HTMLTimeElement>("[data-rail-clock]").forEach((el) => {
+      if (el.dataset.wired) return;
+      el.dataset.wired = "1";
+      const tz = el.dataset.tz || "Asia/Kuala_Lumpur";
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: tz,
+      });
+      const tick = () => {
+        if (!el.isConnected) return;
+        const parts = fmt.formatToParts(new Date());
+        const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+        el.textContent = `${get("hour")}:${get("minute")}${get("dayPeriod").toLowerCase()}`;
+        window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+      };
+      tick();
+    });
+  }
+  document.addEventListener("astro:page-load", wire);
+</script>

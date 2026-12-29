@@ -59,7 +59,7 @@ const { nextNumber, edit = false, existingName, startColor = "pink", existingSig
   </div>
 
   <a
-    href={edit ? "/visitor-gallery" : fromGallery ? "/visitor-gallery" : "/"}
+    href={edit ? "/v1/visitor-gallery" : fromGallery ? "/v1/visitor-gallery" : "/v1"}
     data-back-link
     data-back-edit={edit ? "" : undefined}
     data-back-gallery={fromGallery ? "" : undefined}
@@ -485,12 +485,12 @@ const { nextNumber, edit = false, existingName, startColor = "pink", existingSig
 
         // Edit mode or from-gallery: simple navigation back to gallery, no disc animation.
         if (backLink.hasAttribute("data-back-edit") || backLink.hasAttribute("data-back-gallery")) {
-          navigate("/visitor-gallery");
+          navigate("/v1/visitor-gallery");
           return;
         }
 
         if (reducedMotion) {
-          navigate("/");
+          navigate("/v1");
           return;
         }
 
@@ -523,7 +523,7 @@ const { nextNumber, edit = false, existingName, startColor = "pink", existingSig
         const disc = buildReverseDisc(cx, cy);
         document.documentElement.appendChild(disc);
 
-        await navigate("/");
+        await navigate("/v1");
 
         // Welcome is live under the overlay now. Shrink the disc toward
         // the button coordinates so the space scene reappears from where
@@ -650,7 +650,7 @@ const { nextNumber, edit = false, existingName, startColor = "pink", existingSig
         const issued = await submitCard({ name, color, signature });
         if (isEdit) {
           // Edit mode: skip wallet animation, go straight back to gallery.
-          navigate("/visitor-gallery");
+          navigate("/v1/visitor-gallery");
           return;
         }
         const event = new CustomEvent<VisitorCard>("wallet:play", { detail: issued });

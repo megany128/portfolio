@@ -1,17 +1,16 @@
 import type { APIRoute } from "astro";
 
 // Static sitemap for the portfolio. Listed pages are the durable, indexable
-// routes; /api, /admin, /onboarding, and per-visitor pages are excluded.
+// routes; /api, /admin and the previous portfolio under /v1 are excluded.
 const SITE = "https://meganyap.me";
 
 const routes = [
-  { path: "/", priority: "0.8" },
-  { path: "/home", priority: "1.0" },
+  { path: "/", priority: "1.0" },
   { path: "/about", priority: "0.9" },
-  { path: "/playground", priority: "0.7" },
-  { path: "/visitor-gallery", priority: "0.6" },
-  { path: "/work/splunk", priority: "0.8" },
+  { path: "/sticker-club", priority: "0.7" },
+  { path: "/design-system", priority: "0.6" },
   { path: "/work/gcal-wrapped", priority: "0.8" },
+  { path: "/work/splunk", priority: "0.8" },
   { path: "/work/lingofable", priority: "0.8" },
 ];
 

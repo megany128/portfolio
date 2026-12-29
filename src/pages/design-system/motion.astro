@@ -1,0 +1,100 @@
+---
+import DsLayout from "../../layouts/DsLayout.astro";
+
+const eases = [
+  ["ease-out", "cubic-bezier(0.23, 1, 0.32, 1)", "Anything entering or answering a press"],
+  ["ease-in-out", "cubic-bezier(0.77, 0, 0.175, 1)", "Things already on screen that move"],
+  ["ease-drawer", "cubic-bezier(0.32, 0.72, 0, 1)", "Large surfaces rising: the card"],
+  ["ease-bounce", "cubic-bezier(0.34, 1.56, 0.64, 1)", "A small overshoot: the cursor changing shape, a sticker landing"],
+  ["ease-hover", "ease", "Colour changes"],
+];
+const durations = [
+  ["duration-press", "120ms", "Press feedback"],
+  ["duration-fast", "160ms", "Hover colour, cursor, bubble, preview"],
+  ["duration-base", "220ms", "Caption swap, notification dot"],
+  ["duration-slow", "400ms", "Cards, carousel"],
+  ["duration-reveal", "700ms", "First-time moments: card rising, sticker landing"],
+  ["stagger", "50ms", "Between items that enter together"],
+];
+---
+
+<DsLayout slug="motion">
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Easing</h2>
+      <p class="t-body c-mute">
+        Fast, and only where it explains something. Nothing uses ease-in. With reduced motion on, movement is
+        dropped and fades stay.
+      </p>
+    </div>
+    <ul class="ds-rows">
+      {
+        eases.map(([name, curve, use]) => (
+          <li class="ds-row ds-row--center">
+            <div class="ds-row__meta">
+              <span class="t-body t-strong c-ink">{name}</span>
+              <span class="t-label c-mute">{curve}</span>
+              <span class="t-body c-mute">{use}</span>
+            </div>
+            <div class="ease__track"><span class="ds-dot ease__dot" style={`transition-timing-function: var(--${name});`}></span></div>
+          </li>
+        ))
+      }
+    </ul>
+    <button class="ds-button t-label" type="button" data-play-eases>Play</button>
+  </section>
+
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Duration</h2>
+      <p class="t-body c-mute">Interface motion stays under 300ms. Only first-time moments run longer.</p>
+    </div>
+    <table class="ds-table t-body">
+      <tbody>
+        {
+          durations.map(([name, value, use]) => (
+            <tr>
+              <th class="t-body t-strong c-ink" scope="row">{name}</th>
+              <td class="t-label c-mute">{value}</td>
+              <td class="c-mute">{use}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+</DsLayout>
+
+<style>
+  .ease__track {
+    position: relative;
+    height: var(--cursor-size);
+    margin-right: var(--space-6);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .ease__dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transition: transform var(--duration-reveal);
+  }
+  :global([data-eases-played]) .ease__dot {
+    transform: translateX(var(--ease-travel, 400px));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ease__dot {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // The dot travels the width of its track, measured so only transform animates.
+  function measure() {
+    document.querySelectorAll<HTMLElement>(".ease__track").forEach((t) => {
+      t.style.setProperty("--ease-travel", `${t.clientWidth - t.clientHeight}px`);
+    });
+  }
+  document.addEventListener("astro:page-load", measure);
+  window.addEventListener("resize", measure, { passive: true });
+</script>

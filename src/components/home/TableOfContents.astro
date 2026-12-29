@@ -9,10 +9,10 @@ interface Props {
 const { active = "work", anon = false } = Astro.props;
 
 const items: { key: ActiveKey; label: string; href: string }[] = [
-  { key: "work", label: "01. My Work", href: "/home" },
-  { key: "about", label: "02. About Me", href: "/about" },
-  { key: "playground", label: "03. Playground", href: "/playground" },
-  { key: "gallery", label: "04. Visitor Gallery", href: "/visitor-gallery" },
+  { key: "work", label: "01. My Work", href: "/v1/home" },
+  { key: "about", label: "02. About Me", href: "/v1/about" },
+  { key: "playground", label: "03. Playground", href: "/v1/playground" },
+  { key: "gallery", label: "04. Visitor Gallery", href: "/v1/visitor-gallery" },
 ];
 ---
 

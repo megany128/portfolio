@@ -1,11 +1,11 @@
 ---
-import DarkScene from "../layouts/DarkScene.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
-import VisitorCard from "../components/onboarding/VisitorCard.astro";
-import CustomCursor from "../components/home/CustomCursor.astro";
-import { getCurrentVisitor, peekNextVisitorNumber } from "../lib/visitor-server";
-import { SEED_VISITORS } from "../lib/seed-visitors";
-import type { CardColor } from "../lib/visitor";
+import DarkScene from "../../layouts/DarkScene.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import VisitorCard from "../../components/onboarding/VisitorCard.astro";
+import CustomCursor from "../../components/home/CustomCursor.astro";
+import { getCurrentVisitor, peekNextVisitorNumber } from "../../lib/visitor-server";
+import { SEED_VISITORS } from "../../lib/seed-visitors";
+import type { CardColor } from "../../lib/visitor";
 
 export const prerender = false;
 

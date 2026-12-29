@@ -1,12 +1,12 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import Sidebar from "../components/home/Sidebar.astro";
-import Footer from "../components/home/Footer.astro";
-import CustomCursor from "../components/home/CustomCursor.astro";
-import Grid from "../components/gallery/Grid.astro";
-import StatsPanel from "../components/gallery/StatsPanel.astro";
-import { getCurrentVisitor, listVisitorsLite, getGalleryStats } from "../lib/visitor-server";
-import { SEED_VISITORS } from "../lib/seed-visitors";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Sidebar from "../../components/home/Sidebar.astro";
+import Footer from "../../components/home/Footer.astro";
+import CustomCursor from "../../components/home/CustomCursor.astro";
+import Grid from "../../components/gallery/Grid.astro";
+import StatsPanel from "../../components/gallery/StatsPanel.astro";
+import { getCurrentVisitor, listVisitorsLite, getGalleryStats } from "../../lib/visitor-server";
+import { SEED_VISITORS } from "../../lib/seed-visitors";
 
 export const prerender = false;
 
@@ -80,7 +80,7 @@ const subtitle = visitor
         <div class="flex items-center gap-2 flex-wrap">
           {visitor ? (
             <a
-              href="/onboarding?edit"
+              href="/v1/onboarding?edit"
               data-gallery-edit-btn
               class="gallery-action bg-[var(--color-bg-neutral)] rounded-[4px] px-2 py-1 flex items-center gap-2 font-[family-name:var(--font-mono)] text-base uppercase text-[var(--color-fg-neutral)] hover:text-[var(--color-ink)] hover:bg-[var(--color-bg-neutral-2)] transition-colors"
             >
@@ -136,7 +136,7 @@ const subtitle = visitor
 
       {!visitor && (
         <a
-          href="/onboarding?from=gallery"
+          href="/v1/onboarding?from=gallery"
           data-gallery-signin-btn
           class="flex items-center justify-center gap-2 rounded-[12px] bg-[var(--color-ink)] px-4 py-3 font-[family-name:var(--font-mono)] text-sm uppercase text-[var(--color-bg)] hover:bg-[var(--color-ink-dim)] transition-colors"
         >
@@ -231,8 +231,8 @@ const subtitle = visitor
       for the cached card and patch the UI so the subtitle, edit button, and
       "That's you!" pill still work.
     */
-    import { readCachedCard } from "../lib/visitor";
-    import { SEED_VISITORS } from "../lib/seed-visitors";
+    import { readCachedCard } from "../../lib/visitor";
+    import { SEED_VISITORS } from "../../lib/seed-visitors";
 
     function patchGalleryIdentity() {
       const grid = document.querySelector<HTMLElement>("[data-gallery-grid]");

@@ -1,0 +1,43 @@
+---
+/*
+  Icon — the six glyphs, drawn through a CSS mask so they
+  take `currentColor` (mute in the header, accent-soft in the footer).
+*/
+export type IconName = "email" | "x" | "linkedin" | "github" | "copy" | "pencil";
+
+interface Props {
+  name: IconName;
+  /** Override the drawn size (any CSS length). Defaults to its drawn size. */
+  size?: string;
+  class?: string;
+}
+
+const SIZES: Record<IconName, [number, number]> = {
+  email: [20, 20],
+  x: [16, 16],
+  linkedin: [16, 16],
+  github: [16, 15.6053],
+  copy: [12, 12],
+  pencil: [12, 12],
+};
+
+const { name, size, class: className } = Astro.props;
+const [w, h] = SIZES[name];
+const width = size ?? `${w}px`;
+const height = size ? `calc(${size} * ${h / w})` : `${h}px`;
+---
+
+<span
+  class:list={["icon", className]}
+  style={`--icon: url(/icons/${name}.svg); width: ${width}; height: ${height};`}
+  aria-hidden="true"></span>
+
+<style>
+  .icon {
+    display: inline-block;
+    flex: none;
+    background: currentColor;
+    -webkit-mask: var(--icon) center / 100% 100% no-repeat;
+    mask: var(--icon) center / 100% 100% no-repeat;
+  }
+</style>

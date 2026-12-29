@@ -444,9 +444,9 @@
           // page change (shared `wallet-veil` view-transition). Falls back to
           // a hard nav if ClientRouter isn't available.
           try {
-            navigate("/home");
+            navigate("/v1/home");
           } catch {
-            window.location.href = "/home";
+            window.location.href = "/v1/home";
           }
         },
       });

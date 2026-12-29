@@ -22,13 +22,13 @@ interface Props {
 const { color = "pink", active = "home" } = Astro.props;
 
 const navItems: { key: ActiveKey; label: string; href: string }[] = [
-  { key: "home", label: "Home", href: "/home" },
-  { key: "about", label: "About me", href: "/about" },
-  { key: "playground", label: "Playground", href: "/playground" },
-  { key: "gallery", label: "Visitor Gallery", href: "/visitor-gallery" },
+  { key: "home", label: "Home", href: "/v1/home" },
+  { key: "about", label: "About me", href: "/v1/about" },
+  { key: "playground", label: "Playground", href: "/v1/playground" },
+  { key: "gallery", label: "Visitor Gallery", href: "/v1/visitor-gallery" },
 ];
 
-const spaceLink = { label: "✦ Back to space", href: "/" };
+const spaceLink = { label: "✦ Back to space", href: "/v1" };
 ---
 
 <footer

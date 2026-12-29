@@ -1,0 +1,91 @@
+---
+/*
+  CaseHeader — the top of a case study: hero image, tags, title, a short
+  introduction (the slot), an optional link out, and the facts of the project.
+*/
+import Figure from "./Figure.astro";
+
+interface Fact {
+  label: string;
+  lines: string[];
+}
+interface Props {
+  title: string;
+  tags?: string[];
+  hero?: { src: string; alt: string };
+  link?: { href: string; label: string };
+  facts?: Fact[];
+}
+const { title, tags = [], hero, link, facts = [] } = Astro.props;
+---
+
+<header class="head">
+  {hero && <Figure src={hero.src} alt={hero.alt} eager />}
+
+  <div class="head__intro">
+    {
+      tags.length > 0 && (
+        <ul class="head__tags t-label c-mute" aria-label="Project type">
+          {tags.map((tag) => <li>{tag}</li>)}
+        </ul>
+      )
+    }
+    <h1 class="t-title c-ink">{title}</h1>
+    <p><slot /></p>
+    {
+      link && (
+        <a class="link head__link" href={link.href} target="_blank" rel="noopener noreferrer">
+          {link.label} <span aria-hidden="true">→</span>
+        </a>
+      )
+    }
+  </div>
+
+  {
+    facts.length > 0 && (
+      <dl class="head__facts">
+        {facts.map((fact) => (
+          <div class="head__fact">
+            <dt class="t-label c-mute">{fact.label}</dt>
+            <dd class="c-ink">
+              {fact.lines.map((line) => <span>{line}</span>)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+</header>
+
+<style>
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+  }
+  .head__intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+  .head__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+  .head__facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: var(--space-10);
+    row-gap: var(--space-4);
+  }
+  .head__fact {
+    display: contents;
+  }
+  .head__fact dd {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+</style>

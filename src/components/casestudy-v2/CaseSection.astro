@@ -1,0 +1,45 @@
+---
+/*
+  CaseSection — one part of a case study: a mono label, a one-line heading,
+  then whatever the part contains. `sub` nests it inside another section.
+*/
+interface Props {
+  id?: string;
+  label?: string;
+  heading?: string;
+  sub?: boolean;
+}
+const { id, label, heading, sub = false } = Astro.props;
+const Heading = sub ? "h3" : "h2";
+---
+
+<section id={id} class:list={["section", sub && "section--sub"]}>
+  {
+    (label || heading) && (
+      <div class="section__head">
+        {label && heading && <p class="t-label c-mute">{label}</p>}
+        {label && !heading && <Heading class="t-label c-mute">{label}</Heading>}
+        {heading && <Heading class="t-body c-ink">{heading}</Heading>}
+      </div>
+    )
+  }
+  <slot />
+</section>
+
+<style>
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    scroll-margin-top: var(--space-6);
+  }
+  .section--sub {
+    padding-top: var(--space-6);
+  }
+  .section__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+</style>

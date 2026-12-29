@@ -1,0 +1,315 @@
+---
+/*
+  Games — the stage for the pet's two hidden games.
+  Invaders (shake the pet) plays on a full-viewport pixel canvas above the
+  page; Trivia (drop the pet on the fifth photo's caption on About) plays in
+  place, so only its styles live here. Both end on the same results panel.
+  The game code loads only when the pet starts a game.
+*/
+---
+
+<div class="game-invaders" data-invaders data-no-text-cursor tabindex="-1" hidden>
+  <canvas class="game-invaders__canvas" aria-hidden="true"></canvas>
+  <div class="game-invaders__hud t-label" data-invaders-hud>
+    <p class="game-invaders__stats">
+      <span>Score <span data-invaders-score>0</span></span>
+      <span>Wave <span data-invaders-wave>1</span></span>
+      <span>Lives <span data-invaders-lives>3</span></span>
+    </p>
+    <button class="game-invaders__quit game-action link-quiet t-label" type="button" data-invaders-quit data-cursor="grow">
+      <span class="game-invaders__quit-key">Esc to quit</span>
+      <span class="game-invaders__quit-tap">Quit</span>
+    </button>
+  </div>
+</div>
+
+<div class="game-results" data-results hidden>
+  <div
+    class="game-results__panel"
+    data-results-panel
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="game-results-game"
+    aria-describedby="game-results-score"
+    tabindex="-1"
+  >
+    <header class="game-results__head">
+      <p class="t-label c-mute" id="game-results-game" data-results-game></p>
+      <p class="t-title" id="game-results-score" data-results-score></p>
+    </header>
+
+    <form class="game-results__form" data-results-form method="dialog" novalidate>
+      <input
+        class="game-results__name t-body"
+        data-results-name
+        type="text"
+        name="name"
+        maxlength="24"
+        placeholder="Your name"
+        aria-label="Your name"
+        autocomplete="off"
+        autocapitalize="words"
+        spellcheck="false"
+      />
+      <button class="game-action link t-label" type="submit" data-results-save data-cursor="grow">Save score</button>
+    </form>
+    <p class="game-results__status t-aside c-mute" data-results-status role="status" aria-live="polite"></p>
+
+    <ol class="game-results__board t-body" data-results-board aria-label="Top scores" hidden></ol>
+    <p class="t-aside c-mute" data-results-note></p>
+
+    <div class="game-results__actions">
+      <button class="game-action link t-label" type="button" data-results-again data-cursor="grow">Play again</button>
+      <button class="game-action link-quiet t-label" type="button" data-results-close data-cursor="grow">Close</button>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  /* ── Invaders: a pixel canvas over the page, the page still showing ──── */
+  .game-invaders {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+  }
+  .game-invaders__canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    image-rendering: pixelated;
+  }
+  /* Sits over the site header, same measure, so the two never tangle. */
+  .game-invaders__hud {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--page-pad);
+    background: var(--color-paper);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    color: var(--color-ink);
+  }
+  .game-invaders__stats {
+    display: flex;
+    gap: var(--space-4);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .game-invaders__quit-key {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 480px) {
+    .game-invaders__quit-key {
+      display: inline;
+    }
+    .game-invaders__quit-tap {
+      display: none;
+    }
+  }
+
+  /* ── Text buttons shared by the games ─────────────────────────────── */
+  .game-action {
+    position: relative;
+    white-space: nowrap;
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  /* A larger target than the word itself. */
+  .game-action::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--space-2) * -1);
+  }
+  .game-action:active {
+    transform: scale(0.97);
+  }
+  .game-action:disabled {
+    color: var(--color-mute);
+  }
+
+  /* ── Results: the score, a name, the top ten ──────────────────────── */
+  .game-results {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-game);
+    display: flex;
+    padding: var(--page-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-veil);
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out);
+  }
+  .game-results[data-open] {
+    opacity: 1;
+  }
+  .game-results__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: calc(var(--space-16) * 6);
+    margin: auto;
+    padding: var(--space-6);
+    background: var(--color-paper);
+    border: var(--border-hairline) solid var(--color-line);
+    color: var(--color-ink);
+    outline: none;
+    transform: scale(0.97);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .game-results[data-open] .game-results__panel {
+    transform: none;
+  }
+  .game-results__form {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .game-results__name {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-1) 0;
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    border-radius: var(--radius-none);
+    background: transparent;
+    color: var(--color-ink);
+    transition: border-color var(--duration-fast) var(--ease-hover);
+  }
+  .game-results__name::placeholder {
+    color: var(--color-mute);
+    opacity: 1;
+  }
+  .game-results__name:focus-visible {
+    outline: none;
+    border-bottom-color: var(--color-ink);
+  }
+  .game-results__status:empty {
+    display: none;
+  }
+  .game-results__board {
+    display: flex;
+    flex-direction: column;
+  }
+  .game-results__row {
+    display: grid;
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    align-items: baseline;
+  }
+  .game-results__rank {
+    color: var(--color-mute);
+  }
+  .game-results__who {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game-results__rank,
+  .game-results__points {
+    font-variant-numeric: tabular-nums;
+  }
+  /* The visitor's own row, once saved. */
+  .game-results__row[data-own],
+  .game-results__row[data-own] .game-results__rank {
+    color: var(--accent);
+  }
+  .game-results__actions {
+    display: flex;
+    gap: var(--space-6);
+  }
+
+  /* ── Trivia: the fifth photo's caption on About, while a game is on ── */
+  .about__caption[data-trivia] {
+    scroll-margin-block: var(--space-6);
+  }
+  /* Room for two lines, so the line below does not jump between questions. */
+  .about__caption[data-trivia] .about__caption-text {
+    min-height: calc(var(--text-body--line-height) * 2);
+    color: var(--color-ink);
+  }
+  .about__caption[data-trivia] .game-trivia__score {
+    color: var(--color-mute);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Back in the flow under the question, with headroom for the pet. */
+  .about__caption[data-trivia] .spots {
+    position: relative;
+    inset: auto;
+    margin-top: calc(var(--space-16) + var(--space-4));
+  }
+  /* The line shrinks towards the middle, where he waits. */
+  .about__caption[data-trivia] .spots__line {
+    transform-origin: center;
+  }
+  .about__caption[data-trivia] .spots__labels {
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .about__caption[data-trivia] [data-spot] {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      color var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .about__caption[data-trivia] [data-spot]:active {
+    color: var(--color-ink);
+    transform: scale(0.97);
+  }
+  .about__caption[data-trivia] [data-spot][data-state="right"] {
+    color: var(--accent);
+  }
+  .about__caption[data-trivia] [data-spot][data-state="wrong"] {
+    color: var(--color-fill);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .about__caption[data-trivia] [data-spot]:not([data-state]):hover {
+      color: var(--color-ink);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-action:active,
+    .about__caption[data-trivia] [data-spot]:active {
+      transform: none;
+    }
+    .game-results,
+    .game-results__panel {
+      transition: none;
+    }
+    .game-results__panel {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { quitActive } from "../../scripts/games/session";
+
+  // The pet starts both games; their code is fetched only then.
+  document.addEventListener("pet:shaken", () => {
+    void import("../../scripts/games/invaders").then((m) => m.startInvaders());
+  });
+  document.addEventListener("pet:drop", (e) => {
+    if (e.detail?.zone !== "spots") return;
+    const target = e.detail.target;
+    void import("../../scripts/games/trivia").then((m) => m.startTrivia(target));
+  });
+
+  // Leaving the page ends whatever is running and hands the pet back.
+  document.addEventListener("astro:before-preparation", quitActive);
+  window.addEventListener("pagehide", quitActive);
+</script>

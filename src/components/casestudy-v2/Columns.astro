@@ -1,0 +1,46 @@
+---
+/*
+  Columns — two or three equal columns on the Work grid's gutters. A child
+  with `data-span="2"` (a Figure with `span`) takes two of three.
+*/
+interface Props {
+  cols?: 2 | 3;
+}
+const { cols = 3 } = Astro.props;
+---
+
+<div class="columns" data-cols={cols}>
+  <slot />
+</div>
+
+<style>
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gap-x);
+    row-gap: var(--grid-gap-y);
+    align-items: start;
+  }
+  .columns[data-cols="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .columns > :global(*) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .columns > :global([data-span="2"]) {
+    grid-column: span 2;
+  }
+
+  @media (max-width: 560px) {
+    .columns,
+    .columns[data-cols="2"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .columns > :global([data-span="2"]) {
+      grid-column: auto;
+    }
+  }
+</style>

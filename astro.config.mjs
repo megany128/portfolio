@@ -21,9 +21,16 @@ export default defineConfig({
       status: 301,
       destination: "https://www.behance.net/gallery/229681695/Microsoft-x-DCC-SP25",
     },
-    "/play": { status: 301, destination: "/playground" },
-    "/cu-reviews": { status: 301, destination: "/home" },
+    "/cu-reviews": { status: 301, destination: "/work/cu-reviews" },
     "/gcal-wrapped": { status: 301, destination: "/work/gcal-wrapped" },
+    // Routes of the previous portfolio, which now lives under /v1. Each one
+    // goes to the page that replaced it; /logs has no replacement.
+    "/home": { status: 301, destination: "/" },
+    "/playground": { status: 301, destination: "/" },
+    "/play": { status: 301, destination: "/" },
+    "/visitor-gallery": { status: 301, destination: "/sticker-club" },
+    "/onboarding": { status: 301, destination: "/sticker-club" },
+    "/logs": { status: 301, destination: "/v1/logs" },
   },
   vite: {
     plugins: [/** @type {any} */ (tailwindcss())],

@@ -1,0 +1,139 @@
+---
+/*
+  SiteHeader — wordmark, the three sections, contact icons.
+  The Sticker Club link turns accent and gains a dot when a sticker has been
+  found but not yet seen (html[data-club-unseen], set by the sticker store).
+*/
+import Icon from "../ui/Icon.astro";
+import { NAV, EMAIL, SOCIALS, type NavKey } from "../../lib/site";
+
+interface Props {
+  active?: NavKey | null;
+  /** Force the unseen-sticker state (design-system specimens only). */
+  notify?: boolean;
+  /** Render as a static specimen: no landmark, no transition name. */
+  specimen?: boolean;
+}
+const { active = null, notify = false, specimen = false } = Astro.props;
+const Tag = specimen ? "div" : "header";
+---
+
+<Tag class="site-header" data-notify={notify ? "" : undefined}>
+  <a class="site-header__mark link t-label" href="/">Megan Yap</a>
+
+  <nav class="site-header__nav" aria-label={specimen ? undefined : "Primary"}>
+    {
+      NAV.map((item) => (
+        <a
+          class="site-header__link nav-link t-label"
+          href={item.href}
+          aria-current={active === item.key ? "page" : undefined}
+          data-nav={item.key}
+        >
+          {item.label}
+          {item.key === "club" && <span class="site-header__dot" aria-hidden="true" />}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="site-header__icons">
+    <a class="icon-link" href={`mailto:${EMAIL}`} aria-label="Email Megan">
+      <Icon name="email" />
+    </a>
+    <a class="icon-link" href={SOCIALS.x} target="_blank" rel="noopener" aria-label="X">
+      <Icon name="x" />
+    </a>
+    <a class="icon-link" href={SOCIALS.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">
+      <Icon name="linkedin" />
+    </a>
+    <a class="icon-link" href={SOCIALS.github} target="_blank" rel="noopener" aria-label="GitHub">
+      <Icon name="github" />
+    </a>
+  </div>
+</Tag>
+
+<style>
+  .site-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: var(--space-5) var(--page-pad);
+    border-bottom: var(--border-hairline) solid var(--color-line);
+    background: var(--color-paper);
+  }
+
+  .site-header__mark {
+    justify-self: start;
+  }
+
+  .site-header__nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .site-header__link {
+    position: relative;
+  }
+
+  /* Unseen sticker: the link goes accent and a dot sits off its top-right. */
+  .site-header__dot {
+    position: absolute;
+    top: 0;
+    right: calc(var(--dot-size) * -1);
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    transform: scale(0.5);
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+  }
+  :global(html[data-club-unseen]) .site-header__link[data-nav="club"],
+  .site-header[data-notify] .site-header__link[data-nav="club"] {
+    color: var(--accent);
+  }
+  :global(html[data-club-unseen]) .site-header__dot,
+  .site-header[data-notify] .site-header__dot {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .site-header__icons {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :global(html[data-club-unseen]) .site-header__link[data-nav="club"]:hover,
+    .site-header[data-notify] .site-header__link[data-nav="club"]:hover {
+      color: var(--accent);
+    }
+  }
+  :global(html[data-club-unseen]) .site-header__link[data-nav="club"]:active,
+  .site-header[data-notify] .site-header__link[data-nav="club"]:active {
+    color: var(--accent);
+  }
+
+  @media (max-width: 640px) {
+    .site-header {
+      grid-template-columns: 1fr auto;
+      row-gap: var(--space-4);
+    }
+    .site-header__nav {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header__dot {
+      transform: none;
+      transition: opacity var(--duration-base) var(--ease-out);
+    }
+  }
+</style>

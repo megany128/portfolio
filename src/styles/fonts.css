@@ -1,25 +1,6 @@
-/*
- * Font loading.
- *
- * Source Code Pro is loaded via <link> in BaseLayout.astro so the @import-order
- * rule isn't violated when this file is concatenated into global.css.
- *
- * Gelica (Latinotype) is self-hosted from /public/fonts/gelica/.
- * Add weights/styles by dropping the .woff2 file in and registering it below.
- */
-
-@font-face {
-  font-family: "Gelica";
-  src: url("/fonts/gelica/Gelica-Light.woff2") format("woff2");
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Gelica";
-  src: url("/fonts/gelica/Gelica-LightItalic.woff2") format("woff2");
-  font-weight: 300;
-  font-style: italic;
-  font-display: swap;
-}
+/* Self-hosted, variable. DM Sans carries the optical-size axis the design
+   uses (14 for text, 9 for asides); Fragment Mono is the label face. */
+@import "@fontsource-variable/dm-sans/opsz.css";
+@import "@fontsource-variable/dm-sans/opsz-italic.css";
+@import "@fontsource/fragment-mono/latin-400.css";
+@import "@fontsource/fragment-mono/latin-ext-400.css";

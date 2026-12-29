@@ -1,0 +1,279 @@
+---
+/* Design system — components: every interactive part in each of its states. */
+import DsLayout from "../../layouts/DsLayout.astro";
+import Icon from "../../components/ui/Icon.astro";
+import ProjectTile from "../../components/ui/ProjectTile.astro";
+import ThumbStrip from "../../components/ui/ThumbStrip.astro";
+import PetSprite from "../../components/ui/PetSprite.astro";
+import Bubble from "../../components/ui/Bubble.astro";
+import Hat from "../../components/ui/Hat.astro";
+import { HATS } from "../../lib/club";
+import SiteHeader from "../../components/site/SiteHeader.astro";
+
+const cols = ["Rest", "Hover", "Pressed", "Selected"];
+const states = ["", "hover", "hover active"];
+const photo = [{ caption: "", alt: "Photo" }];
+const hats = HATS.filter((h) => !h.secret);
+const hatNotes: Record<string, string> = {
+  sprout: "Two leaves on a stem.",
+  party: "A cone with a pom on top.",
+  bucket: "A brim wider than his head.",
+};
+---
+
+<DsLayout slug="components">
+<section class="ds-section" id="links">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Links</h2>
+      <p class="t-body c-mute">
+        Hover steps the colour one stop stronger. Press holds that colour and dips the element to 97%. The
+        Rest column is live.
+      </p>
+    </div>
+
+    <div class="ds-states">
+      <div class="ds-states__row ds-states__row--head">
+        <span></span>
+        {cols.map((c) => <span class="t-label c-mute">{c}</span>)}
+      </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Nav link</span>
+        {states.map((s) => (
+          <div class="ds-state"><span class="nav-link t-label" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>About</span></div>
+        ))}
+        <div class="ds-state"><span class="nav-link t-label" aria-current="page">About</span></div>
+      </div>
+
+      <div class="ds-states__row" data-surface="accent">
+        <span class="ds-states__label t-body t-strong c-ink">Nav link on accent</span>
+        {states.map((s) => (
+          <div class="ds-state ds-state--accent"><span class="nav-link t-label" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>About</span></div>
+        ))}
+        <div class="ds-state ds-state--accent"><span class="nav-link t-label" aria-current="page">About</span></div>
+      </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Icon link</span>
+        {states.map((s) => (
+          <div class="ds-state"><span class="icon-link" data-cursor={s ? undefined : "grow"} data-force={s || undefined}><Icon name="linkedin" /></span></div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
+
+      <div class="ds-states__row" data-surface="accent">
+        <span class="ds-states__label t-body t-strong c-ink">Icon link on accent</span>
+        {states.map((s) => (
+          <div class="ds-state ds-state--accent"><span class="icon-link" data-cursor={s ? undefined : "grow"} data-force={s || undefined}><Icon name="linkedin" /></span></div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Ink link</span>
+        {states.map((s) => (
+          <div class="ds-state"><span class="link t-body" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>megan@meganyap.me</span></div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Inline link</span>
+        {states.map((s) => (
+          <div class="ds-state t-body c-mute">
+            <span>I shipped&nbsp;</span><span class="link-inline" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>Skloňuj</span>
+          </div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
+
+      <div class="ds-states__row">
+        <span class="ds-states__label t-body t-strong c-ink">Quiet link</span>
+        {states.map((s) => (
+          <div class="ds-state"><span class="link-quiet t-aside" data-cursor={s ? undefined : "grow"} data-force={s || undefined}>Give me a hint</span></div>
+        ))}
+        <div class="ds-state"></div>
+      </div>
+    </div>
+  </section>
+<section class="ds-section" id="project-tile">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Project tile</h2>
+      <p class="t-body c-mute">
+        At rest a tile shows its title. Hover adds the metric after a slash. Press dips the image to 99%. On
+        touch screens, where there is no hover, the metric always shows. The grid is three columns with a 24
+        gutter and 32 between rows.
+      </p>
+    </div>
+    <div class="ds-states ds-states--bare" style="--cols: 3">
+      <div class="ds-states__row ds-states__row--head">
+        {cols.slice(0, 3).map((c) => <span class="t-label c-mute">{c}</span>)}
+      </div>
+      <div class="ds-states__row ds-states__row--top">
+        <div class="ds-state ds-state--fill"><ProjectTile title="GCal Wrapped" meta="14M+ hours analyzed" href="#" /></div>
+        <div class="ds-state ds-state--fill" data-state="hover" data-state-target="a.tile">
+          <ProjectTile title="GCal Wrapped" meta="14M+ hours analyzed" href="#" />
+        </div>
+        <div class="ds-state ds-state--fill" data-state="hover active" data-state-target="a.tile">
+          <ProjectTile title="GCal Wrapped" meta="14M+ hours analyzed" href="#" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+<section class="ds-section" id="photo">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Photo</h2>
+      <p class="t-body c-mute">
+        The selected photo is full strength and the rest sit back. Hover brings one forward; press dips it to
+        97%. Clicking a photo shows its caption.
+      </p>
+    </div>
+    <div class="ds-states ds-states--bare">
+      <div class="ds-states__row ds-states__row--head">
+        {cols.map((c) => <span class="t-label c-mute">{c}</span>)}
+      </div>
+      <div class="ds-states__row ds-states__row--top">
+        <div class="ds-state"><ThumbStrip thumbs={photo} captionFor="ds-none" selected={-1} /></div>
+        <div class="ds-state" data-state="hover" data-state-target=".thumbs__item">
+          <ThumbStrip thumbs={photo} captionFor="ds-none" selected={-1} />
+        </div>
+        <div class="ds-state" data-state="hover active" data-state-target=".thumbs__item">
+          <ThumbStrip thumbs={photo} captionFor="ds-none" selected={-1} />
+        </div>
+        <div class="ds-state"><ThumbStrip thumbs={photo} captionFor="ds-none" /></div>
+      </div>
+    </div>
+  </section>
+<section class="ds-section" id="cursor">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Cursor</h2>
+      <p class="t-body c-mute">
+        The dot replaces the pointer on devices with a mouse. It grows over anything clickable, dips while the
+        button is held, and becomes a bar the height of the line over text.
+      </p>
+    </div>
+    <ul class="ds-cards ds-cards--4">
+      <li class="ds-card">
+        <span class="ds-card__preview"><span class="ds-dot"></span></span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-label c-mute">16</span></div>
+      </li>
+      <li class="ds-card">
+        <span class="ds-card__preview"><span class="ds-dot ds-dot--over"></span></span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Hover</span><span class="t-label c-mute">×1.8</span></div>
+      </li>
+      <li class="ds-card">
+        <span class="ds-card__preview"><span class="ds-dot ds-dot--down"></span></span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Pressed</span><span class="t-label c-mute">×1.5</span></div>
+      </li>
+      <li class="ds-card">
+        <span class="ds-card__preview"><span class="bar"></span></span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Over text</span><span class="t-label c-mute">2 × line height</span></div>
+      </li>
+    </ul>
+  <div class="ds-sub">
+    <div class="ds-section__head">
+      <h3 class="t-body t-strong c-ink">On the accent</h3>
+      <p class="t-body c-mute">Over the footer the dot turns paper so it never disappears.</p>
+    </div>
+    <ul class="ds-cards ds-cards--4">
+      <li class="ds-card">
+        <span class="ds-card__preview ds-card__preview--accent"><span class="ds-dot ds-dot--paper"></span></span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Rest</span><span class="t-label c-mute">paper</span></div>
+      </li>
+    </ul>
+  </div>
+
+    <div class="ds-sub">
+    <div class="ds-section__head">
+      <h3 class="t-body t-strong c-ink">Try it</h3>
+      <p class="t-body c-mute">Move over the line, then drag to select it.</p>
+    </div>
+    <p class="t-title c-ink">Discoveries are out there, waiting to be made.</p>
+  </div>
+  </section>
+<section class="ds-section" id="pet">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Pet</h2>
+      <p class="t-body c-mute">
+        A square ink body, two legs, two square eyes. It paces the footer until someone drags it out, and its
+        bubble sits 12 above it, centred.
+      </p>
+    </div>
+    <ul class="ds-cards">
+      <li class="ds-card">
+        <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end ds-card__preview--accent" data-surface="accent">
+          <Bubble tone="on-accent">You found me!</Bubble>
+          <PetSprite />
+        </span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">In the footer</span><p class="t-body c-mute">Bubble on veil-on-accent, paper text.</p></div>
+      </li>
+      <li class="ds-card">
+        <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
+          <Bubble tone="on-paper">I’m free!!!</Bubble>
+          <PetSprite />
+        </span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Let out</span><p class="t-body c-mute">Bubble on veil, ink-soft text.</p></div>
+      </li>
+      <li class="ds-card">
+        <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
+          <PetSprite walking />
+        </span>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Walking</span><p class="t-body c-mute">Legs alternate; the body stays level.</p></div>
+      </li>
+    </ul>
+    <div class="ds-sub">
+      <div class="ds-section__head">
+        <h3 class="t-body t-strong c-ink">Hats</h3>
+        <p class="t-body c-mute">
+          Flat shapes, as wide as his head. Click one lying on a page and it floats over and lands
+          on him. Once he owns two, clicking him opens his wardrobe.
+        </p>
+      </div>
+      <ul class="ds-cards">
+        {
+          hats.map((h) => (
+            <li class="ds-card">
+              <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
+                <span class="hatted"><Hat hat={h.id} /><PetSprite /></span>
+              </span>
+              <div class="ds-card__body"><span class="t-body t-strong c-ink">{h.name}</span><p class="t-body c-mute">{hatNotes[h.id]}</p></div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+<section class="ds-section" id="header">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Header</h2>
+      <p class="t-body c-mute">Wordmark left, the three sections centred, contact icons right. The current section is ink.</p>
+    </div>
+    <div class="spec"><SiteHeader active="work" specimen /></div>
+  <div class="ds-sub">
+    <div class="ds-section__head">
+      <h3 class="t-body t-strong c-ink">Unseen sticker</h3>
+      <p class="t-body c-mute">With a sticker found and not yet seen, Sticker Club turns accent and gains a dot.</p>
+    </div>
+    <div class="spec"><SiteHeader active="work" notify specimen /></div>
+  </div>
+  </section>
+</DsLayout>
+
+<style>
+  /* A hat stacked on the pet: it rests on the top of his head. */
+  .hatted {
+    display: flex;
+    flex-direction: column;
+    width: var(--pet-w);
+  }
+  .bar {
+    width: var(--cursor-bar-w);
+    height: var(--text-lead--line-height);
+    background: var(--accent);
+  }
+  .spec {
+    border: var(--border-hairline) solid var(--color-line);
+    overflow-x: auto;
+  }
+</style>

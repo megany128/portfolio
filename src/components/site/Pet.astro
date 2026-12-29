@@ -1,0 +1,2096 @@
+---
+/*
+  Pet — the little square fellow who lives on the site.
+  He paces the floor of the footer until a visitor drags him out; after that
+  he lives on the page: he falls, lands on ledges (`[data-pet-ledge]`) and
+  walks along whatever he stands on. He collects hats (HatSpot), gets dizzy
+  when shaken, and reports being dropped on `[data-pet-drop]` elements.
+  One instance persists across page navigations. Games drive him through
+  `window.pet` (see src/lib/pet-api.ts).
+*/
+import PetSprite from "../ui/PetSprite.astro";
+import Bubble from "../ui/Bubble.astro";
+import Hat from "../ui/Hat.astro";
+import { HATS } from "../../lib/club";
+---
+
+<div class="pet" data-site-pet data-zone="footer" data-dir="1" data-mode="roam" transition:persist="site-pet">
+  <button class="pet__hit" type="button" data-pet-hit aria-label="Pet">
+    <span class="pet__figure">
+      <span class="pet__hat" data-pet-hat>
+        {HATS.map((h) => <Hat hat={h.id} />)}
+      </span>
+      <PetSprite />
+      <span class="pet__wand">
+        <svg viewBox="0 0 8 22" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="-2" y="13" width="5" height="2"></rect>
+          <rect x="3" y="6" width="2" height="16"></rect>
+          <rect x="3" y="0" width="2" height="6"></rect>
+          <rect x="1" y="2" width="6" height="2"></rect>
+        </svg>
+        <i class="pet__spark"></i>
+        <i class="pet__spark"></i>
+        <i class="pet__spark"></i>
+      </span>
+      <span class="pet__stars"><i></i><i></i><i></i></span>
+    </span>
+  </button>
+
+  <div class="pet__above" data-pet-above>
+    <div class="pet__tray" data-pet-tray role="group" aria-label="Hats" hidden>
+      {
+        HATS.map((h) => (
+          <button
+            class="pet__choice"
+            type="button"
+            data-pet-wear={h.id}
+            data-cursor="grow"
+            aria-pressed="false"
+            aria-label={h.name}
+            hidden
+          >
+            <Hat hat={h.id} />
+          </button>
+        ))
+      }
+      <button class="pet__choice" type="button" data-pet-wear="" data-cursor="grow" aria-pressed="false" aria-label="No hat">
+        <svg class="pet__bare" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="0" y="0" width="30" height="30"></rect>
+          <rect class="pet__bare-eye" x="6.95" y="12.34" width="4.39" height="4.39"></rect>
+          <rect class="pet__bare-eye" x="18.657" y="12.34" width="4.39" height="4.39"></rect>
+        </svg>
+      </button>
+    </div>
+    <span class="pet__say" data-pet-say aria-hidden="true"><Bubble tone="on-accent" /></span>
+  </div>
+
+  <span class="sr-only" aria-live="polite" data-pet-live></span>
+</div>
+
+<style is:global>
+  .pet {
+    --pet-lift: 0px; /* height of the hat he is wearing */
+    --pet-nudge: 0px; /* keeps the bubble inside the viewport */
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: var(--z-pet);
+    width: var(--pet-w);
+    color: var(--color-ink);
+    /* Only the sprite itself takes the pointer. */
+    pointer-events: none;
+    visibility: hidden;
+    will-change: transform;
+  }
+  .pet[data-ready] {
+    visibility: visible;
+  }
+  .pet[data-fixed] {
+    position: fixed;
+  }
+  /*
+    The strip he stands on once he is out of the footer: the bottom of the
+    screen while the footer is out of sight, then the footer's top edge.
+    Sticky, so scrolling never has to wait for a script to move him.
+  */
+  .pet-ground {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-pet);
+    flex: none;
+    height: 0;
+    pointer-events: none;
+  }
+  /* A game has him: keep him above its layer, still under the cursor. */
+  .pet[data-mode="invaders"],
+  .pet[data-mode="trivia"] {
+    z-index: calc(var(--z-game) + 1);
+  }
+
+  .pet__hit {
+    position: relative;
+    display: block;
+    color: inherit;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pet__figure {
+    position: relative;
+    display: block;
+    transform-origin: 50% 100%;
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .pet__hit:active .pet__figure {
+    transform: scale(0.97);
+  }
+  .pet[data-land] .pet__figure {
+    animation: pet-land var(--duration-base) var(--ease-out);
+  }
+  @keyframes pet-land {
+    from {
+      transform: scale(1.08, 0.86);
+    }
+  }
+
+  /* ── Eyes ──────────────────────────────────────────────────────────── */
+  .pet .pet-sprite__eye {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .pet[data-look="1"] .pet-sprite__eyes {
+    transform: translateX(1.5px);
+  }
+  .pet[data-look="-1"] .pet-sprite__eyes {
+    transform: translateX(-1.5px);
+  }
+  .pet[data-blink] .pet-sprite__eye {
+    transform: scaleY(0.15);
+  }
+  .pet[data-face="happy"] .pet-sprite__eye {
+    transform: translateY(-1.5px) scale(1.25, 0.5);
+  }
+  .pet[data-face="happy"] .pet__figure {
+    animation: pet-hop var(--duration-slow) var(--ease-out);
+  }
+  .pet[data-face="sad"] .pet-sprite__eye {
+    transform: translateY(3px) scale(1, 0.5);
+  }
+  .pet[data-face="dizzy"] .pet-sprite__eye {
+    animation: pet-eye-spin 600ms linear infinite;
+  }
+  .pet[data-face="dizzy"] .pet-sprite__eye + .pet-sprite__eye {
+    animation-direction: reverse;
+  }
+  .pet[data-face="dizzy"] .pet-sprite__eyes {
+    animation: pet-eyes-wobble 900ms linear infinite;
+  }
+  .pet[data-face="dizzy"] .pet__figure {
+    animation: pet-sway 600ms var(--ease-in-out) infinite alternate;
+  }
+  @keyframes pet-hop {
+    0%,
+    50%,
+    100% {
+      transform: translateY(0);
+    }
+    25%,
+    75% {
+      transform: translateY(calc(var(--space-1) * -1));
+    }
+  }
+  @keyframes pet-eye-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes pet-eyes-wobble {
+    0%,
+    100% {
+      transform: translate(1.5px, 0);
+    }
+    25% {
+      transform: translate(0, 1.5px);
+    }
+    50% {
+      transform: translate(-1.5px, 0);
+    }
+    75% {
+      transform: translate(0, -1.5px);
+    }
+  }
+  @keyframes pet-sway {
+    from {
+      transform: rotate(-7deg);
+    }
+    to {
+      transform: rotate(7deg);
+    }
+  }
+
+  /* Dizzy: three small squares circle his head. */
+  .pet__stars {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--pet-lift) + var(--space-2));
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pet__stars i {
+    position: absolute;
+    left: calc(var(--dot-size) / -2);
+    top: calc(var(--dot-size) / -2);
+    width: var(--dot-size);
+    height: var(--dot-size);
+    background: currentColor;
+  }
+  .pet[data-face="dizzy"] .pet__stars {
+    opacity: 1;
+  }
+  .pet[data-face="dizzy"] .pet__stars i {
+    animation: pet-orbit 900ms linear infinite;
+  }
+  .pet[data-face="dizzy"] .pet__stars i:nth-child(2) {
+    animation-delay: -300ms;
+  }
+  .pet[data-face="dizzy"] .pet__stars i:nth-child(3) {
+    animation-delay: -600ms;
+  }
+  @keyframes pet-orbit {
+    0%,
+    100% {
+      transform: translate(calc(var(--space-3) * -1), 0);
+    }
+    25% {
+      transform: translate(0, var(--space-1));
+    }
+    50% {
+      transform: translate(var(--space-3), 0);
+    }
+    75% {
+      transform: translate(0, calc(var(--space-1) * -1));
+    }
+  }
+
+  /* ── Hat and wand ──────────────────────────────────────────────────── */
+  .pet__hat {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    width: 100%;
+    pointer-events: none;
+  }
+  .pet__hat > .hat {
+    display: none;
+  }
+  .pet[data-hat="sprout"] .pet__hat > [data-hat-art="sprout"],
+  .pet[data-hat="party"] .pet__hat > [data-hat-art="party"],
+  .pet[data-hat="bucket"] .pet__hat > [data-hat-art="bucket"],
+  .pet[data-hat="wizard"] .pet__hat > [data-hat-art="wizard"] {
+    display: block;
+  }
+  /* On the footer a hat in the footer's own colour turns paper. */
+  [data-accent="pink"] .pet[data-zone="footer"],
+  html:not([data-accent]) .pet[data-zone="footer"] {
+    --hat-pink: var(--color-paper);
+  }
+  [data-accent="teal"] .pet[data-zone="footer"] {
+    --hat-teal: var(--color-paper);
+  }
+  [data-accent="green"] .pet[data-zone="footer"] {
+    --hat-leaf: var(--color-paper);
+    --hat-stem: var(--color-paper);
+  }
+  /* The wizard hat's tip leads. */
+  .pet[data-dir="-1"] .pet__hat {
+    transform: scaleX(-1);
+  }
+
+  .pet__wand {
+    position: absolute;
+    left: calc(100% + var(--pet-w) * 2 / 30);
+    top: calc(var(--pet-w) * 4 / 30);
+    display: none;
+    width: calc(var(--pet-w) * 8 / 30);
+    pointer-events: none;
+  }
+  .pet[data-hat="wizard"] .pet__wand {
+    display: block;
+  }
+  .pet[data-dir="-1"] .pet__wand {
+    left: auto;
+    right: calc(100% + var(--pet-w) * 2 / 30);
+    transform: scaleX(-1);
+  }
+  .pet__wand svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .pet__wand rect {
+    fill: currentColor;
+  }
+  .pet__spark {
+    position: absolute;
+    left: calc(50% - var(--dot-size) / 2);
+    top: 0;
+    width: var(--dot-size);
+    height: var(--dot-size);
+    background: currentColor;
+    opacity: 0;
+    animation: pet-spark 4200ms var(--ease-out) infinite;
+  }
+  .pet__spark:nth-child(2) {
+    --spark-x: calc(var(--space-2) * -1);
+    --spark-y: calc(var(--space-2) * -1);
+  }
+  .pet__spark:nth-child(3) {
+    --spark-x: var(--space-2);
+    --spark-y: calc(var(--space-3) * -1);
+    animation-delay: 140ms;
+  }
+  .pet__spark:nth-child(4) {
+    --spark-x: var(--space-3);
+    --spark-y: calc(var(--space-1) * -1);
+    animation-delay: 280ms;
+  }
+  @keyframes pet-spark {
+    0%,
+    72% {
+      opacity: 0;
+      transform: translate(0, 0) scale(0.25);
+    }
+    80% {
+      opacity: 1;
+      transform: translate(calc(var(--spark-x) * 0.6), calc(var(--spark-y) * 0.6)) scale(0.75);
+    }
+    94%,
+    100% {
+      opacity: 0;
+      transform: translate(var(--spark-x), var(--spark-y)) scale(0.4);
+    }
+  }
+
+  /* ── Bubble and wardrobe ───────────────────────────────────────────── */
+  /* Stacked above him: the wardrobe sits 12 over his head (or hat), the
+     bubble over that. Both grow out of him. */
+  .pet__above {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--pet-lift) + var(--space-3));
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: var(--space-2);
+    width: max-content;
+    pointer-events: none;
+    transform: translateX(calc(-50% + var(--pet-nudge)));
+  }
+  .pet__say,
+  .pet__tray {
+    opacity: 0;
+    transform: scale(0.9);
+    transform-origin: calc(50% - var(--pet-nudge)) 100%;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .pet__say {
+    display: flex;
+  }
+  .pet__say[data-show],
+  .pet__tray[data-open] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* He wanders over text and images, so his bubble and wardrobe carry their
+     own ground: paper under the veil (the accent in the footer). On those
+     surfaces they look exactly like the plain veil. */
+  .pet__say,
+  .pet__tray {
+    border-radius: var(--radius-pill);
+    background: var(--color-paper);
+  }
+  .pet[data-zone="footer"] .pet__say,
+  .pet[data-zone="footer"] .pet__tray {
+    background: var(--accent);
+  }
+
+  .pet__tray {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-ink);
+  }
+  .pet__tray::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-veil);
+  }
+  .pet__tray[hidden] {
+    display: none;
+  }
+  .pet__tray[data-open] {
+    pointer-events: auto;
+  }
+  .pet[data-zone="footer"] .pet__tray {
+    --hat-ink: var(--color-paper);
+    --hat-detail: var(--accent);
+    color: var(--color-paper);
+  }
+  .pet[data-zone="footer"] .pet__tray::before {
+    background: var(--color-veil-on-accent);
+  }
+  .pet__choice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    opacity: 0.5;
+    transition:
+      opacity var(--duration-fast) var(--ease-hover),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .pet__choice[hidden] {
+    display: none;
+  }
+  .pet__choice .hat,
+  .pet__bare {
+    width: var(--space-5);
+    height: auto;
+    overflow: visible;
+  }
+  .pet__bare rect {
+    fill: currentColor;
+  }
+  .pet__bare .pet__bare-eye {
+    fill: var(--hat-detail, var(--color-paper));
+  }
+  /* The one he is wearing: full strength, with a mark under it. */
+  .pet__choice[aria-pressed="true"] {
+    opacity: 1;
+  }
+  .pet__choice[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - var(--dot-size) / 2);
+    bottom: 0;
+    width: var(--dot-size);
+    height: var(--dot-size);
+    background: currentColor;
+  }
+  .pet__choice:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pet__choice:hover {
+      opacity: 1;
+    }
+  }
+
+  /* A hat on its way from the page to his head. */
+  .pet-flyer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: var(--z-pet);
+    pointer-events: none;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .pet-flyer > svg {
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pet__figure,
+    .pet__say,
+    .pet__tray,
+    .pet__choice {
+      transition-property: opacity;
+    }
+    .pet__say,
+    .pet__tray,
+    .pet__hit:active .pet__figure,
+    .pet__choice:active {
+      transform: none;
+    }
+    .pet[data-land] .pet__figure,
+    .pet[data-face] .pet__figure,
+    .pet[data-face="dizzy"] .pet-sprite__eye,
+    .pet[data-face="dizzy"] .pet-sprite__eyes,
+    .pet[data-face="dizzy"] .pet__stars i,
+    .pet__spark {
+      animation: none;
+    }
+    /* Dizzy without spinning: his eyes sit askew. */
+    .pet[data-face="dizzy"] .pet-sprite__eye {
+      transform: translateY(-2px);
+    }
+    .pet[data-face="dizzy"] .pet-sprite__eye + .pet-sprite__eye {
+      transform: translateY(2px);
+    }
+    .pet[data-face="dizzy"] .pet__stars {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { getClub, updateClub, findSticker, collectHat, wearHat, hatsLeft, type HatId } from "../../lib/club";
+  import { HAT_ART, HAT_UNITS } from "../../lib/hats";
+  import type { PetApi, PetMode } from "../../lib/pet-api";
+
+  /* ── What he says ──────────────────────────────────────────────────── */
+  const FIRST = "You found me!";
+  const FREE = "I'm free!!!";
+  /* Clicked in the footer before he has ever been let out, in order. */
+  const FOOTER_CLICKS = ["hi!", "oh hi", "let me out!", "can you get me out of here?", "drag me out, please"];
+  const FOOTER_PLEAS = [
+    "let me out!",
+    "can you get me out of here?",
+    "drag me out, please",
+    "pick me up and drag me up there",
+    "LET ME OUT!!!",
+    "it's cramped down here",
+  ];
+  const CLICK_MILD = ["heya!", "hi there", "sup", "yo", "oh hi"];
+  const CLICK_MEH = ["still here", "again?", "hi again", "yes?", "pspsps"];
+  const CLICK_ANNOYED = ["why do you keep poking me?", "stop that", "okay okay", "quit it", "enough."];
+  const CLICK_DONE = ["rude.", "really?", "ow.", "i'm not a button", "stop!"];
+  const DRAG = ["where are you taking me?", "put me down!", "wheeee", "careful, careful", "oh no"];
+  const DRAG_OUT = ["yes! up, up!", "keep going!", "to the page!"];
+  const DROP = ["phew", "back to it", "thanks i guess", "okay okay"];
+  const SO_CLOSE = ["so close!", "higher! onto the page!", "almost. try again?"];
+  const FREE_AGAIN = ["free again!", "fresh air!", "much better"];
+  const BACK_HOME = ["back home", "cozy in here", "okay okay i'll stay"];
+  const DIZZY = ["whoaa....", "ugh.", "...stars", "head spinny"];
+  const IDLE = ["just walking", "dum de dum", "anyone there?", "hmm", "psst", "megan hasn't fed me in three days"];
+  /* Only where there is something to stand on. */
+  const IDLE_LEDGES = ["i bet i could stand on one of those...", "try dropping me on something!"];
+  const IDLE_FOOTER = [
+    "dum de dum",
+    "anyone there?",
+    "psst",
+    "hello? up there?",
+    "it's cramped down here",
+    "i can see the page from here...",
+    "megan hasn't fed me in three days",
+  ];
+  const IDLE_HOME = ["cozy in here", "just walking", "dum de dum", "hmm"];
+  const IDLE_NO_HATS = ["i've lost my hats...", "seen a hat anywhere?"];
+  const IDLE_SOME_HATS = ["nice hat, right?", "i think i have more hats somewhere"];
+  const LEDGE_LAND = [
+    "nice view up here",
+    "i can see everything!",
+    "ooh a perch",
+    "cozy spot",
+    "i live here now",
+    "higher ground!",
+    "king of the hill",
+    "don't look down",
+  ];
+  const LEDGE_IDLE = [
+    "kinda high up huh",
+    "wonder what's below",
+    "living on the edge",
+    "i'm supervising",
+    "overseeing operations",
+    "this is my domain now",
+    "megan can't reach me up here",
+    "contemplating existence",
+    "this project looks cool",
+    "i'm guarding this one",
+    "click it! click it!",
+    "megan worked hard on this",
+    "i helped (i didn't)",
+  ];
+  const LEDGE_FALL = [
+    "AHHH",
+    "woah woah woah",
+    "not again!",
+    "gravity why",
+    "i slipped!!",
+    "mayday mayday",
+    "aaand down we go",
+  ];
+  /* The page moves under him while he is up on something. */
+  const LEDGE_WOBBLE = [
+    "w-woah!",
+    "hey! steady!",
+    "earthquake!!",
+    "whoaaa",
+    "i'm gonna fall!",
+    "hold on hold on",
+    "the ground is moving!",
+    "stop scrolling!",
+    "ahhh shaky!",
+    "too wobbly!!",
+  ];
+  const HAT_THANKS = ["ooh, for me?", "thanks!", "how do i look?", "fits great"];
+  const HAT_WIZARD = ["i'm a wizard!!", "abracadabra!", "ooh. fancy."];
+  const HAT_ALL = "that's all my hats!";
+  const HAT_HINT = "click me to change hats";
+  const HAT_SWAP = ["how do i look?", "ooh, fancy", "this one's nice", "very me"];
+  const HAT_OFF = ["hat off", "just me"];
+
+  /* ── Engine ────────────────────────────────────────────────────────── */
+  type FloorKind = "footer-floor" | "footer-top" | "ledge" | "drop";
+  interface Floor {
+    kind: FloorKind;
+    el: HTMLElement | null;
+    /** The edge he stands on, and the element's extent, in document px. */
+    y: number;
+    x1: number;
+    x2: number;
+    bottom: number;
+    /** Stretches of it he may walk, as positions of his left edge. */
+    ranges: [number, number][];
+    zone: string;
+  }
+  type State = "rest" | "walk" | "fall" | "drag" | "glide";
+  type Face = "normal" | "dizzy" | "happy" | "sad";
+
+  (function boot() {
+    const win = window as unknown as { __sitePet?: boolean };
+    if (win.__sitePet) return;
+    win.__sitePet = true;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const SPEED = 34; // px a second
+    const GRAVITY = 2000;
+    const START_X = 56; // from the footer's left edge
+    const EDGE = 8; // bubble's distance from the viewport edge
+    const SNAP = 48; // dropped this far into a ledge, he hops onto it
+    const JUMP_GAP = 120; // widest gap between two ledges he will jump
+    const JUMP_RISE = 80; // most he will jump up or down
+    const JUMP_TIME = 0.45; // seconds in the air
+    const JUMP_REST = 2000; // ms on a ledge before the next jump
+    const MEM_KEY = "pet:v1";
+    const POS_KEY = "pet:pos";
+    // Mirrors of the motion tokens, for the Web Animations API.
+    const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+    const DURATION_FAST = 160;
+    const DURATION_BASE = 220;
+    const DURATION_FLIGHT = 660;
+
+    let bound = false;
+    let placed = false;
+    let root!: HTMLElement;
+    let hit!: HTMLButtonElement;
+    let sprite!: Element;
+    let hatBox!: HTMLElement;
+    let sayEl!: HTMLElement;
+    let bubble!: HTMLElement;
+    let tray!: HTMLElement;
+    let live!: HTMLElement;
+
+    let W = 32;
+    let H = 38;
+    /* His left edge and his feet. Document px; viewport px while `fixed`. */
+    let x = 0;
+    let y = 0;
+    let vx = 0;
+    let vy = 0;
+    let dir: 1 | -1 = 1;
+    let state: State = "rest";
+    let mode: PetMode = "roam";
+    let fixed = false;
+    let floor: Floor | null = null;
+    let skip: Floor | null = null;
+    let floors: Floor[] = [];
+    /* The footer's top edge, or the bottom of the screen while it is out of sight. */
+    let ground: Floor | null = null;
+    let strip: HTMLElement | null = null;
+    let stripX = 0;
+    let lastSY = 0;
+    let wobble = 0;
+    let wobbleAt = 0;
+    let settleTimer = 0;
+    let jumpAt = 0;
+    let eyes: SVGElement | null = null;
+    const seen = { x: -1, y: -1 };
+    let footerTop = 0;
+    let footerBottom = 0;
+    let docW = 0;
+    let pagePad = 24;
+    let zone: "footer" | "page" = "footer";
+
+    let raf = 0;
+    let last = 0;
+    let onScreen = true;
+    let plan = 0;
+    let walkUntil = 0;
+    let holdUntil = 0;
+    let hovered = false;
+
+    let press: { id: number; x: number; y: number; type: string } | null = null;
+    const ptr = { x: 0, y: 0 };
+    const grab = { x: 0, y: 0 };
+    let trail: { t: number; x: number; y: number }[] = [];
+    let justDragged = false;
+    let dragFromFooter = false;
+    let fromDrag = false;
+    let pending: string[] | null = null;
+    let flips: number[] = [];
+    let lastSign = 0;
+    let lastPX = 0;
+
+    let dizzy = false;
+    let dizzyUntil = 0;
+    let dizzyTimer = 0;
+    let shakenLock = false;
+    let shakenTimer = 0;
+    let faceTimer = 0;
+    let blinkTimer = 0;
+
+    let speaking = false;
+    let sayTimer = 0;
+    let sayW = 0;
+    let spokeAt = 0;
+    let lockUntil = 0;
+    let lastLine = "";
+    let nudged = 0;
+    let idleTimer = 0;
+    let clicks = 0;
+    let clickedAt = 0;
+    let footerClicks = 0;
+
+    let trayOpen = false;
+    let trayW = 0;
+    let trayTimer = 0;
+    let worn: HatId | null = null;
+    let owned: HatId[] = [];
+
+    let glide: { x0: number; y0: number; x1: number; y1: number; t0: number; ms: number; done: () => void } | null =
+      null;
+    let invX = 0;
+    let invMoving = false;
+    const keys = { l: false, r: false };
+    let nav: { kind: FloorKind | null; vx: number; vy: number } | null = null;
+    let measureTimer = 0;
+
+    const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+    const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+    const pick = (pool: string[]) => {
+      let line = pool[Math.floor(Math.random() * pool.length)]!;
+      if (line === lastLine && pool.length > 1) line = pool[(pool.indexOf(line) + 1) % pool.length]!;
+      lastLine = line;
+      return line;
+    };
+
+    /* What he remembers about this visitor, beyond the club. */
+    const memory = (): { met?: boolean; hint?: boolean } => {
+      try {
+        return JSON.parse(localStorage.getItem(MEM_KEY) || "{}") || {};
+      } catch {
+        return {};
+      }
+    };
+    const remember = (patch: { met?: boolean; hint?: boolean }) => {
+      try {
+        localStorage.setItem(MEM_KEY, JSON.stringify({ ...memory(), ...patch }));
+      } catch {
+        /* Private mode: he forgets. */
+      }
+    };
+
+    /* ── Floors ──────────────────────────────────────────────────────── */
+    const visible = (el: HTMLElement) =>
+      typeof el.checkVisibility === "function"
+        ? el.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+            checkOpacity: true,
+            checkVisibilityCSS: true,
+          })
+        : getComputedStyle(el).visibility !== "hidden";
+
+    /** Cuts the blocked stretches out of a..b. */
+    function freeRanges(a: number, b: number, blocks: [number, number][]): [number, number][] {
+      let out: [number, number][] = [[a, b]];
+      for (const [l, r] of blocks) {
+        out = out.flatMap(([s, e]): [number, number][] => {
+          if (r <= s || l >= e) return [[s, e]];
+          const parts: [number, number][] = [];
+          if (l - s >= W) parts.push([s, l]);
+          if (e - r >= W) parts.push([r, e]);
+          return parts;
+        });
+      }
+      return out.length ? out : [[a, b]];
+    }
+
+    /** Reads every floor once. Called on load, resize and layout changes, never per frame. */
+    function measure() {
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      docW = document.documentElement.clientWidth;
+      pagePad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--page-pad")) || 24;
+      const next: Floor[] = [];
+
+      const footer = document.querySelector<HTMLElement>("[data-footer-root]");
+      if (footer) {
+        const r = footer.getBoundingClientRect();
+        footerTop = r.top + sy;
+        footerBottom = r.bottom + sy;
+        const x1 = r.left + sx;
+        const x2 = r.right + sx;
+        const a = x1 + pagePad;
+        const b = x2 - pagePad - W;
+        // He never stands in front of a footer link: the stretches where one
+        // reaches down to his height are cut out of his walk.
+        const blocks: [number, number][] = [];
+        footer.querySelectorAll<HTMLElement>("a, button").forEach((link) => {
+          const lr = link.getBoundingClientRect();
+          if (!lr.width || lr.bottom + sy <= footerBottom - H - 8) return;
+          blocks.push([lr.left + sx - 8 - W, lr.right + sx + 8]);
+        });
+        next.push({
+          kind: "footer-floor",
+          el: footer,
+          y: footerBottom,
+          x1,
+          x2,
+          bottom: footerBottom,
+          ranges: freeRanges(a, b, blocks),
+          zone: "",
+        });
+        next.push({ kind: "footer-top", el: footer, y: footerTop, x1, x2, bottom: footerBottom, ranges: [[a, b]], zone: "" });
+      } else {
+        // No footer on this page: the bottom of the document is the ground.
+        footerTop = footerBottom = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+        next.push({
+          kind: "footer-floor",
+          el: null,
+          y: footerBottom,
+          x1: 0,
+          x2: docW,
+          bottom: footerBottom,
+          ranges: [[pagePad, docW - pagePad - W]],
+          zone: "",
+        });
+      }
+
+      document.querySelectorAll<HTMLElement>("[data-pet-ledge], [data-pet-drop]").forEach((el) => {
+        if (el.closest("[data-site-pet]") || !visible(el)) return;
+        const r = el.getBoundingClientRect();
+        const top = r.top + sy;
+        if (r.width < 8 || top < H + 4 || top > footerTop) return;
+        const drop = el.hasAttribute("data-pet-drop");
+        const x1 = r.left + sx;
+        const x2 = r.right + sx;
+        next.push({
+          kind: drop ? "drop" : "ledge",
+          el,
+          y: top,
+          x1,
+          x2,
+          bottom: r.bottom + sy,
+          ranges: [[x1, Math.max(x1, x2 - W)]],
+          zone: el.dataset.petDrop ?? "",
+        });
+      });
+      floors = next;
+      ground = next.find((f) => f.kind === "footer-top") ?? null;
+      strip = document.querySelector<HTMLElement>("[data-pet-ground]");
+      stripX = strip ? strip.getBoundingClientRect().left + sx : 0;
+      syncGround();
+    }
+
+    /** Where the ground is now, in document px. */
+    const groundY = () => Math.min(footerTop, window.scrollY + window.innerHeight);
+
+    /** Keeps the ground, and him if he stands on it, level with the screen. */
+    function syncGround() {
+      if (!ground) return;
+      ground.y = groundY();
+      if (floor === ground && (state === "rest" || state === "walk")) y = ground.y;
+    }
+
+    function scheduleMeasure(ms = 120) {
+      window.clearTimeout(measureTimer);
+      measureTimer = window.setTimeout(() => {
+        if (!bound) return;
+        measure();
+        reattach();
+        render();
+      }, ms);
+    }
+
+    /** After a re-measure: keep him on his floor, or let him fall if it is gone. */
+    function reattach() {
+      if (mode !== "roam" || state === "drag" || state === "glide" || state === "fall" || !floor) return;
+      const now = floors.find((f) => f.kind === floor!.kind && f.el === floor!.el);
+      if (now) {
+        floor = now;
+        y = now.y;
+        x = clamp(x, Math.max(0, now.x1 - W / 2), Math.min(docW - W, now.x2 - W / 2));
+      } else {
+        say(pick(LEDGE_FALL), 1800);
+        startFall();
+      }
+    }
+
+    function rangeAt(f: Floor, px: number): [number, number] {
+      let best = f.ranges[0]!;
+      let gap = Infinity;
+      for (const r of f.ranges) {
+        const d = px < r[0] ? r[0] - px : px > r[1] ? px - r[1] : 0;
+        if (d < gap) {
+          gap = d;
+          best = r;
+        }
+      }
+      return best;
+    }
+
+    function floorBelow(): Floor {
+      const cx = x + W / 2;
+      let best: Floor | null = null;
+      for (const f of floors) {
+        if (f === skip || cx < f.x1 || cx > f.x2 || f.y < y - 0.5) continue;
+        if (!best || f.y < best.y) best = f;
+      }
+      return best ?? floors[0]!;
+    }
+
+    /* ── Drawing ─────────────────────────────────────────────────────── */
+    function render() {
+      if (!bound) return;
+      // On the ground he lives in the sticky strip, so the browser carries him
+      // as the page scrolls. He is never moved while a press holds him.
+      if (strip && !press) {
+        const stuck = floor === ground && !fixed && mode === "roam" && state !== "glide";
+        const inside = root.parentNode === strip;
+        if (stuck && !inside) strip.append(root);
+        else if (!stuck && inside) document.body.append(root);
+      }
+      const inside = !!strip && root.parentNode === strip;
+      const ox = inside ? stripX : 0;
+      const oy = inside ? groundY() : 0;
+      root.style.transform = `translate3d(${Math.round((x - ox) * 2) / 2}px, ${Math.round((y - H - oy) * 2) / 2}px, 0)`;
+      const z = !fixed && y > footerTop + 1 ? "footer" : "page";
+      if (z !== zone) setZone(z);
+      if (speaking || trayOpen) nudge();
+    }
+
+    function setZone(z: "footer" | "page") {
+      zone = z;
+      root.dataset.zone = z;
+      // In the footer he is on the accent: focus ring and cursor turn paper.
+      if (z === "footer") root.dataset.surface = "accent";
+      else delete root.dataset.surface;
+      bubble.dataset.tone = z === "footer" ? "on-accent" : "on-paper";
+    }
+
+    function setDir(d: 1 | -1) {
+      if (d === dir) return;
+      dir = d;
+      root.dataset.dir = String(d);
+    }
+    const setLook = (d: number) => {
+      if (d) root.dataset.look = String(d);
+      else delete root.dataset.look;
+      watch();
+    };
+
+    /** Standing still, his eyes follow the pointer. */
+    function watch() {
+      if (!eyes) return;
+      const still = state === "rest" && mode === "roam" && !dizzy && !root.dataset.look && seen.x >= 0;
+      if (!still || reduce.matches) {
+        eyes.style.transform = "";
+        return;
+      }
+      const dx = seen.x - (x - (fixed ? 0 : window.scrollX) + W / 2);
+      const dy = seen.y - (y - (fixed ? 0 : window.scrollY) - H / 2);
+      const d = Math.hypot(dx, dy) || 1;
+      eyes.style.transform = `translate(${((dx / d) * 1.4).toFixed(2)}px, ${(dy / d).toFixed(2)}px)`;
+    }
+    const setWalking = (on: boolean) => sprite.toggleAttribute("data-walking", on);
+
+    /** Shifts the bubble and wardrobe sideways so they stay in the viewport. */
+    function nudge(force = false) {
+      const half = Math.max(speaking ? sayW : 0, trayOpen ? trayW : 0) / 2;
+      const cx = x + W / 2;
+      let n = 0;
+      if (half) {
+        if (cx - half < EDGE) n = EDGE - (cx - half);
+        else if (cx + half > docW - EDGE) n = docW - EDGE - (cx + half);
+      }
+      n = Math.round(n);
+      if (n === nudged && !force) return;
+      nudged = n;
+      root.style.setProperty("--pet-nudge", `${n}px`);
+    }
+
+    function wake() {
+      if (raf || !bound || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function running() {
+      if (!bound || document.hidden) return false;
+      if (state === "drag" || state === "fall" || state === "glide") return true;
+      if (mode === "invaders") return invMoving;
+      return state === "walk" && onScreen;
+    }
+
+    function frame(now: number) {
+      raf = 0;
+      if (!bound) return;
+      const dt = clamp((now - last) / 1000, 0.001, 0.034);
+      last = now;
+      syncGround();
+      if (state === "glide") stepGlide(now);
+      else if (mode === "invaders") stepInvaders(dt);
+      else if (state === "drag") stepDrag();
+      else if (state === "fall") stepFall(dt);
+      else if (state === "walk") stepWalk(dt, now);
+      render();
+      if (running()) raf = requestAnimationFrame(frame);
+    }
+
+    /* ── Walking and resting ─────────────────────────────────────────── */
+    function beginRest(ms: number) {
+      window.clearTimeout(plan);
+      if (state === "walk") state = "rest";
+      setWalking(false);
+      setLook(0);
+      plan = window.setTimeout(beginWalk, ms);
+    }
+
+    function beginWalk() {
+      if (!bound || mode !== "roam" || state !== "rest" || !floor || reduce.matches) return;
+      if (hovered || trayOpen || dizzy || press || performance.now() < holdUntil) {
+        plan = window.setTimeout(beginWalk, 700);
+        return;
+      }
+      const [a, b] = rangeAt(floor, x);
+      if (b - a < 4 && x >= a - 1 && x <= b + 1) return; // nowhere to go: he just stands
+      if (Math.random() < 0.3) setDir(dir === 1 ? -1 : 1);
+      state = "walk";
+      walkUntil = performance.now() + rand(2600, 7000);
+      setWalking(true);
+      setLook(dir);
+      wake();
+    }
+
+    function stepWalk(dt: number, now: number) {
+      if (!floor) return startFall();
+      if (now > walkUntil) return beginRest(rand(1200, 4200));
+      const [a, b] = rangeAt(floor, x);
+      // Outside his stretch (dropped in front of a link, say): head back in.
+      if (x < a - 1) setDir(1);
+      else if (x > b + 1) setDir(-1);
+      setLook(dir);
+      const was = x;
+      x += dir * SPEED * dt;
+      const atEnd = (dir === 1 && was <= b && x >= b) || (dir === -1 && was >= a && x <= a);
+      if (!atEnd) return;
+      x = dir === 1 ? b : a;
+      // Another ledge within reach: he jumps across.
+      const next = floor.kind === "ledge" && now - jumpAt > JUMP_REST ? neighbour(floor, dir) : null;
+      if (next) {
+        jumpAt = now;
+        const tx = dir === 1 ? next.x1 + 8 : next.x2 - W - 8;
+        skip = floor;
+        vx = (tx - x) / JUMP_TIME;
+        vy = (next.y - y - 0.5 * GRAVITY * JUMP_TIME * JUMP_TIME) / JUMP_TIME;
+        return startFall();
+      }
+      // Now and then he walks straight off a ledge.
+      if (floor.kind === "ledge" && Math.random() < 0.08) {
+        skip = floor;
+        vx = dir * 70;
+        vy = 0;
+        say(pick(LEDGE_FALL), 1800);
+        return startFall();
+      }
+      setDir(dir === 1 ? -1 : 1);
+      if (Math.random() < 0.35) beginRest(rand(700, 2200));
+    }
+
+    /** The nearest ledge ahead of him that he could jump to. */
+    function neighbour(from: Floor, d: 1 | -1): Floor | null {
+      let best: Floor | null = null;
+      let near = Infinity;
+      for (const f of floors) {
+        if (f.kind !== "ledge" || f === from || Math.abs(f.y - from.y) > JUMP_RISE) continue;
+        const gap = d === 1 ? f.x1 - from.x2 : from.x1 - f.x2;
+        if (gap < 0 || gap > JUMP_GAP || gap >= near || f.x2 - f.x1 < W + 16) continue;
+        best = f;
+        near = gap;
+      }
+      return best;
+    }
+
+    /* ── Scrolling ───────────────────────────────────────────────────── */
+    function onScroll() {
+      if (mode === "invaders") wake();
+      if (!bound || mode !== "roam") return;
+      const sy = window.scrollY;
+      const moved = Math.abs(sy - lastSY);
+      lastSY = sy;
+      syncGround();
+      // Up on something while the page moves: he wobbles.
+      if (floor?.kind === "ledge" && (state === "rest" || state === "walk") && moved > 1 && onScreen) {
+        wobble += moved;
+        const now = performance.now();
+        if (wobble > 40 && now - wobbleAt > 3000) {
+          wobble = 0;
+          if (!dizzy && !press && !trayOpen) {
+            wobbleAt = now;
+            say(pick(LEDGE_WOBBLE), 1600);
+          }
+        }
+      }
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(settle, 140);
+    }
+
+    /** The page has stopped. If what he stands on has left the screen, he comes down to the bottom of it. */
+    function settle() {
+      if (!bound || mode !== "roam" || press || !floor || !ground || floor === ground) return;
+      if (floor.kind === "footer-floor" || (state !== "rest" && state !== "walk")) return;
+      const sy = window.scrollY;
+      const gone = y - H < sy - 20 ? "above" : y - H > sy + window.innerHeight + 10 ? "below" : "";
+      if (!gone) return;
+      skip = floor;
+      vx = 0;
+      if (reduce.matches) {
+        vy = 0;
+        state = "fall";
+        land(ground);
+        render();
+        return;
+      }
+      if (gone === "above") {
+        // He arrives from the top already falling fast.
+        const top = sy - 4;
+        vy = Math.min(1600, Math.sqrt(2 * GRAVITY * Math.max(0, top - y)));
+        y = Math.max(y, top);
+        say(pick(LEDGE_FALL), 1800);
+      } else {
+        // He hops up into view from under the edge.
+        y = ground.y + H;
+        vy = -Math.sqrt(2 * GRAVITY * (H + 16));
+      }
+      startFall();
+    }
+
+    /* ── Falling and landing ─────────────────────────────────────────── */
+    function startFall() {
+      window.clearTimeout(plan);
+      floor = null;
+      state = "fall";
+      setWalking(false);
+      setLook(0);
+      if (reduce.matches) {
+        vx = vy = 0;
+        land(floorBelow());
+        render();
+        return;
+      }
+      wake();
+    }
+
+    function stepFall(dt: number) {
+      vy += GRAVITY * dt;
+      x += vx * dt;
+      if (x < 0) {
+        x = 0;
+        vx = -vx * 0.3;
+      } else if (x > docW - W) {
+        x = docW - W;
+        vx = -vx * 0.3;
+      }
+      const ny = y + vy * dt;
+      if (vy >= 0) {
+        const cx = x + W / 2;
+        let best: Floor | null = null;
+        for (const f of floors) {
+          if (f === skip || cx < f.x1 || cx > f.x2 || f.y < y - 0.5 || f.y > ny) continue;
+          if (!best || f.y < best.y) best = f;
+        }
+        if (best) return land(best);
+      }
+      y = ny;
+      if (y >= footerBottom) land(floors[0]!);
+    }
+
+    function land(f: Floor) {
+      const speed = vy;
+      y = f.y;
+      vx = vy = 0;
+      floor = f;
+      skip = null;
+      state = "rest";
+      if (reduce.matches && f.kind === "footer-floor") {
+        // He cannot walk clear of a footer link, so he lands clear of it.
+        const [a, b] = rangeAt(f, x);
+        x = clamp(x, a, b);
+      }
+      if (speed > 400 && !reduce.matches) {
+        root.removeAttribute("data-land");
+        void root.offsetWidth;
+        root.setAttribute("data-land", "");
+        window.setTimeout(() => root.removeAttribute("data-land"), DURATION_BASE + 40);
+      }
+      if (dizzy) dizzyUntil = Math.max(dizzyUntil, performance.now() + 1400);
+      const dragged = fromDrag;
+      const line = pending;
+      fromDrag = false;
+      pending = null;
+      if (f.kind === "drop" && dragged && f.el) {
+        beginRest(2600);
+        document.dispatchEvent(new CustomEvent("pet:drop", { detail: { zone: f.zone, target: f.el } }));
+      } else {
+        beginRest(rand(500, 1200));
+        if (dragged && !dizzy) {
+          if (f.kind === "ledge") say(pick(LEDGE_LAND), 2200);
+          else if (line) say(pick(line));
+        }
+      }
+      savePos();
+    }
+
+    /* ── Speech ──────────────────────────────────────────────────────── */
+    function say(text: string, ms?: number, opts: { force?: boolean; hold?: boolean; aloud?: boolean } = {}) {
+      if (!bound) return;
+      const now = performance.now();
+      if (!opts.force && now < lockUntil) return;
+      const dur = ms ?? clamp(1200 + text.length * 60, 1800, 4200);
+      lockUntil = opts.hold ? now + dur : 0;
+      bubble.textContent = text;
+      sayEl.setAttribute("data-show", "");
+      speaking = true;
+      spokeAt = now;
+      sayW = sayEl.offsetWidth;
+      nudge(true);
+      window.clearTimeout(sayTimer);
+      sayTimer = window.setTimeout(hush, dur);
+      if (opts.aloud) live.textContent = text;
+    }
+
+    function hush() {
+      window.clearTimeout(sayTimer);
+      speaking = false;
+      if (bound) sayEl.removeAttribute("data-show");
+    }
+
+    function idlePool(): string[] {
+      const club = getClub();
+      if (zone === "footer") return club.freed ? IDLE_HOME : IDLE_FOOTER;
+      const pool = floor?.kind === "ledge" ? [...LEDGE_IDLE] : [...IDLE];
+      if (floor?.kind !== "ledge" && floors.some((f) => f.kind === "ledge")) pool.push(...IDLE_LEDGES);
+      if (hatsLeft(club) > 0) pool.push(...(club.hats.length ? IDLE_SOME_HATS : IDLE_NO_HATS));
+      return pool;
+    }
+
+    function scheduleIdle(ms: number) {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        scheduleIdle(rand(18000, 32000));
+        if (!bound || mode !== "roam" || document.hidden || !onScreen) return;
+        if (state !== "walk" && state !== "rest") return;
+        if (hovered || trayOpen || dizzy || press || speaking) return;
+        if (performance.now() - spokeAt < 8000) return;
+        say(pick(idlePool()));
+      }, ms);
+    }
+
+    function scheduleBlink() {
+      window.clearTimeout(blinkTimer);
+      blinkTimer = window.setTimeout(
+        () => {
+          scheduleBlink();
+          if (!bound || document.hidden || !onScreen || root.dataset.face) return;
+          root.setAttribute("data-blink", "");
+          window.setTimeout(() => bound && root.removeAttribute("data-blink"), 140);
+        },
+        rand(2400, 6200),
+      );
+    }
+
+    /* ── Faces and dizziness ─────────────────────────────────────────── */
+    function face(expression: Face) {
+      if (!bound) return;
+      window.clearTimeout(faceTimer);
+      if (expression === "normal") delete root.dataset.face;
+      else root.dataset.face = expression;
+      if (expression === "happy" || expression === "sad") {
+        faceTimer = window.setTimeout(() => {
+          if (bound && !dizzy) delete root.dataset.face;
+          else if (bound) root.dataset.face = "dizzy";
+        }, 1200);
+      }
+    }
+
+    function makeDizzy() {
+      if (dizzy || mode !== "roam") return;
+      dizzy = true;
+      dizzyUntil = performance.now() + 2200;
+      face("dizzy");
+      say(pick(DIZZY), 2200, { force: true, aloud: true });
+      window.clearTimeout(dizzyTimer);
+      dizzyTimer = window.setTimeout(checkDizzy, 2200);
+    }
+
+    /** Dizziness wears off once he is back on his feet. */
+    function checkDizzy() {
+      if (!dizzy) return;
+      const wait = dizzyUntil - performance.now();
+      if (state === "drag" || state === "fall" || wait > 0) {
+        dizzyTimer = window.setTimeout(checkDizzy, Math.max(200, wait));
+        return;
+      }
+      dizzy = false;
+      face("normal");
+      if (!shakenLock && mode === "roam") {
+        shakenLock = true;
+        document.dispatchEvent(new CustomEvent("pet:shaken"));
+        // If no game takes him, he can be shaken again after a while.
+        window.clearTimeout(shakenTimer);
+        shakenTimer = window.setTimeout(() => {
+          if (mode === "roam") shakenLock = false;
+        }, 20000);
+      }
+    }
+
+    function unlockShake() {
+      window.clearTimeout(shakenTimer);
+      shakenTimer = window.setTimeout(() => {
+        shakenLock = false;
+      }, 1500);
+    }
+
+    /* ── Hats and the wardrobe ───────────────────────────────────────── */
+    function syncHats(animate = true) {
+      if (!bound) return;
+      const club = getClub();
+      owned = club.hats;
+      const next = club.hat;
+      if (next !== worn || root.dataset.hat !== (next ?? "")) {
+        worn = next;
+        root.dataset.hat = next ?? "";
+        root.style.setProperty("--pet-lift", `${next ? (HAT_ART[next].h / HAT_UNITS) * W : 0}px`);
+        const art = next && hatBox.querySelector<SVGElement>(`[data-hat-art="${next}"]`);
+        if (art && animate) {
+          // It drops onto his head; with reduced motion it fades in.
+          const from = reduce.matches ? { opacity: 0 } : { opacity: 0, transform: "translateY(-8px)" };
+          art.animate([from, { opacity: 1, transform: "none" }], { duration: DURATION_BASE, easing: EASE_OUT });
+        }
+      }
+      tray.querySelectorAll<HTMLButtonElement>("[data-pet-wear]").forEach((btn) => {
+        const id = btn.dataset.petWear as HatId | "";
+        if (id) btn.hidden = !owned.includes(id);
+        btn.setAttribute("aria-pressed", (id || null) === worn ? "true" : "false");
+      });
+      if (owned.length >= 2) {
+        hit.setAttribute("aria-haspopup", "true");
+        hit.setAttribute("aria-expanded", trayOpen ? "true" : "false");
+      } else {
+        hit.removeAttribute("aria-haspopup");
+        hit.removeAttribute("aria-expanded");
+        if (trayOpen) closeTray();
+      }
+      if (trayOpen) trayW = tray.offsetWidth;
+    }
+
+    function openTray(focus: boolean) {
+      if (trayOpen || owned.length < 2) return;
+      trayOpen = true;
+      if (state === "walk") beginRest(600);
+      tray.hidden = false;
+      trayW = tray.offsetWidth; // also flushes styles so the scale-in runs
+      tray.setAttribute("data-open", "");
+      hit.setAttribute("aria-expanded", "true");
+      nudge(true);
+      armTray(6000);
+      if (focus) (tray.querySelector<HTMLElement>('[aria-pressed="true"]') ?? tray.querySelector<HTMLElement>("button:not([hidden])"))?.focus();
+    }
+
+    function closeTray(refocus = false) {
+      if (!trayOpen) return;
+      trayOpen = false;
+      window.clearTimeout(trayTimer);
+      tray.removeAttribute("data-open");
+      if (bound && hit.hasAttribute("aria-haspopup")) hit.setAttribute("aria-expanded", "false");
+      if (refocus || tray.contains(document.activeElement)) hit.focus({ preventScroll: true });
+      window.setTimeout(() => {
+        if (!trayOpen) tray.hidden = true;
+      }, DURATION_FAST + 20);
+      nudge(true);
+    }
+
+    /** The wardrobe closes itself when left alone. */
+    function armTray(ms: number) {
+      window.clearTimeout(trayTimer);
+      trayTimer = window.setTimeout(() => {
+        if (tray.matches(":hover") || tray.contains(document.activeElement)) armTray(2500);
+        else closeTray();
+      }, ms);
+    }
+
+    /** A hat on the page was clicked: fly it over and put it on. */
+    function catchHat(id: HatId, from: HTMLElement) {
+      const finish = () => {
+        const isNew = collectHat(id);
+        if (!bound) return;
+        face("happy");
+        const club = getClub();
+        if (id === "wizard") say(pick(HAT_WIZARD), 2400, { hold: true, aloud: true });
+        else if (isNew && hatsLeft(club) === 0) say(HAT_ALL, 2400, { hold: true, aloud: true });
+        else say(pick(HAT_THANKS), 2200, { hold: true, aloud: true });
+        if (club.hats.length >= 2 && !memory().hint) {
+          remember({ hint: true });
+          window.setTimeout(() => say(HAT_HINT, 3600, { force: true, hold: true, aloud: true }), 2400);
+        }
+      };
+      if (!bound) return finish();
+
+      // He holds still to be crowned.
+      holdUntil = performance.now() + DURATION_FLIGHT + 500;
+      if (state === "walk") beginRest(DURATION_FLIGHT + 500);
+      closeTray();
+
+      const art = from.querySelector<SVGElement>("svg");
+      if (!art || reduce.matches) {
+        window.setTimeout(finish, DURATION_FAST);
+        return;
+      }
+      const r = art.getBoundingClientRect();
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      const a = { x: r.left + sx, y: r.top + sy };
+      const b = {
+        x: fixed ? x + sx : x,
+        y: (fixed ? y + sy : y) - H - (HAT_ART[id].h / HAT_UNITS) * W,
+      };
+      const scale = r.width ? W / r.width : 1;
+      // An arc: up and over, then down onto his head.
+      const lift = clamp(Math.hypot(b.x - a.x, b.y - a.y) * 0.25, 40, 160);
+      const c = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - lift };
+      const frames: Keyframe[] = [];
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        const px = u * u * a.x + 2 * u * t * c.x + t * t * b.x;
+        const py = u * u * a.y + 2 * u * t * c.y + t * t * b.y;
+        const s = 1 + (scale - 1) * t;
+        const tilt = Math.sin(t * Math.PI) * (b.x < a.x ? -14 : 14);
+        frames.push({ transform: `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${s.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)` });
+      }
+      const flyer = document.createElement("div");
+      flyer.className = "pet-flyer";
+      flyer.style.width = `${r.width}px`;
+      flyer.style.transform = frames[0]!.transform as string;
+      flyer.append(art.cloneNode(true));
+      document.body.append(flyer);
+      let done = false;
+      const end = () => {
+        if (done) return;
+        done = true;
+        flyer.remove();
+        finish();
+      };
+      const anim = flyer.animate(frames, { duration: DURATION_FLIGHT, easing: EASE_OUT, fill: "forwards" });
+      anim.onfinish = end;
+      anim.oncancel = end;
+      // If the animation never runs (tab in the background), he still gets his hat.
+      window.setTimeout(end, DURATION_FLIGHT + 240);
+    }
+
+    /* ── Clicks ──────────────────────────────────────────────────────── */
+    function onClick(e: MouseEvent) {
+      if (justDragged) {
+        justDragged = false;
+        return;
+      }
+      if (mode !== "roam" || dizzy || state === "drag") return;
+      if (state === "walk") beginRest(1400);
+
+      // The very first click, ever.
+      if (!memory().met) {
+        remember({ met: true });
+        face("happy");
+        say(FIRST, 2600, { force: true, hold: true, aloud: true });
+        return;
+      }
+      // With a choice of hats, a click opens the wardrobe.
+      if (owned.length >= 2) {
+        if (trayOpen) closeTray();
+        else openTray(e.detail === 0);
+        return;
+      }
+      const now = performance.now();
+      if (zone === "footer" && !getClub().freed) {
+        // Stuck in the footer: the more he is clicked, the more he asks out.
+        const line = footerClicks < FOOTER_CLICKS.length ? FOOTER_CLICKS[footerClicks]! : pick(FOOTER_PLEAS);
+        footerClicks++;
+        say(line, undefined, { aloud: true });
+      } else {
+        clicks = now - clickedAt > 6000 ? 1 : clicks + 1;
+        const pool = clicks <= 2 ? CLICK_MILD : clicks <= 4 ? CLICK_MEH : clicks <= 7 ? CLICK_ANNOYED : CLICK_DONE;
+        say(pick(pool), undefined, { aloud: true });
+      }
+      clickedAt = now;
+    }
+
+    /* ── Dragging ────────────────────────────────────────────────────── */
+    function onDown(e: PointerEvent) {
+      if (press || e.button !== 0 || mode !== "roam") return; // one pointer at a time
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType };
+      ptr.x = e.clientX;
+      ptr.y = e.clientY;
+      justDragged = false;
+      trail = [{ t: performance.now(), x: e.clientX, y: e.clientY }];
+      flips = [];
+      lastSign = 0;
+      lastPX = e.clientX;
+      try {
+        hit.setPointerCapture(e.pointerId);
+      } catch {
+        /* The pointer is already gone. */
+      }
+    }
+
+    function onMove(e: PointerEvent) {
+      if (!press || e.pointerId !== press.id) return;
+      const now = performance.now();
+      ptr.x = e.clientX;
+      ptr.y = e.clientY;
+      trail.push({ t: now, x: e.clientX, y: e.clientY });
+      while (trail.length > 2 && now - trail[0]!.t > 120) trail.shift();
+
+      if (state !== "drag") {
+        const far = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+        if (far < (press.type === "mouse" ? 5 : 9)) return;
+        startDrag();
+      }
+
+      // Shaking: quick reversals of direction, four within 600ms.
+      const dx = e.clientX - lastPX;
+      if (Math.abs(dx) > 3) {
+        const sign = Math.sign(dx);
+        if (lastSign && sign !== lastSign) {
+          flips.push(now);
+          while (flips.length && now - flips[0]! > 600) flips.shift();
+          if (flips.length >= 4) {
+            flips = [];
+            makeDizzy();
+          }
+        }
+        lastSign = sign;
+        lastPX = e.clientX;
+      }
+      wake();
+    }
+
+    function startDrag() {
+      if (!press) return;
+      window.clearTimeout(plan);
+      closeTray();
+      dragFromFooter = zone === "footer";
+      grab.x = clamp(press.x + window.scrollX - x, 0, W);
+      grab.y = clamp(press.y + window.scrollY - y, -H, 0);
+      state = "drag";
+      floor = null;
+      skip = null;
+      vx = vy = 0;
+      setWalking(true); // legs kick in the air
+      setLook(0);
+      root.setAttribute("data-dragging", "");
+      if (!memory().met) {
+        // Picked up before he was ever clicked: this is the meeting.
+        remember({ met: true });
+        say(FIRST, 2000, { force: true, aloud: true });
+      } else if (!dizzy) {
+        say(pick(dragFromFooter && !getClub().freed ? DRAG_OUT : DRAG), 2000);
+      }
+      wake();
+    }
+
+    function stepDrag() {
+      // Near the top or bottom of the viewport the page scrolls along.
+      const band = 56;
+      const vh = window.innerHeight;
+      if (ptr.y < band) window.scrollBy(0, -Math.ceil(((band - ptr.y) / band) * 12));
+      else if (ptr.y > vh - band) window.scrollBy(0, Math.ceil(((ptr.y - (vh - band)) / band) * 12));
+      const sy = window.scrollY;
+      x = clamp(ptr.x + window.scrollX - grab.x, 0, docW - W);
+      y = clamp(ptr.y + sy - grab.y, sy + H + 4, footerBottom);
+    }
+
+    function onUp(e: PointerEvent) {
+      if (!press || e.pointerId !== press.id) return;
+      endPress(e.type === "pointerup");
+    }
+
+    function endPress(toss = false) {
+      if (!press) return;
+      try {
+        hit.releasePointerCapture(press.id);
+      } catch {
+        /* Already released. */
+      }
+      press = null;
+      if (state !== "drag") return;
+      justDragged = true;
+      window.setTimeout(() => (justDragged = false), 0);
+      root.removeAttribute("data-dragging");
+      setWalking(false);
+      hovered = false; // he is about to move out from under the pointer
+
+      // A flick becomes a modest toss.
+      vx = vy = 0;
+      if (toss && trail.length >= 2 && !reduce.matches) {
+        const a = trail[0]!;
+        const b = trail[trail.length - 1]!;
+        const ms = Math.max(8, b.t - a.t);
+        vx = clamp(((b.x - a.x) / ms) * 1000 * 0.55, -500, 500);
+        vy = clamp(((b.y - a.y) / ms) * 1000 * 0.55, -420, 420);
+      }
+
+      fromDrag = true;
+      const club = getClub();
+      if (y <= footerTop + 1) {
+        // Out on the page.
+        if (!club.freed) {
+          updateClub({ freed: true });
+          findSticker("pet");
+          setZone("page");
+          face("happy");
+          say(FREE, 2800, { force: true, hold: true, aloud: true });
+          pending = null;
+        } else {
+          pending = dragFromFooter ? FREE_AGAIN : DROP;
+        }
+      } else {
+        pending = !dragFromFooter ? BACK_HOME : club.freed ? DROP : SO_CLOSE;
+      }
+
+      // Let go over a ledge or a drop zone: he hops up onto its edge.
+      const perch = perchUnder();
+      if (perch && y > perch.y) {
+        x = clamp(x, perch.x1 - W / 2 + 1, perch.x2 - W / 2 - 1);
+        if (reduce.matches) {
+          state = "fall";
+          land(perch);
+          render();
+          return;
+        }
+        vx = 0;
+        vy = -Math.sqrt(2 * GRAVITY * (y - perch.y + 10));
+      }
+      startFall();
+    }
+
+    function perchUnder(): Floor | null {
+      const cx = x + W / 2;
+      for (const f of floors) {
+        if (f.kind === "drop") {
+          if (x + W > f.x1 && x < f.x2 && y > f.y - 4 && y - H < f.bottom + 4) return f;
+        } else if (f.kind === "ledge") {
+          if (cx >= f.x1 && cx <= f.x2 && y > f.y && y <= f.y + SNAP) return f;
+        }
+      }
+      return null;
+    }
+
+    /* ── Games ───────────────────────────────────────────────────────── */
+    function setFixed(on: boolean) {
+      if (on === fixed) return;
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      fixed = on;
+      x += on ? -sx : sx;
+      y += on ? -sy : sy;
+      root.toggleAttribute("data-fixed", on);
+    }
+
+    function setMode(next: PetMode) {
+      if (next === mode || !bound) return;
+      const prev = mode;
+      endPress();
+      if (state === "drag") {
+        state = "rest";
+        root.removeAttribute("data-dragging");
+      }
+      closeTray();
+      window.clearTimeout(plan);
+      if (glide) {
+        const g = glide;
+        glide = null;
+        g.done();
+      }
+      mode = next;
+      root.dataset.mode = next;
+      state = "rest";
+      floor = null;
+      vx = vy = 0;
+      fromDrag = false;
+      pending = null;
+      setWalking(false);
+      setLook(0);
+      if (next === "invaders") {
+        setFixed(true);
+        invX = x + W / 2;
+        invMoving = true;
+        wake();
+      } else if (next === "trivia") {
+        setFixed(false);
+      } else {
+        setFixed(false);
+        if (prev === "invaders") unlockShake();
+        startFall();
+      }
+      render();
+    }
+
+    function stepInvaders(dt: number) {
+      const base = Math.min(window.innerHeight, footerTop - window.scrollY);
+      if (keys.l !== keys.r) invX = clamp(invX + (keys.r ? 1 : -1) * 420 * dt, W / 2, docW - W / 2);
+      const tx = clamp(invX - W / 2, 0, docW - W);
+      const k = reduce.matches ? 1 : 1 - Math.pow(0.55, dt / 0.01667);
+      x += (tx - x) * k;
+      y += (base - y) * k;
+      if (Math.abs(tx - x) < 0.3) x = tx;
+      if (Math.abs(base - y) < 0.3) y = base;
+      invMoving = keys.l !== keys.r || x !== tx || y !== base;
+    }
+
+    function moveTo(tx: number, ty: number, ms = 400): Promise<void> {
+      return new Promise((resolve) => {
+        if (!bound) return resolve();
+        if (glide) {
+          const g = glide;
+          glide = null;
+          g.done();
+        }
+        endPress();
+        window.clearTimeout(plan);
+        root.removeAttribute("data-dragging");
+        const x1 = tx - W / 2 + (fixed ? 0 : window.scrollX);
+        const y1 = ty + (fixed ? 0 : window.scrollY);
+        const arrive = () => {
+          state = "rest";
+          if (mode === "invaders") {
+            invX = x + W / 2;
+            invMoving = true;
+          }
+          resolve();
+          if (mode === "roam") startFall();
+          else wake();
+        };
+        floor = null;
+        setWalking(false);
+        setLook(0);
+        if (reduce.matches || ms <= 0) {
+          x = x1;
+          y = y1;
+          render();
+          return arrive();
+        }
+        glide = { x0: x, y0: y, x1, y1, t0: performance.now(), ms, done: arrive };
+        state = "glide";
+        wake();
+      });
+    }
+
+    function stepGlide(now: number) {
+      const g = glide;
+      if (!g) {
+        state = "rest";
+        return;
+      }
+      const p = clamp((now - g.t0) / g.ms, 0, 1);
+      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      x = g.x0 + (g.x1 - g.x0) * e;
+      y = g.y0 + (g.y1 - g.y0) * e;
+      if (p >= 1) {
+        glide = null;
+        g.done();
+      }
+    }
+
+    const api: PetApi = {
+      rect: () => (bound ? hit.getBoundingClientRect() : new DOMRect()),
+      say: (text, ms) => say(text, ms, { force: true, aloud: true }),
+      setMode,
+      mode: () => mode,
+      moveTo,
+      face,
+    };
+    window.pet = api;
+
+    /* ── Where he is, across pages ───────────────────────────────────── */
+    function savePos() {
+      if (!bound || mode !== "roam" || !floor) return;
+      try {
+        const ledges = Array.from(document.querySelectorAll("[data-pet-ledge]"));
+        sessionStorage.setItem(
+          POS_KEY,
+          JSON.stringify({
+            p: location.pathname,
+            k: floor.kind,
+            i: floor.el ? ledges.indexOf(floor.el) : -1,
+            x: Math.round(x),
+            dx: Math.round(x - floor.x1),
+          }),
+        );
+      } catch {
+        /* No storage: he starts over on the next full load. */
+      }
+    }
+
+    /** First placement after a full page load. */
+    function place() {
+      let saved: { p?: string; k?: string; i?: number; x?: number; dx?: number } | null = null;
+      try {
+        saved = JSON.parse(sessionStorage.getItem(POS_KEY) || "null");
+      } catch {
+        saved = null;
+      }
+      const byKind = (k: FloorKind) => floors.find((f) => f.kind === k);
+      let f: Floor | undefined;
+      let px: number;
+      if (saved && typeof saved.x === "number") {
+        px = saved.x;
+        if (saved.k === "ledge" && saved.p === location.pathname) {
+          const el = document.querySelectorAll("[data-pet-ledge]")[saved.i ?? -1];
+          f = floors.find((fl) => fl.kind === "ledge" && fl.el === el);
+          if (f) px = f.x1 + (saved.dx ?? 0);
+        }
+        f ??= byKind(saved.k === "footer-floor" ? "footer-floor" : "footer-top");
+      } else {
+        f = byKind(getClub().freed ? "footer-top" : "footer-floor");
+        px = (f?.x1 ?? 0) + START_X;
+      }
+      f ??= floors[0]!;
+      const [a, b] = rangeAt(f, px);
+      floor = f;
+      x = clamp(px, a, b);
+      y = f.y;
+      vx = vy = 0;
+      state = "rest";
+      placed = true;
+      beginRest(rand(600, 1600));
+    }
+
+    /** A page has arrived (first load or navigation): find the floors and stand on one. */
+    function arrive() {
+      const el = document.querySelector<HTMLElement>("[data-site-pet]");
+      if (!el) {
+        unbind();
+        nav = null;
+        return;
+      }
+      const fresh = el !== root || !bound;
+      if (fresh) bind(el);
+      measure();
+      if (fresh || !placed) {
+        place();
+      } else if (nav && mode === "roam") {
+        const f =
+          nav.kind === "footer-floor" || nav.kind === "footer-top"
+            ? floors.find((fl) => fl.kind === nav!.kind)
+            : undefined;
+        if (f) {
+          // He comes along with the footer.
+          const [a, b] = rangeAt(f, x);
+          floor = f;
+          y = f.y;
+          x = clamp(x, Math.min(a, x), Math.max(b, x));
+          if (state !== "walk") beginRest(rand(400, 1200));
+        } else {
+          // He was on something this page does not have: same spot on screen, then down.
+          x = clamp(nav.vx + window.scrollX, 0, docW - W);
+          y = Math.min(nav.vy + window.scrollY, footerTop);
+          startFall();
+        }
+      } else {
+        reattach();
+      }
+      nav = null;
+      root.setAttribute("data-ready", "");
+      render();
+      wake();
+      lastSY = window.scrollY;
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(settle, 600);
+    }
+
+    /* ── Wiring ──────────────────────────────────────────────────────── */
+    const io = new IntersectionObserver(
+      (entries) => {
+        onScreen = entries[entries.length - 1]!.isIntersecting;
+        if (onScreen) wake();
+      },
+      { rootMargin: "64px" },
+    );
+
+    function bind(el: HTMLElement) {
+      root = el;
+      hit = el.querySelector<HTMLButtonElement>("[data-pet-hit]")!;
+      sprite = el.querySelector(".pet-sprite")!;
+      eyes = sprite.querySelector<SVGElement>(".pet-sprite__eyes");
+      hatBox = el.querySelector<HTMLElement>("[data-pet-hat]")!;
+      sayEl = el.querySelector<HTMLElement>("[data-pet-say]")!;
+      bubble = sayEl.querySelector<HTMLElement>(".bubble")!;
+      tray = el.querySelector<HTMLElement>("[data-pet-tray]")!;
+      live = el.querySelector<HTMLElement>("[data-pet-live]")!;
+      bound = true;
+      placed = false;
+      const box = hit.getBoundingClientRect();
+      if (box.width) W = box.width;
+      if (box.height) H = box.height;
+      mode = "roam";
+      fixed = false;
+      zone = el.dataset.zone === "page" ? "page" : "footer";
+      setZone(zone);
+
+      hit.addEventListener("pointerdown", onDown);
+      hit.addEventListener("pointermove", onMove);
+      hit.addEventListener("pointerup", onUp);
+      hit.addEventListener("pointercancel", onUp);
+      hit.addEventListener("lostpointercapture", (e) => {
+        if (press && e.pointerId === press.id) endPress();
+      });
+      hit.addEventListener("click", onClick);
+      hit.addEventListener("dragstart", (e) => e.preventDefault());
+      hit.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "mouse") return;
+        hovered = true;
+        if (state === "walk") beginRest(600); // he waits to be clicked
+      });
+      hit.addEventListener("pointerleave", () => (hovered = false));
+
+      tray.addEventListener("click", (e) => {
+        const btn = (e.target as Element).closest<HTMLButtonElement>("[data-pet-wear]");
+        if (!btn) return;
+        const id = (btn.dataset.petWear || null) as HatId | null;
+        if (id === worn) return armTray(6000);
+        wearHat(id);
+        say(pick(id ? (id === "wizard" ? HAT_WIZARD : HAT_SWAP) : HAT_OFF), 1800, { aloud: true });
+        armTray(6000);
+      });
+      tray.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        const items = Array.from(tray.querySelectorAll<HTMLButtonElement>("button:not([hidden])"));
+        const at = items.indexOf(document.activeElement as HTMLButtonElement);
+        if (at < 0) return;
+        e.preventDefault();
+        items[(at + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length]!.focus();
+      });
+
+      io.disconnect();
+      io.observe(hit);
+      syncHats(false);
+      scheduleIdle(rand(9000, 13000));
+      scheduleBlink();
+    }
+
+    function unbind() {
+      if (!bound) return;
+      bound = false;
+      placed = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      [plan, sayTimer, idleTimer, blinkTimer, dizzyTimer, faceTimer, trayTimer, measureTimer, settleTimer].forEach((t) =>
+        window.clearTimeout(t),
+      );
+      io.disconnect();
+      press = null;
+      glide = null;
+      dizzy = false;
+      trayOpen = false;
+      speaking = false;
+      state = "rest";
+      floor = null;
+    }
+
+    document.addEventListener("club:change", () => syncHats());
+    document.addEventListener("pet:hat", (e) => catchHat(e.detail.hat, e.detail.from));
+    document.addEventListener("pet:game-over", (e) => {
+      if (e.detail?.game === "invaders") unlockShake();
+    });
+
+    // Click outside the wardrobe, or Escape, closes it.
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (trayOpen && !root.contains(e.target as Node)) closeTray();
+      },
+      { passive: true },
+    );
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && trayOpen) {
+        closeTray(true);
+        return;
+      }
+      if (mode !== "invaders" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      if (e.key === "ArrowLeft") keys.l = true;
+      else keys.r = true;
+      wake();
+    });
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft") keys.l = false;
+      else if (e.key === "ArrowRight") keys.r = false;
+    });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onUp, { passive: true });
+    window.addEventListener("blur", () => endPress());
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerType === "mouse") {
+          seen.x = e.clientX;
+          seen.y = e.clientY;
+          if (bound && state === "rest") watch();
+        }
+        if (mode !== "invaders") return;
+        invX = e.clientX;
+        wake();
+      },
+      { passive: true },
+    );
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    // Layout can change under him: re-read the floors, but never per frame.
+    window.addEventListener("resize", () => scheduleMeasure(), { passive: true });
+    new ResizeObserver(() => scheduleMeasure()).observe(document.documentElement);
+    document.addEventListener("click", () => scheduleMeasure(320), { capture: true, passive: true });
+    document.addEventListener("keyup", () => scheduleMeasure(320), { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        savePos();
+      } else {
+        scheduleMeasure();
+        wake();
+      }
+    });
+    window.addEventListener("pagehide", savePos);
+    reduce.addEventListener("change", () => {
+      if (!bound || mode !== "roam") return;
+      if (reduce.matches && state === "fall") startFall();
+      else beginRest(600);
+    });
+
+    document.addEventListener("astro:before-swap", () => {
+      if (!bound) return;
+      endPress();
+      closeTray();
+      nav = {
+        kind: floor?.kind ?? null,
+        vx: x - (fixed ? 0 : window.scrollX),
+        vy: y - (fixed ? 0 : window.scrollY),
+      };
+    });
+    document.addEventListener("astro:after-swap", arrive);
+    document.addEventListener("astro:page-load", arrive);
+    arrive();
+  })();
+</script>

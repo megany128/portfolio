@@ -1,0 +1,69 @@
+---
+/*
+  ProjectTile — one cell of the Work grid: image, then the title. Hovering
+  adds " / metric" after it. Without hover (touch) the metric always shows.
+*/
+import Placeholder from "./Placeholder.astro";
+
+interface Props {
+  title: string;
+  meta?: string;
+  href?: string;
+  image?: string;
+  external?: boolean;
+}
+const { title, meta, href, image, external = false } = Astro.props;
+const Tag = href ? "a" : "div";
+---
+
+<Tag
+  class="tile"
+  href={href}
+  target={external ? "_blank" : undefined}
+  rel={external ? "noopener" : undefined}
+  data-pet-ledge
+>
+  <Placeholder class="tile__media" src={image} alt="" />
+  <p class="tile__caption t-body">
+    <span class="tile__title">{title}</span>
+    {meta && <span class="tile__meta"> / {meta}</span>}
+  </p>
+</Tag>
+
+<style>
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .tile :global(.tile__media) {
+    width: 100%;
+    aspect-ratio: var(--tile-ratio);
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+  .tile__title {
+    color: var(--color-ink);
+  }
+  .tile__meta {
+    color: var(--color-mute);
+  }
+  a.tile:active :global(.tile__media) {
+    transform: scale(0.99);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile__meta {
+      opacity: 0;
+      transition: opacity var(--duration-fast) var(--ease-out);
+    }
+    a.tile:hover .tile__meta,
+    a.tile:focus-visible .tile__meta {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a.tile:active :global(.tile__media) {
+      transform: none;
+    }
+  }
+</style>

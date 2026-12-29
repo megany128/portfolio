@@ -1,0 +1,36 @@
+---
+import DsLayout from "../../layouts/DsLayout.astro";
+import Icon from "../../components/ui/Icon.astro";
+
+const icons = [
+  ["email", "20", "Header"],
+  ["x", "16", "Header, footer"],
+  ["linkedin", "16", "Header, footer"],
+  ["github", "16", "Header, footer"],
+  ["copy", "12", "After the footer email"],
+  ["pencil", "12", "Edit the name on a card"],
+] as const;
+---
+
+<DsLayout slug="icons">
+  <section class="ds-section">
+    <div class="ds-section__head">
+      <h2 class="t-lead c-ink">Glyphs</h2>
+      <p class="t-body c-mute">Each takes the text colour around it: mute in the header, accent-soft in the footer.</p>
+    </div>
+    <ul class="ds-cards">
+      {
+        icons.map(([name, size, use]) => (
+          <li class="ds-card">
+            <span class="ds-card__preview c-mute"><Icon name={name} /></span>
+            <div class="ds-card__body">
+              <span class="t-body t-strong c-ink">{name}</span>
+              <span class="t-label c-mute">{size}</span>
+              <p class="t-body c-mute">{use}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</DsLayout>
