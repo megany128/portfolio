@@ -17,26 +17,53 @@ interface Composed {
   frame: TileFrame;
   size: [number, number];
   reveal?: [number, number][];
+  /** The clip has no WebM beside its MP4. */
+  mp4Only?: boolean;
 }
 interface Entry {
   slug: string;
   title: string;
+  round3?: Composed[];
   round2: Composed[];
   round1: { key: string; note: string }[];
 }
 
 const PHONE: [number, number] = [540, 858];
+/* A whole phone screen, status bar included. */
+const SCREEN: [number, number] = [624, 1352];
 /* The drill card is 396 of 632 tall until the answer lands. */
 const SHORT = 396 / 632;
+/* The pill card is 214 of 479 tall until the answer lands. */
+const PILLS = 213.6 / 479;
 
 const PROJECTS: Entry[] = [
   {
     slug: "gcal-wrapped",
     title: "GCal Wrapped",
+    round3: [
+      {
+        key: "r3",
+        note: "Landing with events raining, then hours, words and the craziest week",
+        frame: "phone-low",
+        size: PHONE,
+      },
+      {
+        key: "r3b",
+        note: "Landing, then hours, the craziest week and the gift box",
+        frame: "phone-low",
+        size: PHONE,
+      },
+    ],
     round2: [
       {
         key: "r2",
         note: "Story opening on a phone: events rain down, Dive in slams",
+        frame: "phone-low",
+        size: PHONE,
+      },
+      {
+        key: "r2b",
+        note: "The same, with Dive in slamming as the last event lands",
         frame: "phone-low",
         size: PHONE,
       },
@@ -63,6 +90,36 @@ const PROJECTS: Entry[] = [
   {
     slug: "lingofable",
     title: "Lingofable",
+    round3: [
+      {
+        key: "r3-tap-word",
+        note: "Reader: tap a sentence, hold a word for its meaning",
+        frame: "phone",
+        size: SCREEN,
+        mp4Only: true,
+      },
+      {
+        key: "r3-stories",
+        note: "Explore, into a story's details, into the reader",
+        frame: "phone",
+        size: SCREEN,
+        mp4Only: true,
+      },
+      {
+        key: "r3-review-vocab",
+        note: "Vocab: scrolling the words, then the export sheet",
+        frame: "phone",
+        size: SCREEN,
+        mp4Only: true,
+      },
+      {
+        key: "r3-progress",
+        note: "Progress: reading activity and the fables chart",
+        frame: "phone",
+        size: SCREEN,
+        mp4Only: true,
+      },
+    ],
     round2: [
       { key: "r2a", note: "Reader: tap a sentence for its translation", frame: "phone", size: PHONE },
       { key: "r2b", note: "Vocab: scrolling the word list", frame: "phone", size: PHONE },
@@ -73,6 +130,19 @@ const PROJECTS: Entry[] = [
   {
     slug: "sklonuj",
     title: "Skloňuj",
+    round3: [
+      {
+        key: "r3",
+        note: "Which case? A pill picked, the answer panel, then the next card",
+        frame: "card",
+        size: [640, 640],
+        reveal: [
+          [0, PILLS],
+          [1.17, 1],
+          [4.07, PILLS],
+        ],
+      },
+    ],
     round2: [
       {
         key: "r2",
@@ -104,7 +174,7 @@ const defaultGround = (title: string): Ground =>
           <h2 class="t-heading">{p.title}</h2>
 
           <div class="round">
-            <h3 class="t-body">Round 2</h3>
+            <h3 class="t-body">{p.round3 ? "Round 3" : "Round 2"}</h3>
             <div class="grounds" role="group" aria-label={`Ground for ${p.title}`}>
               {GROUNDS.map((g) => (
                 <button
@@ -119,13 +189,44 @@ const defaultGround = (title: string): Ground =>
               ))}
             </div>
           </div>
+{p.round3 && (
+            <Fragment>
+          <ul class="variants">
+            {p.round3.map((v) => (
+              <li>
+                <ProjectTile
+                  title={v.key.replace(/^r3-?/, "").replace(/-/g, " ") || "Round 3"}
+                  image={`${base}/${p.slug}-${v.key}.webp`}
+                  video={
+                    v.mp4Only
+                      ? { mp4: `${base}/${p.slug}-${v.key}.mp4` }
+                      : `${base}/${p.slug}-${v.key}`
+                  }
+                  ground={ground}
+                  frame={v.frame}
+                  size={v.size}
+                  reveal={v.reveal}
+                />
+                <p class="variants__note t-body">{v.note}</p>
+              </li>
+            ))}
+          </ul>
+              <div class="round">
+                <h3 class="t-body">Round 2</h3>
+              </div>
+            </Fragment>
+          )}
           <ul class="variants">
             {p.round2.map((v) => (
               <li>
                 <ProjectTile
                   title={v.key.replace("r2", "").toUpperCase() || "Round 2"}
                   image={`${base}/${p.slug}-${v.key}.webp`}
-                  video={`${base}/${p.slug}-${v.key}`}
+                  video={
+                    v.mp4Only
+                      ? { mp4: `${base}/${p.slug}-${v.key}.mp4` }
+                      : `${base}/${p.slug}-${v.key}`
+                  }
                   ground={ground}
                   frame={v.frame}
                   size={v.size}
