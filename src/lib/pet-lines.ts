@@ -381,7 +381,11 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
     how: "single",
   },
 
-  "click-mild": { section: "poke", title: "First pokes", when: "The first two clicks in a row once he is out." },
+  "click-mild": {
+    section: "poke",
+    title: "First pokes",
+    when: "The first two clicks in a row once he is out. About one time in three he says a line about the page, the time or the weather instead.",
+  },
   "click-meh": { section: "poke", title: "A few pokes", when: "The third and fourth click in a row." },
   "click-annoyed": { section: "poke", title: "Too many pokes", when: "The fifth to seventh click in a row." },
   "click-done": { section: "poke", title: "Far too many pokes", when: "Every click after the seventh in a row." },
