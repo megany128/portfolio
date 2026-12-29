@@ -49,9 +49,10 @@
   --color-hat-leaf: #3ca564;
   --color-hat-stem: #2a8f50;
 
-  --color-orange: #cb7836;
-  --color-orange-soft: #f7c9a5;
-  --color-orange-deep: #7a3f12;
+  /* The warm one is a rust. It keeps the name it is stored under on visitors' cards. */
+  --color-orange: #b5583a;
+  --color-orange-soft: #f2bfa8;
+  --color-orange-deep: #6e2c17;
 
   /* ── Type ──────────────────────────────────────────────────────────── */
   --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;

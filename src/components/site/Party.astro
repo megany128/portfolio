@@ -6,44 +6,13 @@
   page to page. The state and the music live in src/lib/party.ts.
   With it come a few smaller pets (PartyCrew) who dance in a line along the bottom, a
   crowd meter that fills as the visitor joins in, and, when it is full, the
-  drop: ten seconds of everything at once, under a mirror ball that comes down from
-  behind the header and throws beams of light round the room.
+  drop: ten seconds of everything at once, with beams of light that fan out from the
+  top of the page and turn round the room.
 */
-
-/* The mirror ball, in squares like the pet: a round of tiles, ink at the rim, pale inside
-   with a bright patch up and to the left, and a scatter of tiles that catch the colours. */
-const BALL = 14;
-type Tile = { x: number; y: number; kind: "rim" | "lit" | "pale" | "mid" | "glint" };
-const TILES: Tile[] = [];
-for (let y = 0; y < BALL; y++) {
-  for (let x = 0; x < BALL; x++) {
-    const d = Math.hypot(x + 0.5 - BALL / 2, y + 0.5 - BALL / 2);
-    if (d > BALL / 2) continue;
-    const kind =
-      d > BALL / 2 - 1
-        ? "rim"
-        : (x * 3 + y * 5) % 7 === 0
-          ? "glint"
-          : Math.hypot(x - 4, y - 4) < 2.2
-            ? "lit"
-            : (x + y) % 2
-              ? "mid"
-              : "pale";
-    TILES.push({ x, y, kind });
-  }
-}
 ---
 
 <div class="party-rays" aria-hidden="true" transition:persist="party-rays">
   <span class="party-rays__beams"></span>
-</div>
-<div class="party-ball" aria-hidden="true" transition:persist="party-ball">
-  <span class="party-ball__drop">
-    <span class="party-ball__line"></span>
-    <svg class="party-ball__ball" viewBox={`0 0 ${BALL} ${BALL}`} shape-rendering="crispEdges">
-      {TILES.map((t) => <rect x={t.x} y={t.y} width="1" height="1" data-tile={t.kind} />)}
-    </svg>
-  </span>
 </div>
 
 <div class="party-lights" data-party-lights aria-hidden="true" transition:persist="party-lights">
@@ -197,7 +166,8 @@ for (let y = 0; y < BALL; y++) {
   }
 
   /* ── Player ──────────────────────────────────────────────────────────
-     The same matte window as the pet's speech bubble, in the corner. */
+     A solid ink block in the corner, as the crowd's panel is across from it: the lights
+     tint everything under them, and these two stay as they are. */
   .party-player {
     position: fixed;
     right: var(--page-pad);
@@ -208,11 +178,8 @@ for (let y = 0; y < BALL; y++) {
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-    border-radius: var(--radius-pill);
-    color: var(--color-ink);
-    background: var(--color-matte);
-    -webkit-backdrop-filter: blur(var(--blur-matte));
-    backdrop-filter: blur(var(--blur-matte));
+    color: var(--party-pill-ink);
+    background: var(--party-pill);
     opacity: 0;
     visibility: hidden;
     transform: translateY(var(--space-2));
@@ -221,20 +188,24 @@ for (let y = 0; y < BALL; y++) {
       transform var(--duration-base) var(--ease-out),
       visibility 0s linear var(--duration-base);
   }
-  .party-player::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--color-veil);
+  /* The two pills' colours: ink with paper words; on the ink 404 page, the other way round. */
+  .party-player,
+  .party-crowd {
+    --party-pill: var(--color-ink);
+    --party-pill-ink: var(--color-paper);
+    --party-pill-quiet: var(--color-mute-on-ink);
+    --party-pill-mark: var(--accent-soft);
+  }
+  html:has(main[data-page="404"]) :is(.party-player, .party-crowd) {
+    --party-pill: var(--color-paper);
+    --party-pill-ink: var(--color-ink);
+    --party-pill-quiet: var(--color-ink-soft);
+    --party-pill-mark: var(--accent);
   }
   /* The pet has walked behind it and the pointer is on it: it thins out so he shows, and
      where the pointer is on him it lets the press through, so he can be picked up. */
   html[data-party] .party-player[data-through] {
     opacity: 0.35;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
   .party-player[data-grab] {
     pointer-events: none;
@@ -262,11 +233,8 @@ for (let y = 0; y < BALL; y++) {
     gap: var(--space-3);
     height: var(--space-10);
     padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
-    color: var(--color-ink);
-    background: var(--color-matte);
-    -webkit-backdrop-filter: blur(var(--blur-matte));
-    backdrop-filter: blur(var(--blur-matte));
+    color: var(--party-pill-ink);
+    background: var(--party-pill);
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
@@ -288,92 +256,20 @@ for (let y = 0; y < BALL; y++) {
     width: var(--space-16);
     height: var(--space-2);
     overflow: hidden;
-    /* A tint of ink, so the empty part reads as empty on the ink 404 page too. */
-    background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+    /* A tint of the words' colour, so the empty part reads as empty. */
+    background: color-mix(in srgb, var(--party-pill-ink) 24%, transparent);
   }
   .party-crowd__meter i {
     position: absolute;
     inset: 0;
-    background: var(--accent);
+    background: var(--party-pill-mark);
     transform-origin: 0 50%;
     transform: scaleX(var(--crowd, 0));
     transition: transform var(--duration-base) var(--ease-out);
   }
-  /* The mirror ball: out of sight behind the header until the drop, then down on its line
-     with a bounce, and back up (quicker) when the drop is over. */
-  .party-ball,
-  .party-rays {
-    --ball: var(--space-16);
-    --ball-line: var(--space-10);
-  }
-  .party-ball {
-    position: fixed;
-    top: var(--header-h);
-    left: 50%;
-    z-index: calc(var(--z-header) - 1);
-    width: 0;
-    height: 0;
-    pointer-events: none;
-    visibility: hidden;
-    transition: visibility 0s linear var(--duration-slow);
-  }
-  html[data-party-drop] .party-ball {
-    visibility: visible;
-    transition-delay: 0s;
-  }
-  .party-ball__drop {
-    position: absolute;
-    top: 0;
-    left: calc(var(--ball) / -2);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: var(--ball);
-    transform: translateY(-100%);
-    transition: transform var(--duration-slow) var(--ease-out);
-  }
-  html[data-party-drop] .party-ball__drop {
-    transform: translateY(0);
-    transition: transform var(--duration-reveal) var(--ease-bounce);
-  }
-  .party-ball__line {
-    width: var(--border-hairline);
-    height: var(--ball-line);
-    background: var(--color-mute-on-ink);
-  }
-  .party-ball__ball {
-    display: block;
-    width: var(--ball);
-    height: var(--ball);
-  }
-  /* All greys: a mid grey at the rim, paler tiles inside, the brightest up and to the left. */
-  .party-ball__ball [data-tile="rim"] {
-    fill: var(--color-mute-on-ink);
-  }
-  .party-ball__ball [data-tile="lit"] {
-    fill: var(--color-paper);
-  }
-  .party-ball__ball [data-tile="pale"] {
-    fill: color-mix(in srgb, var(--color-fill-soft) 50%, var(--color-paper));
-  }
-  .party-ball__ball [data-tile="mid"] {
-    fill: var(--color-fill-soft);
-  }
-  /* The tiles that catch the light swap colours on each beat. */
-  .party-ball__ball [data-tile="glint"] {
-    fill: var(--color-pink-soft);
-  }
-  .party-ball__ball [data-tile="glint"]:nth-of-type(odd) {
-    fill: var(--color-teal-soft);
-  }
-  html[data-party-beat="b"] .party-ball__ball [data-tile="glint"] {
-    fill: var(--color-orange-soft);
-  }
-  html[data-party-beat="b"] .party-ball__ball [data-tile="glint"]:nth-of-type(odd) {
-    fill: var(--color-green-soft);
-  }
-  /* Its light: eight soft beams from the ball's middle, turning slowly and fading out
-     with distance. A layer of its own over the page, tinting it as the other lights do. */
+  /* The drop's light: eight soft beams from the middle of the page's top edge, turning
+     slowly and fading out with distance. A layer of its own over the page, tinting it as
+     the other lights do. */
   .party-rays {
     position: fixed;
     inset: 0;
@@ -403,7 +299,7 @@ for (let y = 0; y < BALL; y++) {
   }
   .party-rays__beams {
     position: absolute;
-    top: calc(var(--header-h) + var(--ball-line) + var(--ball) / 2 - 100vmax);
+    top: -100vmax;
     left: calc(50% - 100vmax);
     width: 200vmax;
     height: 200vmax;
@@ -443,7 +339,7 @@ for (let y = 0; y < BALL; y++) {
     flex: none;
     width: var(--space-3);
     height: var(--space-5);
-    fill: var(--accent);
+    fill: var(--party-pill-mark);
     transform-origin: 50% 100%;
   }
   .party-crowd__count[data-off] {
@@ -468,7 +364,7 @@ for (let y = 0; y < BALL; y++) {
   .party-player__bars i {
     width: calc(var(--space-1) / 2);
     height: 100%;
-    background: var(--accent);
+    background: var(--party-pill-mark);
     transform-origin: 50% 100%;
     transform: scaleY(0.25);
     animation: party-bar 520ms var(--ease-in-out) infinite alternate;
@@ -506,14 +402,14 @@ for (let y = 0; y < BALL; y++) {
     place-items: center;
     width: var(--space-6);
     height: var(--space-6);
-    color: var(--color-ink-soft);
+    color: var(--party-pill-quiet);
     transition:
       color var(--duration-fast) var(--ease-hover),
       transform var(--duration-press) var(--ease-out);
   }
   .party-player__key:active,
   .party-player__off:active {
-    color: var(--color-ink);
+    color: var(--party-pill-ink);
     transform: scale(0.9);
   }
   .party-player__icon {
@@ -550,7 +446,7 @@ for (let y = 0; y < BALL; y++) {
   @media (hover: hover) and (pointer: fine) {
     .party-player__key:hover,
     .party-player__off:hover {
-      color: var(--color-ink);
+      color: var(--party-pill-ink);
     }
   }
 
@@ -673,10 +569,6 @@ for (let y = 0; y < BALL; y++) {
     }
     html[data-party-drop] .party-lights__glow {
       transform: none;
-    }
-    .party-ball__drop,
-    html[data-party-drop] .party-ball__drop {
-      transition: none;
     }
     .party-rays {
       transition: none;
