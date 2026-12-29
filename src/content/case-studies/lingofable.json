@@ -23,7 +23,7 @@
         {
           "label": "Team",
           "lines": [
-            "Simon Ilincev (Co-Founder & Software Engineer)"
+            "Simon Ilincev"
           ]
         },
         {
@@ -35,13 +35,11 @@
         {
           "label": "Skills",
           "lines": [
-            "Vibe coding",
-            "Interaction design",
-            "Motion design"
+            "Product Strategy, Product Design, Product Engineering"
           ]
         }
       ],
-      "intro": "I designed &amp; built Lingofable together with <a href=\"https://simonilincev.com\">@Simon Ilincev</a> as a passion project. It is a language app focused on learning through stories — we launched on the App Store in March 2026, pitched to Pinterest’s ex-CPO, and were featured on Cornell’s Speaking of Language podcast!"
+      "intro": "I designed &amp; built Lingofable together with Simon Ilincev as a passion project. It is a language app focused on learning through stories — we launched on the App Store in March 2026, pitched to Pinterest’s ex-CPO, and were featured on Cornell’s Speaking of Language podcast!"
     },
     {
       "type": "metrics",
@@ -52,7 +50,7 @@
           "label": "downloads"
         },
         {
-          "value": "1,000+",
+          "value": "1,300+",
           "label": "stories read"
         },
         {
@@ -200,7 +198,7 @@
         {
           "type": "text",
           "id": "b21",
-          "html": "The longer the onboarding, the higher the conversion rate. But at the same time, we had to ensure that users felt engaged and like they were making progress. To do this, I wove haptics into every single onboarding step, and made it easy to start off with a library filled with interesting stories."
+          "html": "The longer the onboarding, the higher the conversion rate. But at the same time, we had to ensure that users felt engaged and like they were making progress. To do this, I ensured that the readers very quickly experienced the value prop of Lingofable and were able to understand how it would actively help them reach their goals."
         },
         {
           "type": "columns",
@@ -239,12 +237,22 @@
         {
           "type": "text",
           "id": "b26",
-          "html": "In order to get the best estimate of a user’s Spanish skills, we wanted them to do a 30-question long comprehension test. But this would clearly be a lot of friction. So instead, we gave them the option to quit whenever they wanted and come back to the test later, as long as they did at least ten questions. They would then be prompted to finish the test on their explore page later."
+          "html": "In order to get the best estimate of a user’s knowledge of a language, we wanted them to do a 30-question long comprehension test. But this would clearly be a lot of friction."
+        },
+        {
+          "type": "text",
+          "id": "bdjovjopv",
+          "html": "So instead, we gave them the option to quit whenever they wanted and come back to the test later, as long as they did at least ten questions. They would then be prompted to finish the test on their explore page later."
         },
         {
           "type": "visual",
           "id": "b27",
           "name": "TestProgress"
+        },
+        {
+          "type": "text",
+          "id": "b5atbc0c2",
+          "html": "This reduced the risk of them churning at this stage, since they didn't feel pressured to complete a long, multi-step calibration process. At the same time, it gave us just enough information to be able to gauge their level and what stories we should recommend."
         },
         {
           "type": "columns",
@@ -278,12 +286,17 @@
       "id": "b50",
       "anchor": "admin",
       "label": "Admin tooling",
-      "heading": "Lorem ipsum dolor sit amet",
+      "heading": "Designing for utility",
       "children": [
         {
           "type": "text",
           "id": "b51",
-          "html": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+          "html": "In addition to the consumer side, I also designed and built much of our admin tooling. We needed to be able to quickly perform bulk actions, scan for gaps in our level/genre coverage, as well as fine-tune our image prompts to ensure high-quality story covers."
+        },
+        {
+          "type": "text",
+          "id": "bn9h9p7n8",
+          "html": "Here, I focused on efficiency and UX with the least number of clicks possible."
         },
         {
           "type": "columns",
@@ -294,8 +307,8 @@
               "type": "figure",
               "id": "b52",
               "src": "/images/work/lingofable/admin-stories.mp4",
-              "poster": "/images/work/lingofable/admin-stories.webp",
               "alt": "The Lingofable admin: the list of published stories with language, level, genre, word count and AI score, then one story opened, its cover and scores above the text beside its translation, sentence by sentence",
+              "poster": "/images/work/lingofable/admin-stories.webp",
               "wide": true
             },
             {
@@ -330,7 +343,7 @@
                 {
                   "type": "text",
                   "id": "b62",
-                  "html": "Stories at every level"
+                  "html": "Our bespoke level audit tool to flag gaps in our content"
                 }
               ]
             }
@@ -355,7 +368,7 @@
                 {
                   "type": "text",
                   "id": "b65",
-                  "html": "Trying cover prompts in Image Lab"
+                  "html": "Fine-tuning cover prompts in Image Lab through optimizing style, lighting, palettes, diversity, and more."
                 }
               ]
             }

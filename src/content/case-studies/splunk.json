@@ -27,16 +27,13 @@
         {
           "label": "Timeline",
           "lines": [
-            "Jul 2025 – Aug 2025",
-            "(2 months)"
+            "Jul 2025 – Aug 2025"
           ]
         },
         {
           "label": "Skills",
           "lines": [
-            "Product Strategy",
-            "Demo Prototyping",
-            "Web Design"
+            "Product Design"
           ]
         }
       ],
@@ -84,7 +81,7 @@
         {
           "type": "text",
           "id": "b5",
-          "html": "Currently, Splunk users are able to ingest data into the platform for processing. However, issues can arise during this process — such as schema drift, which is when the structure of the data changes over time. This causes the data to be incorrectly mapped to the Common Information Model (CIM)’s standard fields, which ensure that data is normalized consistently."
+          "html": "Currently, Splunk users are able to ingest data into the platform for processing. However, issues can arise during this process — such as schema drift, which is when the structure of the data changes over time."
         },
         {
           "type": "visual",
@@ -94,7 +91,7 @@
         {
           "type": "text",
           "id": "b7",
-          "html": "This can quickly escalate — however, the problem with this is that usually, the root cause of an issue is not easily identifiable or resolvable due to the complexity of data ingestion."
+          "html": "This can quickly lead to bigger issues when dealing with this data — however, the problem here is that usually, the root cause of an issue is not easily identifiable or resolvable due to the complexity of data ingestion."
         },
         {
           "type": "statement",
@@ -219,6 +216,11 @@
           "name": "LongLatencyTable"
         },
         {
+          "type": "text",
+          "id": "b9qob742j",
+          "html": "I explored different ways to integrate my feature into the existing alerts table such that long latency tasks wouldn't be hidden at the bottom of a list."
+        },
+        {
           "type": "columns",
           "id": "b31",
           "cols": 3,
@@ -228,8 +230,8 @@
               "id": "b27",
               "src": "/images/work/splunk/entry-01-semi-separated-ui.mp4",
               "alt": "Semi-separated investigations section",
-              "wide": true,
-              "poster": "/images/work/splunk/entry-01-semi-separated-ui.webp"
+              "poster": "/images/work/splunk/entry-01-semi-separated-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -267,8 +269,8 @@
               "id": "b32",
               "src": "/images/work/splunk/entry-02-separate-page-ui.mp4",
               "alt": "Separate Investigations page",
-              "wide": true,
-              "poster": "/images/work/splunk/entry-02-separate-page-ui.webp"
+              "poster": "/images/work/splunk/entry-02-separate-page-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -306,8 +308,8 @@
               "id": "b37",
               "src": "/images/work/splunk/entry-03-filter-cards-ui.mp4",
               "alt": "Filter cards",
-              "wide": true,
-              "poster": "/images/work/splunk/entry-03-filter-cards-ui.webp"
+              "poster": "/images/work/splunk/entry-03-filter-cards-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -336,6 +338,11 @@
           ]
         },
         {
+          "type": "text",
+          "id": "bry9z8mfu",
+          "html": "At the end, I decided that the best solution was a hybrid approach that allowed for the benefits of multiple different iterations."
+        },
+        {
           "type": "section",
           "id": "b46",
           "label": "Final pick",
@@ -351,8 +358,8 @@
                   "id": "b42",
                   "src": "/images/work/splunk/entry-final-hybrid-ui.mp4",
                   "alt": "Final entry point design: hybrid status cards with separate filter",
-                  "wide": true,
-                  "poster": "/images/work/splunk/entry-final-hybrid-ui.webp"
+                  "poster": "/images/work/splunk/entry-final-hybrid-ui.webp",
+                  "wide": true
                 },
                 {
                   "type": "group",
@@ -398,7 +405,7 @@
         {
           "type": "text",
           "id": "b50",
-          "html": "Here’s what the SMEs consistently reported would be helpful:"
+          "html": "Here are the three things the SMEs consistently reported would be helpful:"
         },
         {
           "type": "visual",
@@ -409,7 +416,7 @@
           "type": "section",
           "id": "b57",
           "label": "Initial handoff critique",
-          "heading": "I started by critiquing the prototype that was handed off from my manager.",
+          "heading": "I started by critiquing the rough draft that was handed off from my manager.",
           "children": [
             {
               "type": "columns",
@@ -421,8 +428,8 @@
                   "id": "b52",
                   "src": "/images/work/splunk/content-initial-handoff-ui.mp4",
                   "alt": "Initial prototype handoff with critique annotations",
-                  "wide": true,
-                  "poster": "/images/work/splunk/content-initial-handoff-ui.webp"
+                  "poster": "/images/work/splunk/content-initial-handoff-ui.webp",
+                  "wide": true
                 },
                 {
                   "type": "group",
@@ -576,8 +583,8 @@
               "id": "b73",
               "src": "/images/work/splunk/rootcause-01-multiple-pages-ui.mp4",
               "alt": "Multiple pages for root causes and solutions",
-              "wide": true,
-              "poster": "/images/work/splunk/rootcause-01-multiple-pages-ui.webp"
+              "poster": "/images/work/splunk/rootcause-01-multiple-pages-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -616,8 +623,8 @@
               "id": "b78",
               "src": "/images/work/splunk/rootcause-02-three-column-ui.mp4",
               "alt": "Three-column view",
-              "wide": true,
-              "poster": "/images/work/splunk/rootcause-02-three-column-ui.webp"
+              "poster": "/images/work/splunk/rootcause-02-three-column-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -687,8 +694,8 @@
               "id": "b88",
               "src": "/images/work/splunk/flow-01-create-investigations-ui.mp4",
               "alt": "Create investigations for alerts and monitor Splunk AI’s progress",
-              "wide": true,
-              "poster": "/images/work/splunk/flow-01-create-investigations-ui.webp"
+              "poster": "/images/work/splunk/flow-01-create-investigations-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -720,8 +727,8 @@
               "id": "b93",
               "src": "/images/work/splunk/flow-02-examine-root-cause-ui.mp4",
               "alt": "Examine the root cause and associated details",
-              "wide": true,
-              "poster": "/images/work/splunk/flow-02-examine-root-cause-ui.webp"
+              "poster": "/images/work/splunk/flow-02-examine-root-cause-ui.webp",
+              "wide": true
             },
             {
               "type": "group",
@@ -753,8 +760,8 @@
               "id": "b98",
               "src": "/images/work/splunk/flow-03-auto-apply-ui.mp4",
               "alt": "Auto-apply a suggested solution",
-              "wide": true,
-              "poster": "/images/work/splunk/flow-03-auto-apply-ui.webp"
+              "poster": "/images/work/splunk/flow-03-auto-apply-ui.webp",
+              "wide": true
             },
             {
               "type": "group",

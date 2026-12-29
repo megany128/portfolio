@@ -11,7 +11,7 @@
 
 export const PET_LINES = {
   /* ── In the footer, before he is let out ─────────────────────────── */
-  "first-hello": ["You found me!"],
+  "first-hello": ["you found me!"],
   "footer-clicks": ["hi!", "drag me out, please", "let me out!", "can you get me out of here?", "pick me up and drag me up there"],
   "footer-pleas": [
     "let me out!",
@@ -22,7 +22,7 @@ export const PET_LINES = {
     "it's cramped down here",
   ],
   "idle-footer": [
-    "dum de dum",
+    "zzz...",
     "anyone there?",
     "psst",
     "hello? up there?",
@@ -33,7 +33,7 @@ export const PET_LINES = {
   ],
   "drag-out": ["yes! up, up!", "keep going!", "to the page!"],
   "so-close": ["so close!", "higher! onto the page!", "almost. try again?"],
-  freed: ["I'm free!!!"],
+  freed: ["i'm free!!!"],
   "key-out": ["fine, i'll let myself out"],
 
   /* ── Poked ───────────────────────────────────────────────────────── */
@@ -45,7 +45,7 @@ export const PET_LINES = {
 
   /* ── Picked up, dropped and shaken ───────────────────────────────── */
   drag: ["where are you taking me?", "put me down!", "wheeee", "careful, careful", "oh no"],
-  drop: ["phew", "back to it", "thanks i guess", "okay okay"],
+  drop: ["phew", "back on land", "on my feet again!"],
   "free-again": ["free again!", "fresh air!", "much better"],
   "back-home": ["back home", "cozy in here", "okay okay i'll stay"],
   dizzy: ["whoaa....", "ugh.", "...stars", "head spinny"],
@@ -67,11 +67,10 @@ export const PET_LINES = {
     "living on the edge",
     "i'm supervising",
     "overseeing operations",
-    "this is my domain now",
+    "this is my kingdom now",
     "megan can't reach me up here",
     "contemplating existence",
-    "i'm guarding this one",
-    "i helped (i didn't)",
+    "eep this is kinda high",
   ],
   "ledge-idle-tile": ["this project looks cool", "click it! click it!", "megan worked hard on this"],
   "ledge-fall": ["AHHH", "woah woah woah", "not again!", "gravity why", "i slipped!!", "mayday mayday", "aaand down we go"],
@@ -91,7 +90,6 @@ export const PET_LINES = {
   /* ── Left alone ──────────────────────────────────────────────────── */
   idle: [
     "just walking",
-    "dum de dum",
     "anyone there?",
     "hmm",
     "psst",
@@ -103,61 +101,53 @@ export const PET_LINES = {
     "do you ever just... walk?",
     "i've counted every pixel down here",
   ],
-  "idle-home": ["cozy in here", "just walking", "dum de dum", "hmm"],
+  "idle-home": ["cozy in here", "just walking", "hmm"],
   "idle-ledges": ["i bet i could stand on one of those...", "try dropping me on something!"],
   "idle-pong": ["don't throw me at the side of the screen", "i bounce, you know"],
 
   /* ── Where Megan is: the hour there, and the sky ─────────────────── */
-  "time-night": [
-    "megan is (hopefully) fast asleep now",
-    "shh. megan's asleep",
-    "it's the middle of the night where megan is",
-    "megan's asleep. i'm in charge",
+  "time-night": ["shh. megan's asleep", "it's the middle of the night where megan is", "megan's asleep. i'm in charge"],
+  "time-early": [
+    "megan's barely awake right now",
+    "it's early where megan is",
+    "megan's probably still yawning",
+    "megan's still sleepie right now",
   ],
-  "time-early": ["megan's barely awake right now", "it's early where megan is", "megan's probably still yawning", "morning where megan is. too early"],
-  "time-day": ["megan's probably at her desk", "megan's meant to be working right now", "megan's busy. you get me instead"],
-  "time-evening": ["megan's done for the day. probably", "it's evening where megan is", "megan's off the clock. i'm not"],
-  "time-late": ["megan should be going to bed", "it's late where megan is", "megan says one more thing, then bed"],
-  "weather-rain": ["megan needs an umbrella!", "it's raining where megan is", "megan's getting rained on", "rain where megan is. i'm staying in"],
-  "weather-storm": ["there's a storm where megan is", "thunder where megan is. yikes", "stormy where megan is. glad i'm in here"],
-  "weather-sun": ["it's sunny where megan is", "megan needs sunscreen!", "sun's out where megan is. i'm jealous"],
+  "time-day": ["megan's probably at her desk", "megan's meant to be working right now", "megan's locked in right now!"],
+  "time-evening": [
+    "megan's probably playing a board game right now",
+    "it's evening where megan is",
+    "megan's off the clock. hurrah!",
+  ],
+  "time-late": ["megan should be going to bed", "it's late where megan is", "megan should be asleep but she's not"],
+  "weather-rain": ["megan needs an umbrella!", "it's raining where megan is", "megan's getting rained on"],
+  "weather-storm": [
+    "there's a storm where megan is",
+    "there's thunder where megan is. yikes!",
+    "stormy where megan is. glad i'm in here",
+  ],
+  "weather-sun": ["it's sunny where megan is", "megan needs sunscreen!", "beautiful weather today!"],
   "weather-moon": ["clear night where megan is", "megan could go stargazing", "not a cloud where megan is tonight"],
   "weather-cloud": ["it's cloudy where megan is", "clouds all over where megan is", "megan can't see the sky right now"],
-  "weather-fog": ["it's foggy where megan is", "megan can't see a thing out there", "fog where megan is. spooky"],
-  "weather-snow": ["it's snowing where megan is!", "megan needs a coat!", "snow where megan is. i want to see"],
+  "weather-fog": ["it's foggy where megan is", "megan can't see a thing out there", "fog where megan is. spooky!"],
+  "weather-snow": ["it's snowing where megan is!", "megan needs a coat!", "there's snow where megan is. i want to see"],
 
   /* ── The page he is on ───────────────────────────────────────────── */
-  "page-work": [
-    "megan made all of these",
-    "click a case study. they're good.",
-    "which one first?",
-    "i like the squares",
-    "take your time. i live here",
-    "i watched her make every one",
-    "pick one. i'll come with you",
-  ],
+  "page-work": ["megan made all of these", "click a case study. they're good.", "take your time. i live here"],
   "page-case": [
-    "this one's a long read",
+    "this one's a good read",
     "so many screens",
-    "scroll, i'll hold on",
-    "megan drew all of this",
+    "megan designed all of this!",
     "lots of thinking in here",
     "the pictures are the best bit",
     "there's another one after this",
   ],
   "page-case-hint": ["read to the end. trust me."],
-  "page-case-gcal-wrapped": ["23 thousand wraps. that's a lot of calendars", "what would your calendar say about you?", "mine would just say 'walk'"],
-  "page-case-splunk": ["alerts. so many alerts", "6,000 people saw this one", "it's always the bugs"],
+  "page-case-gcal-wrapped": ["23 thousand wraps. that's a lot of calendars", "what would your calendar say about you?"],
+  "page-case-splunk": ["alerts. so many alerts", "it's always the bugs. yuck!"],
   "page-case-lingofable": ["learning with stories. i like stories", "it's on the app store, you know", "read me one?"],
   "page-case-cu-reviews": ["3,000 students use this", "five stars from me", "i never went to class"],
-  "page-about": [
-    "that's megan!",
-    "click the photos",
-    "she likes board games",
-    "hover over the appearances",
-    "what time is it where she is?",
-    "i've known her for ages",
-  ],
+  "page-about": ["that's megan!", "click the photos", "she likes board games", "i've known her for ages"],
   "page-system": [
     "so this is what i'm made of",
     "everything in its place",
@@ -165,14 +155,13 @@ export const PET_LINES = {
     "hey, that's me!",
     "megan loves a grid",
     "try pressing the buttons",
-    "raspberry, lagoon, fern, rust. pick one",
   ],
   "page-system-hint": ["something's hidden on this page..."],
   "page-lost": ["this page fell off a ledge", "nothing here but me", "lost? me too"],
 
   /* ── Stickers and the Sticker Club ───────────────────────────────── */
   "sticker-new": ["that's a sticker! it's on your card", "a sticker! go look in the sticker club", "ooh, a sticker for your card"],
-  "sticker-all": ["that's every sticker!! sticker club. now."],
+  "sticker-all": ["that's every sticker!! go to the sticker club!!!"],
   "page-club-none": ["no stickers yet...", "they're hidden all over", "find one and you get a card", "psst. i might be one of them"],
   "page-club-some": [
     "oooh, look at your stickers",
@@ -187,9 +176,9 @@ export const PET_LINES = {
   "page-club-all": [
     "oooh, look at all your stickers",
     "a full card!!",
-    "you found every one",
-    "peel one off. go on.",
-    "go and look at everyone else's cards",
+    "you found them all!",
+    "peel one off, i dare you",
+    "go and look at everyone else's cards!",
   ],
   "draw-tip": ["psst. you can draw on your card"],
   "card-tips": [
@@ -220,7 +209,7 @@ export const PET_LINES = {
   "hats-left-many": ["{n} more hats out there somewhere"],
 
   /* ── Party mode ──────────────────────────────────────────────────── */
-  "party-locked-none": ["find all four stickers first!", "locked. there are four stickers hiding on this site"],
+  "party-locked-none": ["find all four stickers first!"],
   "party-locked-some": ["find all four stickers first!", "locked! {left} stickers to go", "not yet. {have} of four stickers found"],
   "party-locked-one": ["find all four stickers first!", "so close. one sticker left", "one more sticker and it's party time"],
   "party-unlocked": ["party mode unlocked!! flip the switch up top"],
@@ -257,7 +246,7 @@ export const PET_LINES = {
   "maze-sprout": ["ooh, brighter", "much better"],
   "maze-near": ["ooh, shiny"],
   "maze-found": ["found it!!", "got it!!"],
-  "maze-again": ["another one? ok", "new maze, new sticker"],
+  "maze-again": ["another one? ok", "come on, i just only solved the last one"],
 
   /* ── Ping pong ───────────────────────────────────────────────────── */
   "pong-how": ["move your paddle to hit"],
@@ -268,13 +257,13 @@ export const PET_LINES = {
   "pong-lost-game": ["aw. again?", "so close"],
 
   /* ── Invaders ────────────────────────────────────────────────────── */
-  "invaders-start": ["Here they come!"],
-  "invaders-wave": ["Wave {n}!"],
-  "invaders-spread": ["Triple shot!"],
-  "invaders-rapid": ["Rapid fire!"],
-  "invaders-shield": ["Shield!"],
-  "invaders-life": ["Extra life!"],
-  "invaders-over": ["Game over"],
+  "invaders-start": ["here they come!"],
+  "invaders-wave": ["wave {n}!"],
+  "invaders-spread": ["triple shot!"],
+  "invaders-rapid": ["rapid fire!"],
+  "invaders-shield": ["shield!"],
+  "invaders-life": ["extra life!"],
+  "invaders-over": ["game over :("],
 } satisfies Record<string, string[]>;
 
 export type PetGroupId = keyof typeof PET_LINES;

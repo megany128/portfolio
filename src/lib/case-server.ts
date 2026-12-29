@@ -203,9 +203,9 @@ export async function getRevision(slug: CaseSlug, id: number): Promise<CaseDoc |
 }
 
 /**
- * Whether the public /work pages are drawn from published case studies yet:
- * true once src/pages/work/[slug].astro exists. Until then publishing keeps
- * a version ready, and the hand-built pages are what visitors see.
+ * Whether the public /work pages are drawn from published case studies: true
+ * while src/pages/work/[slug].astro is the route. Without it publishing only
+ * keeps a version ready.
  */
 export const PUBLISHED_IS_PUBLIC = Object.keys(import.meta.glob("/src/pages/work/*.astro")).some((path) =>
   path.endsWith("/[slug].astro")

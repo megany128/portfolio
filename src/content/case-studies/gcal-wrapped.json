@@ -9,8 +9,6 @@
       "title": "GCal Wrapped — Google Calendar Analytics",
       "tags": [
         "Side Project",
-        "Product Strategy",
-        "UX/UI",
         "Shipped"
       ],
       "hero": {
@@ -25,22 +23,20 @@
         {
           "label": "Team",
           "lines": [
-            "1 Developer",
-            "1 Product Strategist/Designer"
+            "Simon Ilincev"
           ]
         },
         {
           "label": "Timeline",
           "lines": [
-            "April 2025 – May 2025",
-            "(2.5 weeks)"
+            "April 2025 – May 2025"
           ]
         },
         {
           "label": "Skills",
           "lines": [
-            "Web Design",
-            "Figma"
+            "Product Strategy",
+            "Product Design"
           ]
         }
       ],
@@ -84,7 +80,7 @@
         {
           "type": "text",
           "id": "b5",
-          "html": "So when <a href=\"https://simonilincev.com\">Simon</a>, SWE and fellow GCal Addict (this affliction is more common in college than you may think), asked me to join him in creating a Google Calendar Wrapped (recap of your semester — think <a href=\"https://spotify.com/wrapped\">Spotify Wrapped</a>), I figured, why not?"
+          "html": "So when Simon, SWE and fellow GCal Addict (this affliction is more common in college than you may think), asked me to join him in creating a Google Calendar Wrapped (recap of your semester — think Spotify Wrapped), I figured, why not?"
         },
         {
           "type": "visual",
@@ -578,17 +574,12 @@
           "type": "section",
           "id": "b89",
           "label": "What’s next?",
-          "heading": "Round 2: next semester!",
+          "heading": "Next semester!",
           "children": [
             {
               "type": "text",
               "id": "b84",
-              "html": "Next semester, we plan to boost engagement and virality by taking advantage of the competitive nature of university students, as well as school loyalty! In the works is a school leaderboard as well as personalized school insights, and an unlock system based on the number of users from each university."
-            },
-            {
-              "type": "text",
-              "id": "b85",
-              "html": "I also plan to redesign and polish many of the screens, especially now that we have much longer than 2.5 weeks. And perhaps… some new crazy insights?"
+              "html": "Now that Simon and I have both graduated, we've been thinking about how we can maintain GCal Wrapped. We're trying our best to make it fully automated and self-funded such that we don't need to manually update and launch it each year. We're also trying to build an internal version at Google 👀"
             },
             {
               "type": "columns",
