@@ -86,7 +86,10 @@
       Go and check out your <a class="link-inline" href="/sticker-club" data-cursor="grow">new sticker</a>!
     </p>
 
-    <form class="game-results__form" data-results-form method="dialog" novalidate>
+    <ol class="game-results__board t-body" data-results-board aria-label="Top scores" hidden></ol>
+    <p class="t-aside c-mute" data-results-note></p>
+
+    <form class="game-results__form" id="game-results-form" data-results-form method="dialog" novalidate>
       <input
         class="game-results__name t-body"
         data-results-name
@@ -103,14 +106,17 @@
         autocapitalize="words"
         spellcheck="false"
       />
-      <button class="game-action link t-body" type="submit" data-results-save data-cursor="grow">Save</button>
     </form>
     <p class="game-results__status t-aside c-mute" data-results-status role="status" aria-live="polite"></p>
+    <p class="sr-only" data-results-said role="status" aria-live="polite"></p>
 
-    <ol class="game-results__board t-body" data-results-board aria-label="Top scores" hidden></ol>
-    <p class="t-aside c-mute" data-results-note></p>
-
-    <button class="button t-body" type="button" data-results-again data-cursor="grow">Play again</button>
+    {/* Save leads while there is a score to save; once it is saved, or with nothing to save, Play again does. */}
+    <div class="game-results__actions">
+      <button class="button t-body" type="submit" form="game-results-form" data-results-save data-cursor="grow">
+        Save
+      </button>
+      <button class="game-action link t-body" type="button" data-results-again data-cursor="grow">Play again</button>
+    </div>
   </div>
 </div>
 
@@ -381,8 +387,11 @@
   }
   .game-results__form {
     display: flex;
+  }
+  .game-results__actions {
+    display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-6);
   }
   .game-results__name {
     flex: 1;

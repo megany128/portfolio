@@ -1,6 +1,8 @@
 /*
-  The results panel both games end on: the score, a name field to save it,
-  the top ten, a "Play again" button and a cross to close. The markup lives in Games.astro.
+  The results panel a game ends on: the score, the top ten, a name field with
+  Save under it, "Play again" and a cross to close. Save is the main button
+  while there is a score to save; after that "Play again" is. The markup lives
+  in Games.astro.
   While it is open the page behind is inert, and a click on the veil closes it.
 */
 import { getClub } from "../../lib/club";
@@ -14,7 +16,7 @@ interface ScoreEntry {
 export interface ResultsOptions {
   game: GameId;
   score: number;
-  /** A line under the score, shown until a save replaces it. */
+  /** A line under the name field, shown until saving replaces it. */
   message?: string;
   /** This run found a sticker: the panel says so. */
   sticker?: boolean;
@@ -58,6 +60,7 @@ export function openResults(opts: ResultsOptions): () => void {
   const input = find<HTMLInputElement>("name");
   const save = find<HTMLButtonElement>("save");
   const status = find("status");
+  const said = find("said");
   const note = find("note");
   const board = find("board");
   const again = find<HTMLButtonElement>("again");
@@ -78,7 +81,14 @@ export function openResults(opts: ResultsOptions): () => void {
   panel.setAttribute("aria-label", `${GAME_NAMES[opts.game]} results. Score ${score}.`);
   find("sticker").hidden = !opts.sticker;
   status.textContent = opts.message ?? "";
-  form.hidden = score === 0;
+  said.textContent = "";
+  /** With a score to save, Save is the button and "Play again" a link beside it; otherwise "Play again" is the button. */
+  function offerSave(on: boolean) {
+    form.hidden = !on;
+    save.hidden = !on;
+    again.className = on ? "game-action link t-body" : "button t-body";
+  }
+  offerSave(score > 0);
   const known = lastName ?? getClub().name;
   input.value = (typeof known === "string" ? known : "").slice(0, NAME_MAX);
   save.disabled = false;
@@ -164,9 +174,11 @@ export function openResults(opts: ResultsOptions): () => void {
       }
       lastName = name;
       form.dataset.saved = "";
-      form.hidden = true;
+      offerSave(false);
       showBoard(data.scores ?? [], { rank: data.rank, name });
-      status.textContent = `Saved. You’re number ${data.rank}.`;
+      // Their row in the list says it; the words are for screen readers only.
+      status.textContent = "";
+      said.textContent = `Saved. You’re number ${data.rank}.`;
       again.focus();
     } catch {
       if (!closed) status.textContent = "The leaderboard can’t be reached. Your score is still here — try again.";
