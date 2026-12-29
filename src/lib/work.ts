@@ -90,7 +90,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Lingofable",
     kind: "side",
-    meta: "1K+ stories read",
+    meta: "1.3K+ stories read",
     href: "/work/lingofable",
     image: "/images/work/tiles/variants/lingofable-r3-progress.webp",
     video: { mp4: "/images/work/tiles/variants/lingofable-r3-progress.mp4" },
