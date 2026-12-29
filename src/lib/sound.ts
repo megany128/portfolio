@@ -51,7 +51,7 @@ const GAME: ReadonlySet<SoundName> = new Set<SoundName>([
   "skitter",
 ]);
 /** The least time between two plays of the same sound, so nothing machine-guns. */
-const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 250, stick: 120, paddle: 60, return: 60, wall: 60, skitter: 900 };
+const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 320, stick: 120, paddle: 60, return: 60, wall: 60, skitter: 900 };
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
@@ -149,15 +149,20 @@ interface Hiss {
   q?: number;
 }
 
-function hiss(c: AudioContext, dest: AudioNode, t0: number, n: Hiss) {
+/** A second of white noise, made once. */
+function grit(c: AudioContext): AudioBuffer {
   if (!noise) {
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+  return noise;
+}
+
+function hiss(c: AudioContext, dest: AudioNode, t0: number, n: Hiss) {
   const start = t0 + (n.at ?? 0);
   const src = c.createBufferSource();
-  src.buffer = noise;
+  src.buffer = grit(c);
   const band = c.createBiquadFilter();
   band.type = "bandpass";
   band.Q.value = n.q ?? 1.2;
@@ -171,15 +176,50 @@ function hiss(c: AudioContext, dest: AudioNode, t0: number, n: Hiss) {
   src.start(start, Math.random() * 0.5, n.for + 0.05);
 }
 
+/** One grain of noise: a tick a few milliseconds long, heard through a band at `freq`. */
+function tick(c: AudioContext, dest: AudioNode, t0: number, n: { at?: number; freq: number; for?: number; gain?: number; q?: number }) {
+  const start = t0 + (n.at ?? 0);
+  const len = n.for ?? 0.008;
+  const src = c.createBufferSource();
+  src.buffer = grit(c);
+  const band = c.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = n.q ?? 1.6;
+  band.frequency.value = n.freq;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(n.gain ?? 1, start + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+  src.connect(band).connect(g).connect(dest);
+  src.start(start, Math.random() * 0.9, len + 0.02);
+}
+
 /* ── The sounds ──────────────────────────────────────────────────────── */
 
 const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) => void> = {
-  // Paper coming away: a short rising rasp.
-  peel: (c, d, t) => hiss(c, d, t, { for: 0.16, from: 1800, to: 5200, gain: 0.35, q: 2 }),
-  // Pressed flat: a soft thump with a little paper in it.
+  // Glue letting go: a dry run of tiny crackles, unevenly spaced and each at its own pitch, with
+  // a last slightly firmer one as the corner lifts. No air in it, and nothing that rises. No two alike.
+  peel: (c, d, t) => {
+    const GRAINS = 14;
+    let at = 0;
+    for (let i = 0; i < GRAINS; i++) {
+      const last = i === GRAINS - 1;
+      tick(c, d, t, {
+        at,
+        freq: last ? 2100 : 1900 + Math.random() * 2200,
+        for: last ? 0.009 : 0.004 + Math.random() * 0.005,
+        gain: last ? 0.36 : 0.12 + Math.random() * 0.24,
+        q: 2.2,
+      });
+      at += 0.007 + Math.random() * 0.016;
+    }
+  },
+  // Pressed flat: a light papery tap, barely any weight under it, and the sticker smoothed down.
   stick: (c, d, t) => {
-    tone(c, d, t, { from: 150, to: 80, for: 0.09, gain: 0.9 });
-    hiss(c, d, t, { for: 0.05, from: 2400, gain: 0.18 });
+    tick(c, d, t, { freq: 1700, for: 0.016, gain: 0.42, q: 0.8 });
+    tick(c, d, t, { at: 0.012, freq: 3400, for: 0.01, gain: 0.16 });
+    tone(c, d, t, { from: 300, to: 180, for: 0.05, gain: 0.22 });
+    hiss(c, d, t, { at: 0.025, for: 0.12, from: 3600, to: 1400, gain: 0.08, q: 0.9 });
   },
   // Two soft bell notes, a fourth apart.
   chime: (c, d, t) => {
