@@ -1133,7 +1133,10 @@ const PAST = await getPastCards(Astro);
         const across = Math.abs(d.ux) * d.w + Math.abs(d.uy) * d.h || 1;
         /* The glue gives slowly, then all at once: the first of the pull barely lifts the edge. */
         const pulled = dist - PEEL_GRIP * (1 - Math.exp(-dist / PEEL_GRIP));
-        const want = dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
+        /* A hand that has left the card has pulled far enough, however little of the sticker
+           the pull has crossed: the rest of it comes up after it. */
+        const gone = d.px < d.rect.left || d.px > d.rect.right || d.py < d.rect.top || d.py > d.rect.bottom;
+        const want = gone ? 1 : dist > 2 ? clamp((pulled * PEEL_RATE) / across, 0, 1) : 0;
         d.f = Math.min(want, d.f + PEEL_SPEED * dt);
         setFold(d.el, d.ux, d.uy, d.f);
         if (d.f >= PEEL_OFF) detach(d, now);
