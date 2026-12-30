@@ -289,6 +289,28 @@
     }
   }
 
+  /*
+   * Touch. A text control is only as tall as its line, which is small under a thumb. On a
+   * touch screen it carries an unseen pad on each side, as .icon-link always does, so it
+   * takes a touch about 44px tall and nothing on the page moves. --hit-y and --hit-x say
+   * how far the pad reaches (--hit-top and --hit-bottom where the two differ): a row or
+   * column of controls sets them to half its gap, so neighbours meet and never overlap.
+   */
+  @media (pointer: coarse) {
+    .nav-link,
+    .hit {
+      position: relative;
+    }
+    .nav-link::after,
+    .icon-link::after,
+    .hit::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--hit-top, var(--hit-y, var(--space-3))) * -1) calc(var(--hit-x, var(--space-3)) * -1)
+        calc(var(--hit-bottom, var(--hit-y, var(--space-3))) * -1);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .button:active,
     .nav-link:active,

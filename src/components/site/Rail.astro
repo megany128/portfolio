@@ -162,6 +162,12 @@ function formatTime(tz: string) {
     display: block;
     white-space: normal;
   }
+  /* Touch (see .nav-link in global.css): the lines are 8 apart, so each pad reaches 4. */
+  @media (pointer: coarse) {
+    .rail__list {
+      --hit-y: var(--space-1);
+    }
+  }
   .rail__link::before {
     content: "";
     position: absolute;

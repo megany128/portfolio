@@ -74,7 +74,7 @@ const links = [
           Let’s chat!
         </p>
         <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
-        <button class="site-footer__email t-lead" type="button" data-copy={EMAIL} aria-label={`Copy ${EMAIL}`}>
+        <button class="site-footer__email hit t-lead" type="button" data-copy={EMAIL} aria-label={`Copy ${EMAIL}`}>
           {EMAIL}
           <Icon name="copy" />
         </button>
@@ -91,7 +91,7 @@ const links = [
         </a>
       </div>
     </div>
-    <a class="link-quiet t-aside" href={OLD_PORTFOLIO_URL} target="_blank" rel="noopener">
+    <a class="link-quiet hit t-aside" href={OLD_PORTFOLIO_URL} target="_blank" rel="noopener">
       Visit the old portfolio <span aria-hidden="true">→</span>
     </a>
   </div>
@@ -203,6 +203,22 @@ const links = [
     display: flex;
     align-items: center;
     gap: var(--space-4);
+  }
+  /* Touch (see .hit in global.css): the links move to 16 apart, to give a thumb room. The
+     icons are 16 apart too, and the address sits 8 above them, so each pad stops halfway
+     to its neighbour. */
+  @media (pointer: coarse) {
+    .site-footer__nav {
+      gap: var(--space-4);
+      --hit-y: var(--space-2);
+    }
+    .site-footer__email {
+      --hit-bottom: var(--space-1);
+    }
+    .site-footer__icons {
+      --hit-x: var(--space-2);
+      --hit-top: var(--space-1);
+    }
   }
   .site-footer__email:active :global(.icon) {
     color: var(--color-paper);

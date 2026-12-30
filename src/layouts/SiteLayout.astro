@@ -71,6 +71,9 @@ const weather = location ? await getWeather(Astro, location) : null;
 const petChanges = await getPetOverrides(Astro);
 
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
+/* The colour a phone's browser draws its own bars in: the page's ground, which is ink on
+   the 404 and paper everywhere else. In step with --color-ink and --color-paper. */
+const themeColor = page === "404" ? "#2f2f2f" : "#ffffff";
 const ogImageUrl = new URL(image, Astro.site).href;
 
 /* Runs before first paint so the accent never flashes. A visitor keeps the
@@ -84,6 +87,7 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={themeColor} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta name="author" content={SITE_NAME} />

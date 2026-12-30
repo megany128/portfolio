@@ -116,6 +116,7 @@
   --dot-size: 4px; /* notification dot */
   --list-indent: 16px;
   --icon-hit: 8px; /* invisible padding that enlarges small icon targets */
+  --field-text-min: 1rem; /* 16: a text field smaller than this makes iOS zoom the page on focus */
 
   /* ── Shape ─────────────────────────────────────────────────────────── */
   --radius-none: 0;
