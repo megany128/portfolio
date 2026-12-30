@@ -14,11 +14,19 @@
   thing, and a send made as the page goes away, whose answer nobody is left to
   read, is not made again on the next visit. The price: such a parting send
   that never arrives is not counted at all.
+
+  Megan's own browsers are left out. One that has signed in to the admin tells
+  nothing from then on, and the admin's Counts page takes off what it had told
+  before (leaveOut).
 */
 import { TALLY_EVENTS, type TallyEvent } from "./stickers";
 
 const ENDPOINT = "/api/club-tally";
 const TOLD_KEY = "club:told";
+/** Set in a browser of Megan's own: "1" while what it told is still counted, "off" once that is taken off. */
+const OWN_KEY = "club:own";
+/** Where the admin pages keep their sign-in (src/scripts/admin/auth.ts). */
+const ADMIN_KEY = "admin_token";
 /** How long after the last new thing it is sent: a visit's first few arrive together. */
 const QUIET_MS = 2000;
 /** After a send that did not get through, how long until the next try: doubles up to the longest. */
@@ -31,6 +39,43 @@ const toldHere = new Set<TallyEvent>();
 let timer = 0;
 let sending = false;
 let misses = 0;
+
+/** Whether this browser is one of Megan's own: marked so, or signed in to the admin. */
+function own(): boolean {
+  try {
+    if (localStorage.getItem(OWN_KEY) !== null) return true;
+    if (!localStorage.getItem(ADMIN_KEY)) return false;
+    // It stays her own after she signs out.
+    localStorage.setItem(OWN_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Marks this browser as Megan's own, for good, and gives what it has told the
+ * tally and not yet had taken off: the caller has the server take those off,
+ * and calls countedStill() if that is seen to fail, so they are given again.
+ */
+export function leaveOut(): TallyEvent[] {
+  try {
+    if (localStorage.getItem(OWN_KEY) === "off") return [];
+    localStorage.setItem(OWN_KEY, "off");
+  } catch {
+    return [];
+  }
+  return [...told()];
+}
+
+/** What leaveOut() gave was not taken off after all. */
+export function countedStill(): void {
+  try {
+    localStorage.setItem(OWN_KEY, "1");
+  } catch {
+    /* Nothing was marked. */
+  }
+}
 
 function told(): Set<TallyEvent> {
   const all = new Set(toldHere);
@@ -87,6 +132,8 @@ function schedule(wait: number) {
 }
 
 async function send(leaving = false): Promise<void> {
+  // Signed in to the admin since these were noted: they are not told.
+  if (own()) due.clear();
   if (sending || !due.size) return;
   sending = true;
   // A page going away cannot wait its turn: it claims at once, which is one
@@ -126,7 +173,7 @@ async function send(leaving = false): Promise<void> {
  * later; ones already told are left out. Safe to call as often as the state changes.
  */
 export function tally(names: readonly TallyEvent[]): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || own()) return;
   const done = told();
   let fresh = false;
   for (const name of names) {

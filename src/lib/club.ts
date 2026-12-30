@@ -6,16 +6,9 @@
 import { STICKER_IDS, type StickerId } from "./stickers";
 import { syncCard } from "./club-sync";
 import { tally } from "./club-tally";
+import { HATS, HAT_IDS, type HatId } from "./hats";
 
-/** Hats the pet can wear. `secret` hats do not count towards the hats sticker. */
-export const HATS = [
-  { id: "sprout", name: "Sprout", secret: false },
-  { id: "party", name: "Party hat", secret: false },
-  { id: "bucket", name: "Yellow hat", secret: false },
-  { id: "wizard", name: "Wizard hat", secret: true },
-] as const;
-export type HatId = (typeof HATS)[number]["id"];
-export const HAT_IDS = HATS.map((h) => h.id) as HatId[];
+export { HATS, HAT_IDS, type HatId };
 const REQUIRED_HATS = HATS.filter((h) => !h.secret).map((h) => h.id) as HatId[];
 
 /** Where a sticker sits on the card, as fractions of the card's width and height. */
@@ -128,6 +121,7 @@ function tallyClub(state: ClubState) {
   tally([
     "visited",
     ...state.found.map((id) => `found-${id}` as const),
+    ...state.hats.map((id) => `hat-${id}` as const),
     ...(STICKER_IDS.every((id) => state.found.includes(id)) ? (["party-unlocked"] as const) : []),
   ]);
 }

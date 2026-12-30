@@ -1,3 +1,5 @@
+import { HAT_IDS } from "./hats";
+
 /**
  * The four hidden stickers, in the order their slots appear on a card, which is
  * also the order hints are given in: the first one a visitor has not found is
@@ -39,13 +41,14 @@ export const STICKER_IDS = STICKERS.map((s) => s.id) as StickerId[];
 
 /**
  * What is counted across all visitors, once for each browser: that it came,
- * each sticker it found, the party switch it earned (every sticker), and the
- * party turned on for the first time. Sent by club-tally.ts, kept in
+ * each sticker it found, each hat it collected, the party switch it earned
+ * (every sticker), and the party turned on for the first time. Sent by club-tally.ts, kept in
  * `counters` as club_<name>, read on the admin Counts page.
  */
 export const TALLY_EVENTS = [
   "visited",
   ...STICKER_IDS.map((id) => `found-${id}` as const),
+  ...HAT_IDS.map((id) => `hat-${id}` as const),
   "party-unlocked",
   "party-on",
 ] as const;

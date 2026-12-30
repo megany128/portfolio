@@ -4,7 +4,15 @@
   the sides. `fill` names a colour from Hat.astro, so a hat can be recoloured
   where its own colour would vanish (pink on the pink footer).
 */
-import type { HatId } from "./club";
+/** Hats the pet can wear. `secret` hats do not count towards the hats sticker. */
+export const HATS = [
+  { id: "sprout", name: "Sprout", secret: false },
+  { id: "party", name: "Party hat", secret: false },
+  { id: "bucket", name: "Yellow hat", secret: false },
+  { id: "wizard", name: "Wizard hat", secret: true },
+] as const;
+export type HatId = (typeof HATS)[number]["id"];
+export const HAT_IDS = HATS.map((h) => h.id) as HatId[];
 
 export type HatFill = "yellow" | "leaf" | "stem" | "pink" | "teal" | "ink" | "detail";
 
