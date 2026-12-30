@@ -13,7 +13,7 @@ export const STICKERS = [
     id: "pet",
     name: "The pet",
     /** How it is earned. */
-    how: "Drag the pet out of the footer onto the page.",
+    how: "Drag the pet out of his box onto the page.",
     art: "/images/stickers-club/pet.svg",
   },
   {

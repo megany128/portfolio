@@ -1,5 +1,6 @@
 ---
-/* About — photos with captions, bio, experience and appearances, ideas. */
+/* About — photos with captions, bio, experience and appearances, ideas, and the
+   way to reach her: her email and her resume. */
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { aboutLd } from "../lib/seo";
 import ThumbStrip from "../components/ui/ThumbStrip.astro";
@@ -7,7 +8,7 @@ import Timeline from "../components/ui/Timeline.astro";
 import HoverPreview from "../components/ui/HoverPreview.astro";
 import HatSpot from "../components/ui/HatSpot.astro";
 import { PHOTOS, EXPERIENCE, APPEARANCES, IDEAS } from "../lib/about";
-import { EMAIL } from "../lib/site";
+import { EMAIL, RESUME_URL } from "../lib/site";
 
 export const prerender = false;
 ---
@@ -72,7 +73,10 @@ export const prerender = false;
 
     <p>
       Feel free to reach out at <a class="link" href={`mailto:${EMAIL}`}>{EMAIL}</a> if you want to chat! I’m
-      always on the lookout for new friends and opportunities.
+      always on the lookout for new friends and opportunities. You can also read my
+      <a class="link about__out" href={RESUME_URL} target="_blank" rel="noopener"
+        >resume&nbsp;<span class="about__out-arrow" aria-hidden="true">↗</span></a
+      >
     </p>
   </article>
   <HoverPreview slot="after" />
@@ -118,6 +122,22 @@ export const prerender = false;
     display: flex;
     flex-direction: column;
     gap: var(--text-body--line-height);
+  }
+
+  /* A link that leaves the site: an arrow after it, which leans out under the pointer. */
+  .about__out-arrow {
+    display: inline-block;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .about__out:hover .about__out-arrow {
+      transform: translate(calc(var(--space-1) * 0.5), calc(var(--space-1) * -0.5));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .about__out:hover .about__out-arrow {
+      transform: none;
+    }
   }
 
   .about__caption {

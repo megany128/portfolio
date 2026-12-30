@@ -1,13 +1,12 @@
 ---
 /*
   SiteHeader — wordmark, the three sections, and at the right the switch for
-  party mode (locked until every sticker is found), the one for the site's
-  sounds, and a link to the resume.
+  party mode (locked until every sticker is found) and the one for the site's
+  sounds.
   The Sticker Club link turns accent and gains a dot when a sticker has been
   found but not yet seen (html[data-club-unseen], set by the sticker store).
 */
-import Icon from "../ui/Icon.astro";
-import { NAV, RESUME_URL, type NavKey } from "../../lib/site";
+import { NAV, type NavKey } from "../../lib/site";
 
 interface Props {
   active?: NavKey | null;
@@ -74,9 +73,6 @@ const Tag = specimen ? "div" : "header";
         </button>
       )
     }
-    <a class="icon-link" href={RESUME_URL} target="_blank" rel="noopener" aria-label="Resume">
-      <Icon name="resume" />
-    </a>
   </div>
 </Tag>
 
@@ -241,7 +237,7 @@ const Tag = specimen ? "div" : "header";
     color: var(--accent);
   }
 
-  /* Touch (see .hit in global.css): the switch and the resume are 16 apart, and the
+  /* Touch (see .hit in global.css): the switch and the speaker are 16 apart, and the
      switch is a shorter thing than a line of text. */
   @media (pointer: coarse) {
     .site-header__icons {
