@@ -35,6 +35,8 @@ interface Props {
   active?: NavKey | null;
   /** Show the bio rail on the left (Work, About). */
   rail?: boolean;
+  /** The content runs to the window's edges instead of sitting in the frame (Sticker Club). */
+  bleed?: boolean;
   /** Sections of a long page, listed in the rail (case studies). */
   toc?: { id: string; label: string }[];
   /** Sibling pages, listed in the rail (the design system). */
@@ -54,6 +56,7 @@ const {
   jsonLd,
   active = null,
   rail = true,
+  bleed = false,
   toc = [],
   pages = [],
   page,
@@ -68,6 +71,9 @@ const weather = location ? await getWeather(Astro, location) : null;
 const petChanges = await getPetOverrides(Astro);
 
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
+/* The colour a phone's browser draws its own bars in: the page's ground, which is ink on
+   the 404 and paper everywhere else. In step with --color-ink and --color-paper. */
+const themeColor = page === "404" ? "#2f2f2f" : "#ffffff";
 const ogImageUrl = new URL(image, Astro.site).href;
 
 /* Runs before first paint so the accent never flashes. A visitor keeps the
@@ -81,6 +87,7 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={themeColor} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta name="author" content={SITE_NAME} />
@@ -112,7 +119,7 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
   </head>
   <body>
     <SiteHeader active={active} />
-    <div class="page" data-rail={rail ? "" : undefined}>
+    <div class="page" data-rail={rail ? "" : undefined} data-bleed={bleed ? "" : undefined}>
       {rail && <Rail city={location?.city} timeZone={location?.timeZone} weather={weather} toc={toc} pages={pages} />}
       <main id="main" class="page__main" data-page={page}>
         <slot />
@@ -152,7 +159,11 @@ const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS
     gap: var(--rail-gap);
     /* 16 between header and the content row, plus the row's own 12 */
     --page-top: calc(var(--space-4) + var(--space-3));
-    padding: var(--page-top) var(--page-pad);
+    padding: var(--page-top) var(--page-edge);
+  }
+  /* A page that runs to the window's edges keeps the plain margin and frames itself. */
+  .page[data-bleed] {
+    padding-inline: var(--page-pad);
   }
   .page__main {
     flex: 1;

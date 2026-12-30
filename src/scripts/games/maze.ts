@@ -1129,6 +1129,8 @@ export function startMaze(): boolean {
     over = true;
     phase = "free";
     document.querySelector('main[data-page="404"]')?.setAttribute("data-found", "");
+    // The browser's own bars turn with the page.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", token("--color-paper") || "#ffffff");
     root!.hidden = true;
     const note = document.querySelector<HTMLElement>("[data-lost-note]");
     if (note?.dataset.found) note.textContent = note.dataset.found;

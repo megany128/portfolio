@@ -412,6 +412,19 @@
     color: var(--party-pill-ink);
     transform: scale(0.9);
   }
+  /* Under a thumb the keys take the whole height of the pill. The cross is drawn with both
+     of Off's pseudo-elements, so Off grows itself and gives the space back in its margin. */
+  @media (pointer: coarse) {
+    .party-player__key::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--space-2) * -1) 0;
+    }
+    .party-player__off {
+      height: calc(var(--space-6) + var(--space-4));
+      margin-block: calc(var(--space-2) * -1);
+    }
+  }
   .party-player__icon {
     width: var(--space-2);
     height: var(--space-2);
