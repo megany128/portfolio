@@ -15,23 +15,32 @@ import {
   type PetGroupInfo,
   isPetGroup,
 } from "./pet-lines";
+import { forget, kept } from "./kept";
 import { db } from "./visitor-server";
 
 export type PetOverrides = Partial<Record<PetGroupId, string[]>>;
 
-/** One isolate reads the table at most this often; a save on it shows at once. */
-const PET_LINES_TTL_MS = 60_000;
-let memo: { value: PetOverrides; stamps: Partial<Record<PetGroupId, number>>; at: number } | null = null;
+/* Every page reads the table, so its rows are kept (lib/kept); a save on the admin page forgets them. */
+const PET_LINES_KEPT = "pet-lines";
+type PetRow = { id: string; lines: string; updated_at: number };
+/** What the rows last read came to, so they are checked once and not on every page. */
+let memo: { rows: PetRow[]; value: PetOverrides; stamps: Partial<Record<PetGroupId, number>> } | null = null;
 
-async function read(ctx: APIContext, fresh: boolean): Promise<NonNullable<typeof memo>> {
-  if (!fresh && memo && Date.now() - memo.at < PET_LINES_TTL_MS) return memo;
+async function read(ctx: APIContext, fresh: boolean): Promise<Omit<NonNullable<typeof memo>, "rows">> {
   const value: PetOverrides = {};
   const stamps: Partial<Record<PetGroupId, number>> = {};
   try {
-    const rows = await db(ctx)
-      .prepare(`SELECT id, lines, updated_at FROM pet_lines`)
-      .all<{ id: string; lines: string; updated_at: number }>();
-    for (const row of rows.results) {
+    const rows = await kept(
+      ctx,
+      PET_LINES_KEPT,
+      async () =>
+        (await db(ctx).prepare(`SELECT id, lines, updated_at FROM pet_lines`).all<PetRow>()).results.map(
+          ({ id, lines, updated_at }) => ({ id, lines, updated_at })
+        ),
+      { fresh }
+    );
+    if (memo?.rows === rows) return memo;
+    for (const row of rows) {
       if (!isPetGroup(row.id)) continue;
       let lines: unknown = null;
       try {
@@ -45,12 +54,11 @@ async function read(ctx: APIContext, fresh: boolean): Promise<NonNullable<typeof
       value[row.id] = checked.lines;
       stamps[row.id] = row.updated_at;
     }
+    memo = { rows, value, stamps };
   } catch {
-    /* No database or no table yet: he says what the code holds. Remembered
-       like any other answer, so a missing table is not asked for on every page. */
+    /* No database or no table yet: he says what the code holds. */
   }
-  memo = { value, stamps, at: Date.now() };
-  return memo;
+  return { value, stamps };
 }
 
 /**
@@ -116,12 +124,12 @@ export async function savePetGroup(
     )
     .bind(id, JSON.stringify(checked.lines), now)
     .run();
-  memo = null;
+  await forget(ctx, PET_LINES_KEPT);
   return { ...checked, changed: true };
 }
 
 /** Put a group back to the lines in the code. */
 export async function resetPetGroup(ctx: APIContext, id: PetGroupId): Promise<void> {
   await db(ctx).prepare(`DELETE FROM pet_lines WHERE id = ?`).bind(id).run();
-  memo = null;
+  await forget(ctx, PET_LINES_KEPT);
 }

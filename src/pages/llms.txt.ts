@@ -12,9 +12,9 @@ import { SITE_NAME, SITE_SUMMARY, SITE_URL } from "../lib/seo";
 
 export const prerender = false;
 
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async (ctx) => {
   const linked = new Set(PROJECTS.map((project) => project.href));
-  const studies = await Promise.all(CASE_SLUGS.filter((slug) => linked.has(`/work/${slug}`)).map((slug) => getPublishedCase(slug)));
+  const studies = await Promise.all(CASE_SLUGS.filter((slug) => linked.has(`/work/${slug}`)).map((slug) => getPublishedCase(ctx, slug)));
   const elsewhere = PROJECTS.filter((project) => project.external && project.href);
   const lines = [
     `# ${SITE_NAME}`,

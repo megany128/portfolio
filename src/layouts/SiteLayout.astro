@@ -61,11 +61,13 @@ const {
   noindex = false,
 } = Astro.props;
 
-/* Where Megan is right now; set on the admin page. */
-const location = rail && !toc.length && !pages.length ? await getLocation(Astro) : null;
+/* Where Megan is right now, set on the admin page, and any of the pet's lines
+   that have been changed there. */
+const [location, petChanges] = await Promise.all([
+  rail && !toc.length && !pages.length ? getLocation(Astro) : null,
+  getPetOverrides(Astro),
+]);
 const weather = location ? await getWeather(Astro, location) : null;
-/* Any of the pet's lines that have been changed on the admin page. */
-const petChanges = await getPetOverrides(Astro);
 
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
 const ogImageUrl = new URL(image, Astro.site).href;

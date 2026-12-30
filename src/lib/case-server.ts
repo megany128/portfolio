@@ -8,6 +8,7 @@ import { env } from "cloudflare:workers";
 import { isAdminAuthorized } from "./admin-server";
 import { CASE_SLUGS, isCaseSlug, validateCaseDoc, type CaseDoc, type CaseSlug } from "./case-blocks";
 import { isGround, type Ground } from "./grounds";
+import { forget, kept } from "./kept";
 import { MEDIA_ON_WHITE, MEDIA_SIZES } from "../components/casestudy-v2/media-sizes";
 import cuReviews from "../content/case-studies/cu-reviews.json";
 import gcalWrapped from "../content/case-studies/gcal-wrapped.json";
@@ -93,31 +94,65 @@ export async function getCaseState(slug: CaseSlug): Promise<CaseState> {
   };
 }
 
+/* What the public pages read on every view is kept (lib/kept), and forgotten when it is saved anew. */
+const publishedKept = (slug: CaseSlug) => `case/${slug}`;
+const TILE_GROUNDS_KEPT = "tile-grounds";
+const WORK_ORDER_KEPT = "work-order";
+
+/** `fresh` reads the database now, whatever is kept: for the admin pages. */
+type ReadOptions = { fresh?: boolean };
+
 /** What the public page shows: the published version, or the one in git. */
-export async function getPublishedCase(slug: CaseSlug): Promise<CaseDoc> {
-  const stored = await row(slug);
-  return parseDoc(stored?.published_json, slug) ?? seedCase(slug);
+export async function getPublishedCase(ctx: APIContext, slug: CaseSlug, opts: ReadOptions = {}): Promise<CaseDoc> {
+  let json: string | null = null;
+  try {
+    json = await kept(
+      ctx,
+      publishedKept(slug),
+      async () => {
+        const stored = await env.DB.prepare(`SELECT published_json FROM case_studies WHERE slug = ?`)
+          .bind(slug)
+          .first<{ published_json: string | null }>();
+        return stored?.published_json ?? null;
+      },
+      opts
+    );
+  } catch {
+    // No table yet (migration not applied), or no database: the one in git stands.
+  }
+  return parseDoc(json, slug) ?? seedCase(slug);
 }
 
 /**
  * The background each case study chose for its tile on the Work grid, for the
  * ones that chose one: from the published version, or the one in git for a
- * case study never published. One query; never throws.
+ * case study never published. One query at most; never throws.
  */
-export async function getTileGrounds(): Promise<Partial<Record<CaseSlug, Ground>>> {
+export async function getTileGrounds(
+  ctx: APIContext,
+  opts: ReadOptions = {}
+): Promise<Partial<Record<CaseSlug, Ground>>> {
   const grounds: Partial<Record<CaseSlug, Ground>> = {};
   try {
     for (const slug of CASE_SLUGS) {
       const ground = (SEED_JSON[slug] as { tile?: { ground?: unknown } } | null)?.tile?.ground;
       if (isGround(ground)) grounds[slug] = ground;
     }
-    const rows = await env.DB.prepare(
-      `SELECT slug,
-              CASE WHEN json_valid(published_json) THEN json_extract(published_json, '$.tile.ground') END AS ground
-         FROM case_studies
-        WHERE published_json IS NOT NULL`
-    ).all<{ slug: string; ground: unknown }>();
-    for (const { slug, ground } of rows.results) {
+    const rows = await kept(
+      ctx,
+      TILE_GROUNDS_KEPT,
+      async () =>
+        (
+          await env.DB.prepare(
+            `SELECT slug,
+                    CASE WHEN json_valid(published_json) THEN json_extract(published_json, '$.tile.ground') END AS ground
+               FROM case_studies
+              WHERE published_json IS NOT NULL`
+          ).all<{ slug: string; ground: unknown }>()
+        ).results.map(({ slug, ground }) => ({ slug, ground })),
+      opts
+    );
+    for (const { slug, ground } of rows) {
       if (!isCaseSlug(slug)) continue;
       if (isGround(ground)) grounds[slug] = ground;
       else delete grounds[slug];
@@ -163,7 +198,11 @@ async function addRevision(slug: CaseSlug, json: string, note: string, now: numb
  * the draft itself is left alone, so a save that lands just before or after is never undone.
  * A case study never saved has no row yet: its draft is the one in git.
  */
-export async function publishCase(slug: CaseSlug, note = "Published"): Promise<{ at: number; doc: CaseDoc }> {
+export async function publishCase(
+  ctx: APIContext,
+  slug: CaseSlug,
+  note = "Published"
+): Promise<{ at: number; doc: CaseDoc }> {
   const seed = seedCase(slug);
   const now = Date.now();
   const stored = await env.DB.prepare(
@@ -174,6 +213,8 @@ export async function publishCase(slug: CaseSlug, note = "Published"): Promise<{
     .bind(slug, JSON.stringify(seed), now)
     .first<{ published_json: string }>();
   const json = stored?.published_json ?? JSON.stringify(seed);
+  // The page and its tile's background are both read from what was just replaced.
+  await Promise.all([forget(ctx, publishedKept(slug)), forget(ctx, TILE_GROUNDS_KEPT)]);
   await addRevision(slug, json, note.slice(0, 120), now);
   return { at: now, doc: parseDoc(json, slug) ?? seed };
 }
@@ -302,12 +343,20 @@ export const MEDIA_KEY = /^work\/[a-z0-9-]+\/[a-z0-9][a-z0-9._-]*\.(png|jpe?g|we
 const WORK_ORDER_KEY = "work_order";
 
 /** The saved order of the Work page, as project keys; empty when none is saved. */
-export async function getWorkOrder(): Promise<string[]> {
+export async function getWorkOrder(ctx: APIContext, opts: ReadOptions = {}): Promise<string[]> {
   try {
-    const row = await env.DB.prepare(`SELECT value FROM settings WHERE key = ?`)
-      .bind(WORK_ORDER_KEY)
-      .first<{ value: string }>();
-    const order: unknown = row ? JSON.parse(row.value) : [];
+    const value = await kept(
+      ctx,
+      WORK_ORDER_KEPT,
+      async () => {
+        const row = await env.DB.prepare(`SELECT value FROM settings WHERE key = ?`)
+          .bind(WORK_ORDER_KEY)
+          .first<{ value: string }>();
+        return row?.value ?? null;
+      },
+      opts
+    );
+    const order: unknown = value ? JSON.parse(value) : [];
     return Array.isArray(order) ? order.filter((key): key is string => typeof key === "string") : [];
   } catch {
     // No table, no database, or a value that is not JSON: the order in git stands.
@@ -316,11 +365,12 @@ export async function getWorkOrder(): Promise<string[]> {
 }
 
 /** Save the order of the Work page. Throws when the write fails. */
-export async function setWorkOrder(order: readonly string[]): Promise<void> {
+export async function setWorkOrder(ctx: APIContext, order: readonly string[]): Promise<void> {
   await env.DB.prepare(
     `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
   )
     .bind(WORK_ORDER_KEY, JSON.stringify(order), Date.now())
     .run();
+  await forget(ctx, WORK_ORDER_KEPT);
 }

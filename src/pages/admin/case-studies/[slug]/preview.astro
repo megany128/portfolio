@@ -30,12 +30,12 @@ const doc =
     : source === "seed"
       ? seedCase(slug)
       : source === "published"
-        ? await getPublishedCase(slug)
+        ? await getPublishedCase(Astro, slug, { fresh: true })
         : (await getCaseState(slug)).draft;
 if (!doc) return new Response("That version is gone", { status: 404 });
 
 /* This version's own choice of background, over what is published. */
-const grounds = { ...(await getTileGrounds()), [slug]: doc.tile?.ground };
+const grounds = { ...(await getTileGrounds(Astro, { fresh: true })), [slug]: doc.tile?.ground };
 
 Astro.response.headers.set("Cache-Control", "no-store");
 ---

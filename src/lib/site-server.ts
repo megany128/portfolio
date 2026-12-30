@@ -7,6 +7,7 @@
 
 import type { APIContext } from "astro";
 import { DEFAULT_LOCATION, type WeatherKind } from "./site";
+import { keep, kept } from "./kept";
 import { db } from "./visitor-server";
 
 /* ------------------------------------------------------------------ */
@@ -68,11 +69,10 @@ export async function searchPlaces(query: string): Promise<PlaceMatch[]> {
 export const LOCATION_CITY_MAX = 60;
 const TIME_ZONE_MAX = 64;
 
-/** How long one isolate reuses the location it last read. Every page shows
- *  it, so this saves a D1 read per view; a change made on the admin page
- *  reaches other isolates within this window. */
-const LOCATION_TTL_MS = 60_000;
-let locationMemo: { value: SiteLocation; at: number } | null = null;
+/* Every page with the rail shows the location and the weather, so what is
+   read for them is kept (lib/kept) rather than asked of D1 on each view. */
+const LOCATION_KEPT = "location";
+const WEATHER_KEPT = "weather";
 
 /** True for a time zone `Intl` accepts (IANA names such as "Europe/Prague"). */
 export function isValidTimeZone(timeZone: unknown): timeZone is string {
@@ -96,27 +96,29 @@ function cleanCity(city: unknown): string | null {
 /**
  * Megan's current location. Never throws: falls back to DEFAULT_LOCATION when
  * the DB binding or `settings` table is missing, or the stored pair is invalid.
- * Pass `{ fresh: true }` to skip the short per-isolate memo (admin page).
+ * Pass `{ fresh: true }` to read the database now, whatever is kept (admin page).
  */
 export async function getLocation(
   ctx: APIContext,
   opts: { fresh?: boolean } = {}
 ): Promise<SiteLocation> {
-  if (!opts.fresh && locationMemo && Date.now() - locationMemo.at < LOCATION_TTL_MS) {
-    return { ...locationMemo.value };
-  }
   try {
-    const rows = await db(ctx)
-      .prepare(`SELECT key, value FROM settings WHERE key IN ('location_city', 'location_tz')`)
-      .all<{ key: string; value: string }>();
-    const stored = new Map(rows.results.map((r) => [r.key, r.value]));
+    const rows = await kept(
+      ctx,
+      LOCATION_KEPT,
+      async () =>
+        (
+          await db(ctx)
+            .prepare(`SELECT key, value FROM settings WHERE key IN ('location_city', 'location_tz')`)
+            .all<{ key: string; value: string }>()
+        ).results.map(({ key, value }) => ({ key, value })),
+      opts
+    );
+    const stored = new Map(rows.map((r) => [r.key, r.value]));
     const city = cleanCity(stored.get("location_city"));
     const timeZone = stored.get("location_tz");
     // A city with the wrong clock is worse than the default, so it's both or neither.
-    const value: SiteLocation =
-      city && isValidTimeZone(timeZone) ? { city, timeZone } : { ...DEFAULT_LOCATION };
-    locationMemo = { value, at: Date.now() };
-    return { ...value };
+    return city && isValidTimeZone(timeZone) ? { city, timeZone } : { ...DEFAULT_LOCATION };
   } catch {
     return { ...DEFAULT_LOCATION };
   }
@@ -146,8 +148,17 @@ const WEATHER_STALE_MS = 3 * 60 * 60_000;
 const WEATHER_RETRY_MS = 5 * 60_000;
 const WEATHER_TIMEOUT_MS = 4000;
 
-let weatherMemo: { row: WeatherRow | null; read: number } | null = null;
 let weatherAsked = 0;
+
+/** A stored reading, or null when there is none or it is not one. */
+function parseWeather(json: string | null): WeatherRow | null {
+  try {
+    const row: unknown = json ? JSON.parse(json) : null;
+    return isWeatherRow(row) ? row : null;
+  } catch {
+    return null;
+  }
+}
 
 /** WMO weather code to one of the seven icons. */
 function weatherKind(code: number, day: boolean): WeatherKind {
@@ -229,7 +240,7 @@ async function refreshWeather(
       )
       .bind(JSON.stringify(row), row.at)
       .run();
-    weatherMemo = { row, read: Date.now() };
+    keep(ctx, WEATHER_KEPT, JSON.stringify(row));
   } catch {
     /* No weather this time: the clock shows without it. */
   }
@@ -245,23 +256,24 @@ export async function getWeather(
   location: SiteLocation
 ): Promise<WeatherKind | null> {
   const now = Date.now();
+  let row: WeatherRow | null;
   try {
-    if (!weatherMemo || now - weatherMemo.read > LOCATION_TTL_MS) {
-      const stored = await db(ctx)
-        .prepare(`SELECT value FROM settings WHERE key = 'weather'`)
-        .first<{ value: string }>();
-      let row: unknown = null;
-      try {
-        row = stored ? JSON.parse(stored.value) : null;
-      } catch {
-        row = null;
-      }
-      weatherMemo = { row: isWeatherRow(row) ? row : null, read: now };
-    }
+    row = parseWeather(
+      await kept(
+        ctx,
+        WEATHER_KEPT,
+        async () =>
+          (await db(ctx).prepare(`SELECT value FROM settings WHERE key = 'weather'`).first<{ value: string }>())
+            ?.value ?? null,
+        {
+          // A kept reading too old to show may have been replaced since: look before showing nothing.
+          usable: (json) => now - (parseWeather(json)?.at ?? 0) <= WEATHER_STALE_MS,
+        }
+      )
+    );
   } catch {
     return null;
   }
-  const row = weatherMemo.row;
   const here = row && row.city === location.city && row.tz === location.timeZone ? row : null;
   const age = here ? now - here.at : Infinity;
 
@@ -312,11 +324,14 @@ export async function setLocation(
     // The last reading belongs to the place before this one.
     d.prepare(`DELETE FROM settings WHERE key = ?`).bind("weather"),
   ]);
-  weatherMemo = null;
   weatherAsked = 0;
+  keep(ctx, LOCATION_KEPT, [
+    { key: "location_city", value: cleanedCity },
+    { key: "location_tz", value: tz },
+  ]);
+  keep(ctx, WEATHER_KEPT, null);
 
   const location: SiteLocation = { city: cleanedCity, timeZone: tz };
-  locationMemo = { value: location, at: now };
   return { ok: true, location: { ...location } };
 }
 

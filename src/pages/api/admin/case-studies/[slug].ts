@@ -89,7 +89,7 @@ export async function POST(ctx: APIContext) {
 
   try {
     if (action === "publish") {
-      const { at, doc } = await publishCase(slug);
+      const { at, doc } = await publishCase(ctx, slug);
       return Response.json({ ok: true, publishedAt: at, published: doc, revisions: await listRevisions(slug) }, { headers: NO_STORE });
     }
     if (action === "restore") {

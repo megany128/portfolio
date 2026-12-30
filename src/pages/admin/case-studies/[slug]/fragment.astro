@@ -33,7 +33,7 @@ if (Astro.request.method === "POST") {
 }
 
 /* The draft's own choice of background, over what is published. */
-const grounds = { ...(await getTileGrounds()), [slug]: doc.tile?.ground };
+const grounds = { ...(await getTileGrounds(Astro, { fresh: true })), [slug]: doc.tile?.ground };
 
 Astro.response.headers.set("Cache-Control", "no-store");
 ---

@@ -223,6 +223,37 @@ function cacheKey(ctx: APIContext, name: string): Request {
   return new Request(`${origin}/__cache/${name}`, { method: "GET" });
 }
 
+/** This colo's copy of the JSON value kept under `name`, or null when it has none. Never throws. */
+export async function readCachedJson<T>(ctx: APIContext, name: string): Promise<T | null> {
+  const cache = edgeCache();
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(cacheKey(ctx, name));
+    return hit ? ((await hit.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keep a JSON value at this colo under `name` for `ttl` seconds (best effort). */
+export async function writeCachedJson(ctx: APIContext, name: string, value: unknown, ttl: number): Promise<void> {
+  const cache = edgeCache();
+  if (!cache) return;
+  try {
+    await cache.put(
+      cacheKey(ctx, name),
+      new Response(JSON.stringify(value), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": `public, max-age=${ttl}`,
+        },
+      })
+    );
+  } catch {
+    /* best effort */
+  }
+}
+
 /**
  * Compute-through cache: return the cached JSON value for `name` if the edge
  * has a fresh copy, otherwise compute it, store it for `ttl` seconds and
@@ -235,32 +266,10 @@ export async function cachedJson<T>(
   compute: () => Promise<T>,
   ttl = GALLERY_CACHE_TTL_SECONDS
 ): Promise<T> {
-  const cache = edgeCache();
-  const key = cache ? cacheKey(ctx, name) : null;
-  if (cache && key) {
-    try {
-      const hit = await cache.match(key);
-      if (hit) return (await hit.json()) as T;
-    } catch {
-      /* fall through to compute */
-    }
-  }
+  const hit = await readCachedJson<T>(ctx, name);
+  if (hit !== null) return hit;
   const value = await compute();
-  if (cache && key) {
-    try {
-      await cache.put(
-        key,
-        new Response(JSON.stringify(value), {
-          headers: {
-            "Content-Type": "application/json",
-            "Cache-Control": `public, max-age=${ttl}`,
-          },
-        })
-      );
-    } catch {
-      /* best effort */
-    }
-  }
+  await writeCachedJson(ctx, name, value, ttl);
   return value;
 }
 
