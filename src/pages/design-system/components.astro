@@ -15,7 +15,7 @@ const cols = ["Rest", "Hover", "Pressed", "Selected"];
 const states = ["", "hover", "hover active"];
 const photo = [{ caption: "", alt: "Photo" }];
 const hats = HATS.filter((h) => !h.secret);
-/* A note takes the colour of the case study it is in. */
+/* A note takes the color of the case study it is in. */
 const noteGrounds = ["lilac", "rose", "sage"];
 const hatNotes: Record<string, string> = {
   sprout: "Two leaves on a stem.",
@@ -29,7 +29,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Links</h2>
       <p class="t-body c-mute">
-        Hover steps the colour one stop stronger. Press holds that colour and dips the element to 97%.
+        Hover makes the color one step stronger. Press shrinks it to 97%.
       </p>
     </div>
 
@@ -120,9 +120,8 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Project tile</h2>
       <p class="t-body c-mute">
-        At rest a tile shows its title. Hover adds the metric after a slash. Press dips the image to 99%. On
-        touch screens, where there is no hover, the metric always shows. The grid is three columns with a 24
-        gutter and 32 between rows.
+        Hover shows the metric after the title. Press shrinks the image to 99%. On touch, the metric always
+        shows.
       </p>
     </div>
     <div class="ds-states ds-states--bare" style="--cols: 3">
@@ -145,8 +144,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Photo</h2>
       <p class="t-body c-mute">
-        The selected photo is full strength and the rest sit back. Hover brings one forward; press dips it to
-        97%. Clicking a photo shows its caption.
+        The selected photo is full strength. Click one to show its caption.
       </p>
     </div>
     <div class="ds-states ds-states--bare">
@@ -169,8 +167,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Note</h2>
       <p class="t-body c-mute">
-        A side note in a case study: a small bold label over body text, on a flat tint of the study&rsquo;s
-        colour, with a bar of that colour down the left.
+        A side note in a case study, tinted with the study&rsquo;s color.
       </p>
     </div>
     <div class="ds-notes">
@@ -178,7 +175,7 @@ const hatNotes: Record<string, string> = {
         noteGrounds.map((ground) => (
           <div data-case-ground={ground}>
             <Statement note label="Looking back">
-              A thought added after the fact, set apart from the story around it.
+              Something I realized after the project.
             </Statement>
           </div>
         ))
@@ -189,8 +186,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Cursor</h2>
       <p class="t-body c-mute">
-        The dot replaces the pointer on devices with a mouse. It grows over anything clickable, dips while the
-        button is held, and becomes a bar the height of the line over text.
+        Replaces the pointer for mouse users. It grows over links and becomes a bar over text.
       </p>
     </div>
     <ul class="ds-cards ds-cards--4">
@@ -214,7 +210,7 @@ const hatNotes: Record<string, string> = {
   <div class="ds-sub">
     <div class="ds-section__head">
       <h3 class="t-body t-strong c-ink">On the accent</h3>
-      <p class="t-body c-mute">Over the footer the dot turns paper so it never disappears.</p>
+      <p class="t-body c-mute">Turns paper over the footer.</p>
     </div>
     <ul class="ds-cards ds-cards--4">
       <li class="ds-card" data-pet-ledge>
@@ -227,7 +223,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-sub">
     <div class="ds-section__head">
       <h3 class="t-body t-strong c-ink">Try it</h3>
-      <p class="t-body c-mute">Move over the line, then drag to select it.</p>
+      <p class="t-body c-mute">Hover the line below, then drag to select it.</p>
     </div>
     <p class="t-title c-ink">Discoveries are out there, waiting to be made.</p>
   </div>
@@ -236,8 +232,7 @@ const hatNotes: Record<string, string> = {
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Pet</h2>
       <p class="t-body c-mute">
-        A square ink body, two legs, two square eyes. It paces the footer until someone drags it out, and its
-        bubble sits 12 above it, centred.
+        Lives in his box in the sidebar until you drag him out.
       </p>
     </div>
     <ul class="ds-cards">
@@ -246,28 +241,27 @@ const hatNotes: Record<string, string> = {
           <Bubble tone="on-accent">You found me!</Bubble>
           <PetSprite />
         </span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">In the footer</span><p class="t-body c-mute">Bubble on veil-on-accent, paper text.</p></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">In the footer</span><p class="t-body c-mute">Bubble uses veil-on-accent with paper text.</p></div>
       </li>
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
           <Bubble tone="on-paper">I’m free!!!</Bubble>
           <PetSprite />
         </span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Let out</span><p class="t-body c-mute">Bubble on veil, ink-soft text.</p></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Let out</span><p class="t-body c-mute">Bubble uses veil with ink-soft text.</p></div>
       </li>
       <li class="ds-card" data-pet-ledge>
         <span class="ds-card__preview ds-card__preview--tall ds-card__preview--end">
           <PetSprite walking />
         </span>
-        <div class="ds-card__body"><span class="t-body t-strong c-ink">Walking</span><p class="t-body c-mute">Legs alternate; the body stays level.</p></div>
+        <div class="ds-card__body"><span class="t-body t-strong c-ink">Walking</span><p class="t-body c-mute">Legs alternate, body stays level.</p></div>
       </li>
     </ul>
     <div class="ds-sub">
       <div class="ds-section__head">
         <h3 class="t-body t-strong c-ink">Hats</h3>
         <p class="t-body c-mute">
-          Flat shapes, as wide as his head. Click one lying on a page and it floats over and lands
-          on him. Once he owns two, clicking him opens his wardrobe.
+          Click a hat on a page to put it on him. With two, clicking him opens his wardrobe.
         </p>
       </div>
       <ul class="ds-cards">
@@ -287,13 +281,13 @@ const hatNotes: Record<string, string> = {
 <section class="ds-section" id="header">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Header</h2>
-      <p class="t-body c-mute">Wordmark left, the three sections centred, contact icons right. The current section is ink.</p>
+      <p class="t-body c-mute">The current section is ink.</p>
     </div>
     <div class="spec"><SiteHeader active="work" specimen /></div>
   <div class="ds-sub">
     <div class="ds-section__head">
       <h3 class="t-body t-strong c-ink">Unseen sticker</h3>
-      <p class="t-body c-mute">With a sticker found and not yet seen, Sticker Club turns accent and gains a dot.</p>
+      <p class="t-body c-mute">Sticker Club turns accent and gets a dot when you have a new sticker.</p>
     </div>
     <div class="spec"><SiteHeader active="work" notify specimen /></div>
   </div>

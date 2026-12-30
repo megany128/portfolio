@@ -12,7 +12,7 @@ export const HATS = [
   { id: "sprout", name: "Sprout", secret: false, page: "Home" },
   { id: "party", name: "Party hat", secret: false, page: "Case studies" },
   { id: "bucket", name: "Yellow hat", secret: false, page: "About" },
-  { id: "wizard", name: "Wizard hat", secret: true, page: "Design system, Colour" },
+  { id: "wizard", name: "Wizard hat", secret: true, page: "Design system, Color" },
 ] as const;
 export type HatId = (typeof HATS)[number]["id"];
 export const HAT_IDS = HATS.map((h) => h.id) as HatId[];

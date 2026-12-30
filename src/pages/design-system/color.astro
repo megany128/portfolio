@@ -5,14 +5,14 @@ import Bubble from "../../components/ui/Bubble.astro";
 import HatSpot from "../../components/ui/HatSpot.astro";
 
 const neutrals = [
-  ["paper", "#ffffff", "Page. Text on ink and on accent."],
-  ["ink", "#2f2f2f", "Primary text, pet, dark card, hover preview."],
-  ["ink-soft", "#626262", "Hovered ink link. Bubble text on paper."],
-  ["mute", "#8e8e8e", "Secondary text, inactive nav, icons."],
+  ["paper", "#ffffff", "Page background. Text on ink and accent."],
+  ["ink", "#2f2f2f", "Default text, the pet and dark surfaces."],
+  ["ink-soft", "#626262", "Hovered ink links and bubble text."],
+  ["mute", "#8e8e8e", "Secondary text, inactive nav links and icons."],
   ["mute-on-ink", "#a0a0a0", "Secondary text on ink."],
-  ["fill", "#b7b7b7", "Image placeholder. Selected photo."],
-  ["fill-soft", "#e4e4e4", "Unselected photo."],
-  ["line", "#e9e9e9", "Hairlines."],
+  ["fill", "#b7b7b7", "Image placeholders and the selected photo."],
+  ["fill-soft", "#e4e4e4", "Unselected photos."],
+  ["line", "#e9e9e9", "Borders and dividers."],
 ];
 const accents = [
   ["pink", "Raspberry", "#bf5a7a", "#eda9bf", "#8b2a49"],
@@ -22,11 +22,11 @@ const accents = [
 ];
 ---
 
-<DsLayout slug="colour">
+<DsLayout slug="color">
   <section class="ds-section">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Neutrals</h2>
-      <p class="t-body c-mute">Paper, ink and the greys between them.</p>
+      <p class="t-body c-mute">Used for backgrounds, text and borders.</p>
     </div>
     <ul class="ds-cards">
       {
@@ -53,9 +53,8 @@ const accents = [
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Accent</h2>
       <p class="t-body c-mute">
-        Each visitor is dealt one accent at random and keeps it. It colours the footer, the cursor, the
-        highlighted word, the notification dot, selected text and their visitor card. Pick one to see the
-        whole site change.
+        Each visitor gets one at random. Used for the footer, cursor, highlights and visitor card. Click one
+        to try it.
       </p>
     </div>
     <ul class="ds-cards ds-cards--2">
@@ -73,7 +72,7 @@ const accents = [
               <span class="ds-card__body">
                 <span class="t-body t-strong c-ink">{label}</span>
                 <span class="t-body c-mute">{base} · {soft} · {deep}</span>
-                <span class="t-body c-mute">Base, soft, deep.</span>
+                <span class="t-body c-mute">Base, soft and deep.</span>
               </span>
             </button>
           </li>
@@ -81,15 +80,14 @@ const accents = [
       }
     </ul>
     <p class="t-body c-mute ds-note">
-      Base for surfaces and highlights, soft for quiet text on the base, deep for the date on a card of that
-      colour.
+      Base is for surfaces, soft for text on base, and deep for dates on cards.
     </p>
   </section>
 
   <section class="ds-section">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Veils</h2>
-      <p class="t-body c-mute">Translucent fills behind the pet’s speech bubble.</p>
+      <p class="t-body c-mute">Used behind the pet’s speech bubble.</p>
     </div>
     <ul class="ds-cards ds-cards--2">
       <li class="ds-card" data-pet-ledge>
@@ -114,7 +112,7 @@ const accents = [
   <section class="ds-section">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Selected text</h2>
-      <p class="t-body c-mute">Selected text takes the accent over a 16% tint of it. Select the line below.</p>
+      <p class="t-body c-mute">Uses the accent on a 16% tint. Try selecting the line below.</p>
     </div>
     <p class="t-lead c-ink">Discoveries are out there, waiting to be made.</p>
   </section>

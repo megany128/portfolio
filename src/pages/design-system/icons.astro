@@ -3,13 +3,13 @@ import DsLayout from "../../layouts/DsLayout.astro";
 import Icon from "../../components/ui/Icon.astro";
 
 const icons = [
-  ["resume", "20", "Design system"],
-  ["email", "20", "Design system"],
+  ["resume", "20", "Design system only"],
+  ["email", "20", "Design system only"],
   ["x", "16", "Footer"],
   ["linkedin", "16", "Footer"],
   ["github", "16", "Footer"],
-  ["copy", "12", "After the footer email"],
-  ["pencil", "12", "Edit the name on a card"],
+  ["copy", "12", "Copies the footer email"],
+  ["pencil", "12", "Edits the name on your card"],
 ] as const;
 ---
 
@@ -17,7 +17,7 @@ const icons = [
   <section class="ds-section">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Glyphs</h2>
-      <p class="t-body c-mute">Each takes the text colour around it: mute in the header, accent-soft in the footer.</p>
+      <p class="t-body c-mute">Icons use the color of the text around them.</p>
     </div>
     <ul class="ds-cards">
       {

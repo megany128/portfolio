@@ -2,19 +2,19 @@
 import DsLayout from "../../layouts/DsLayout.astro";
 
 const eases = [
-  ["ease-out", "cubic-bezier(0.23, 1, 0.32, 1)", "Anything entering or answering a press"],
-  ["ease-in-out", "cubic-bezier(0.77, 0, 0.175, 1)", "Things already on screen that move"],
-  ["ease-drawer", "cubic-bezier(0.32, 0.72, 0, 1)", "Large surfaces rising: the card"],
-  ["ease-bounce", "cubic-bezier(0.34, 1.56, 0.64, 1)", "A small overshoot: the cursor changing shape, a sticker landing"],
-  ["ease-hover", "ease", "Colour changes"],
+  ["ease-out", "cubic-bezier(0.23, 1, 0.32, 1)", "Elements entering or responding to a press"],
+  ["ease-in-out", "cubic-bezier(0.77, 0, 0.175, 1)", "Elements moving on screen"],
+  ["ease-drawer", "cubic-bezier(0.32, 0.72, 0, 1)", "Large surfaces rising, like the card"],
+  ["ease-bounce", "cubic-bezier(0.34, 1.56, 0.64, 1)", "Small overshoot for the cursor and stickers"],
+  ["ease-hover", "ease", "Color changes"],
 ];
 const durations = [
   ["duration-press", "120ms", "Press feedback"],
-  ["duration-fast", "160ms", "Hover colour, cursor, bubble, preview"],
-  ["duration-base", "220ms", "Caption swap, notification dot"],
+  ["duration-fast", "160ms", "Hover colors, cursor, bubble, previews"],
+  ["duration-base", "220ms", "Caption changes, notification dot"],
   ["duration-slow", "400ms", "Cards, carousel"],
-  ["duration-reveal", "700ms", "First-time moments: card rising, sticker landing"],
-  ["stagger", "50ms", "Between items that enter together"],
+  ["duration-reveal", "700ms", "First-time moments, like a sticker landing"],
+  ["stagger", "50ms", "Delay between items entering together"],
 ];
 ---
 
@@ -23,8 +23,7 @@ const durations = [
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Easing</h2>
       <p class="t-body c-mute">
-        Fast, and only where it explains something. Nothing uses ease-in. With reduced motion on, movement is
-        dropped and fades stay.
+        Curves for how elements move. With reduced motion on, only fades are kept.
       </p>
     </div>
     <ul class="ds-rows">
@@ -47,7 +46,7 @@ const durations = [
   <section class="ds-section">
     <div class="ds-section__head">
       <h2 class="t-lead c-ink">Duration</h2>
-      <p class="t-body c-mute">Interface motion stays under 300ms. Only first-time moments run longer.</p>
+      <p class="t-body c-mute">Most animations are under 300ms.</p>
     </div>
     <table class="ds-table t-body">
       <tbody>

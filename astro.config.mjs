@@ -31,6 +31,7 @@ export default defineConfig({
     "/visitor-gallery": { status: 301, destination: "/sticker-club" },
     "/onboarding": { status: 301, destination: "/sticker-club" },
     "/logs": { status: 301, destination: "/v1/logs" },
+    "/design-system/colour": { status: 301, destination: "/design-system/color" },
   },
   vite: {
     plugins: [/** @type {any} */ (tailwindcss())],
