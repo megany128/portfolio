@@ -68,6 +68,7 @@ export const PET_LINES = {
     "king of the hill",
     "don't look down",
   ],
+  "roof-land": ["i'm on my roof!", "top of the box!", "king of the box", "i can see my bed from here"],
   "ledge-idle": [
     "kinda high up huh",
     "wonder what's below",
@@ -421,6 +422,7 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   dizzy: { section: "carry", title: "Dizzy", when: "Shaken from side to side." },
 
   "ledge-land": { section: "ledge", title: "Lands on something", when: "Dropped onto a card, a picture or anything else he can stand on." },
+  "roof-land": { section: "ledge", title: "Lands on his box", when: "Dropped onto the top of his box in the sidebar." },
   "ledge-idle": { section: "ledge", title: "Standing up there", when: "Now and then while he is up on something." },
   "ledge-idle-tile": { section: "ledge", title: "Standing on a project", when: "With the lines above, when what he stands on is a project on the Work page." },
   "ledge-fall": { section: "ledge", title: "Falls off", when: "What he was standing on goes away." },

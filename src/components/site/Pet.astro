@@ -3,7 +3,8 @@
   Pet — the little square fellow who lives on the site.
   He paces his box in the sidebar (Rail.astro) until a visitor drags him out;
   after that he lives on the page: he falls, lands on ledges (`[data-pet-ledge]`)
-  and walks along whatever he stands on, and the box is his to be put back in.
+  and walks along whatever he stands on, and the box is his to be put back in, or
+  set down on top of.
   While he is in it, a page without the box is a page without him. He collects hats (HatSpot), gets dizzy
   when shaken, and reports being dropped on `[data-pet-drop]` elements.
   One instance persists across page navigations. Games drive him through
@@ -709,6 +710,7 @@ import { HATS } from "../../lib/club";
   const HATS_LEFT_MANY = petLine("hats-left-many");
   const LEDGE_LAND = petLines("ledge-land");
   const LEDGE_IDLE = petLines("ledge-idle");
+  const ROOF_LAND = petLines("roof-land");
   /* Only when what he is standing on is one of the projects. */
   const LEDGE_IDLE_TILE = petLines("ledge-idle-tile");
   const LEDGE_FALL = petLines("ledge-fall");
@@ -727,7 +729,7 @@ import { HATS } from "../../lib/club";
   const HAT_OFF = petLines("hat-off");
 
   /* ── Engine ────────────────────────────────────────────────────────── */
-  type FloorKind = "footer-floor" | "footer-top" | "box" | "ledge" | "drop";
+  type FloorKind = "footer-floor" | "footer-top" | "box" | "roof" | "ledge" | "drop";
   interface Floor {
     kind: FloorKind;
     el: HTMLElement | null;
@@ -818,6 +820,9 @@ import { HATS } from "../../lib/club";
        on screen with the clock, so its place in the document moves with the page. */
     let homeH = 0;
     let homeY = 0;
+    /** The top of his box, which he can be put down on, and how far above its floor that is. */
+    let roof: Floor | null = null;
+    let roofGap = 0;
     let homeAt = -1;
     /** In his box, on a page with no box: he is not shown. */
     let away = false;
@@ -1059,12 +1064,31 @@ import { HATS } from "../../lib/club";
             ranges: [[x1 + BOX_PAD, x2 - W - BOX_PAD]],
             zone: "",
           });
+          // The top edge of the box is somewhere to stand too.
+          const top = document.querySelector<HTMLElement>("[data-pet-box-roof]");
+          if (top && visible(top)) {
+            const tr = top.getBoundingClientRect();
+            const tx1 = tr.left + sx;
+            const tx2 = tr.right + sx;
+            roofGap = homeY - (tr.top + sy);
+            next.push({
+              kind: "roof",
+              el: top,
+              y: tr.top + sy,
+              x1: tx1,
+              x2: tx2,
+              bottom: homeY,
+              ranges: [[tx1, Math.max(tx1, tx2 - W)]],
+              zone: "",
+            });
+          }
         }
       }
       floors = next;
       ground = next.find((f) => f.kind === "footer-top") ?? null;
       base = next.find((f) => f.kind === "footer-floor") ?? null;
       home = next.find((f) => f.kind === "box") ?? null;
+      roof = next.find((f) => f.kind === "roof") ?? null;
       strips.top = document.querySelector<HTMLElement>('[data-pet-ground="top"]');
       strips.base = document.querySelector<HTMLElement>('[data-pet-ground="base"]');
       stripX = strips.base ? strips.base.getBoundingClientRect().left + sx : 0;
@@ -1083,16 +1107,22 @@ import { HATS } from "../../lib/club";
 
     /**
      * Where one of the grounds is now, in document px. The footer's top edge
-     * comes up with the bottom of the screen, and his box stays on it beside
-     * the clock. The footer's floor never moves: put down there, the footer is
-     * where he stays.
+     * comes up with the bottom of the screen, and his box (its floor and its top)
+     * stays on it beside the clock. The footer's floor never moves: put down there,
+     * the footer is where he stays.
      */
     const lineOf = (f: Floor) =>
-      f === base ? footerBottom : f === home ? homeLine() : Math.min(footerTop, window.scrollY + window.innerHeight);
+      f === base
+        ? footerBottom
+        : f === home
+          ? homeLine()
+          : f === roof
+            ? homeLine() - roofGap
+            : Math.min(footerTop, window.scrollY + window.innerHeight);
 
     /** Keeps the grounds, and him if he stands on one, level with the screen. */
     function syncGround() {
-      for (const f of [ground, base, home]) {
+      for (const f of [ground, base, home, roof]) {
         if (!f) continue;
         f.y = lineOf(f);
         if (floor === f && (state === "rest" || state === "walk")) y = f.y;
@@ -1159,20 +1189,32 @@ import { HATS } from "../../lib/club";
     /* ── Drawing ─────────────────────────────────────────────────────── */
     function render() {
       if (!bound) return;
-      // On the ground he lives in the sticky strip, and in his box on its floor, so the
-      // browser carries him as the page scrolls. He is never moved while a press holds him.
+      // On the ground he lives in the sticky strip, and in his box on its floor (or on its
+      // top), so the browser carries him as the page scrolls. He is never moved while a
+      // press holds him.
       const held = (f: Floor | null, el: HTMLElement | null) => !!f && !!el && root.parentNode === el;
       const boxEl = home?.el ?? null;
+      const roofEl = roof?.el ?? null;
       if (!press) {
-        const free = !fixed && mode === "roam" && state !== "glide";
-        const want = free && floor && floor === ground ? strips.top : free && floor && floor === home ? boxEl : null;
+        const free = !fixed && mode === "roam" && state !== "glide" && !!floor;
+        const want = !free
+          ? null
+          : floor === ground
+            ? strips.top
+            : floor === home
+              ? boxEl
+              : floor === roof
+                ? roofEl
+                : null;
         const at = held(ground, strips.top)
           ? strips.top
           : held(home, boxEl)
             ? boxEl
-            : held(base, strips.base)
-              ? strips.base
-              : null;
+            : held(roof, roofEl)
+              ? roofEl
+              : held(base, strips.base)
+                ? strips.base
+                : null;
         if (want !== at) (want ?? document.body).append(root);
       }
       const on = fixed
@@ -1181,10 +1223,12 @@ import { HATS } from "../../lib/club";
           ? ground
           : held(home, boxEl)
             ? home
-            : held(base, strips.base)
-              ? base
-              : null;
-      const ox = !on ? 0 : on === home ? on.x1 : stripX;
+            : held(roof, roofEl)
+              ? roof
+              : held(base, strips.base)
+                ? base
+                : null;
+      const ox = !on ? 0 : on === home || on === roof ? on.x1 : stripX;
       const oy = on ? lineOf(on) : 0;
       root.style.transform = `translate3d(${Math.round((x - ox) * 2) / 2}px, ${Math.round((y - H - oy) * 2) / 2}px, 0)`;
       const z = !fixed && y > footerTop + 1 ? "footer" : "page";
@@ -1526,7 +1570,7 @@ import { HATS } from "../../lib/club";
       // the visitor, walked off a ledge, his perch gone from under him, or handed back by a game.
       // The small hops he makes on his own all day are the one thing left quiet.
       if (mode === "roam" && speed > 150 && (dragged || !hopped)) {
-        play("land", { v: clamp((speed - 150) / 1400, 0, 1), tile: f.kind === "ledge" || f.kind === "drop" });
+        play("land", { v: clamp((speed - 150) / 1400, 0, 1), tile: f.kind === "ledge" || f.kind === "drop" || f.kind === "roof" });
       }
       const line = pending;
       fromDrag = false;
@@ -1545,6 +1589,7 @@ import { HATS } from "../../lib/club";
         beginRest(rand(500, 1200));
         if (dragged && !dizzy) {
           if (f.kind === "ledge") say(pick(LEDGE_LAND), 2200);
+          else if (f.kind === "roof") say(pick(ROOF_LAND), 2200);
           else if (line === BACK_HOME) {
             // Put back in his box: he would sooner have stayed out.
             face("sad", 2600);
@@ -1640,7 +1685,7 @@ import { HATS } from "../../lib/club";
       if (html.hasAttribute("data-party-playing")) return [...here, ...here, ...IDLE, pick(PARTY), pick(PARTY)];
       if (!club.freed) return [...IDLE_FOOTER, ...here];
       if (floor === home && home) return [...IDLE_HOME, ...here];
-      const pool = floor?.kind === "ledge" ? [...LEDGE_IDLE, ...here] : [...IDLE, ...here, ...here];
+      const pool = floor?.kind === "ledge" || floor?.kind === "roof" ? [...LEDGE_IDLE, ...here] : [...IDLE, ...here, ...here];
       if (floor?.kind === "ledge" && floor.el?.closest("a.tile")) pool.push(...LEDGE_IDLE_TILE);
       const left = hatsLeft(club);
       if (left > 0 && club.hats.length) pool.push(fill(left === 1 ? HATS_LEFT_ONE : HATS_LEFT_MANY, { n: left }));
@@ -2307,7 +2352,8 @@ import { HATS } from "../../lib/club";
       for (const f of floors) {
         if (f.kind === "drop") {
           if (x + W > f.x1 && x < f.x2 && y > f.y - 4 && y - H < f.bottom + 4) return f;
-        } else if (f.kind === "ledge") {
+        } else if (f.kind === "ledge" || f.kind === "roof") {
+          // (Far enough into his box to be in it, he is in it: that is settled before this.)
           if (cx >= f.x1 && cx <= f.x2 && y > f.y && y <= f.y + SNAP) return f;
         }
       }
@@ -2567,6 +2613,10 @@ import { HATS } from "../../lib/club";
           f = floors.find((fl) => fl.kind === "ledge" && fl.el === el);
           if (f) px = f.x1 + (saved.dx ?? 0);
         }
+        if (saved.k === "roof" && roof) {
+          f = roof;
+          px = roof.x1 + (saved.dx ?? 0);
+        }
         if (saved.k === "box" && home) {
           f = home;
           px = home.x1 + (saved.dx ?? BOX_START_X);
@@ -2619,16 +2669,17 @@ import { HATS } from "../../lib/club";
         cell(nav?.kind === "box" ? nav.dx : homeDx);
       } else if (nav && mode === "roam") {
         const f =
-          nav.kind === "footer-floor" || nav.kind === "footer-top" || nav.kind === "box"
+          nav.kind === "footer-floor" || nav.kind === "footer-top" || nav.kind === "box" || nav.kind === "roof"
             ? floors.find((fl) => fl.kind === nav!.kind)
             : undefined;
         if (f) {
-          // He comes along with the footer, or in his box.
-          if (f === home) x = f.x1 + nav.dx;
+          // He comes along with the footer, or in his box, or on top of it.
+          const boxy = f === home || f === roof;
+          if (boxy) x = f.x1 + nav.dx;
           const [a, b] = rangeAt(f, x);
           floor = f;
           y = f.y;
-          x = f === home ? clamp(x, a, b) : clamp(x, Math.min(a, x), Math.max(b, x));
+          x = boxy ? clamp(x, a, b) : clamp(x, Math.min(a, x), Math.max(b, x));
           if (state !== "walk") beginRest(rand(400, 1200));
         } else {
           // He was on something this page does not have: same spot on screen, then down.

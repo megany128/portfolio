@@ -9,7 +9,8 @@
   Above the clock is the pet's box: where he is shut in until a visitor drags
   him out, and his home after that (Pet.astro reads `data-pet-box-floor`).
   It is his room: a sprout in a pot at one end and his bed at the other, drawn
-  in squares like he is. He walks in front of them.
+  in squares like he is. He walks in front of them. Its top edge is somewhere he
+  can be put down too (`data-pet-box-roof`), where the rail stays beside the page.
 */
 import { BIO, DEFAULT_LOCATION, WEATHER_WORDS, type WeatherKind } from "../../lib/site";
 import WeatherIcon from "../ui/WeatherIcon.astro";
@@ -113,6 +114,7 @@ function formatTime(tz: string) {
         <rect class="rail__thing-frame" x="44" y="14" width="2" height="6"></rect>
       </svg>
       <div class="rail__box-floor" data-pet-box-floor></div>
+      <div class="rail__box-roof" data-pet-box-roof></div>
     </div>
     {
       listed ? (
@@ -239,6 +241,12 @@ function formatTime(tz: string) {
     inset: auto 0 0;
     height: 0;
   }
+  /* The outer top edge of the box, where he stands when put down on top of it. */
+  .rail__box-roof {
+    position: absolute;
+    inset: calc(var(--border-hairline) * -1) calc(var(--border-hairline) * -1) auto;
+    height: 0;
+  }
   /* His things stand on the floor, one at each end, whatever the width of the room. */
   .rail__thing {
     position: absolute;
@@ -330,6 +338,10 @@ function formatTime(tz: string) {
     .rail__foot {
       flex-direction: column-reverse;
       gap: var(--space-4);
+    }
+    /* The clock is just above the box here: no standing on top of it, in front of the time. */
+    .rail__box-roof {
+      display: none;
     }
     .rail__list,
     .rail__up,
