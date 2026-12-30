@@ -10,10 +10,11 @@ import { homeLd } from "../lib/seo";
 
 export const prerender = false;
 
-/* A tile's ground is the one chosen in the case-study editor, when there is one. */
-const grounds: Record<string, Ground | undefined> = await getTileGrounds();
-/* The order is the one set in the admin, when there is one. */
-const projects = inOrder(await getWorkOrder());
+/* A tile's ground is the one chosen in the case-study editor, when there is one.
+   The order is the one set in the admin, when there is one. */
+const [chosen, order] = await Promise.all([getTileGrounds(Astro), getWorkOrder(Astro)]);
+const grounds: Record<string, Ground | undefined> = chosen;
+const projects = inOrder(order);
 const slugOf = (href?: string) => href?.match(/^\/work\/([^/]+)$/)?.[1] ?? "";
 ---
 

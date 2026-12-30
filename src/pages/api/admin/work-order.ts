@@ -8,8 +8,8 @@ export const prerender = false;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /** The Work page's projects as the admin lists them, in their saved order. */
-async function listed() {
-  return inOrder(await getWorkOrder()).map((project) => ({
+async function listed(ctx: APIContext) {
+  return inOrder(await getWorkOrder(ctx, { fresh: true })).map((project) => ({
     key: keyOf(project),
     title: project.title,
     kind: KINDS[project.kind],
@@ -22,7 +22,7 @@ export async function GET(ctx: APIContext) {
   if (!isAdminAuthorized(ctx)) {
     return new Response("Unauthorized", { status: 401 });
   }
-  return Response.json({ projects: await listed() }, { headers: NO_STORE });
+  return Response.json({ projects: await listed(ctx) }, { headers: NO_STORE });
 }
 
 /** POST — set the order. Body: { order: string[] }, every project's key once → { projects }. */
@@ -47,9 +47,9 @@ export async function POST(ctx: APIContext) {
     return new Response("The order must name every project once", { status: 400 });
   }
   try {
-    await setWorkOrder(order as string[]);
+    await setWorkOrder(ctx, order as string[]);
   } catch {
     return new Response("Couldn't save the order", { status: 500 });
   }
-  return Response.json({ projects: await listed() }, { headers: NO_STORE });
+  return Response.json({ projects: await listed(ctx) }, { headers: NO_STORE });
 }

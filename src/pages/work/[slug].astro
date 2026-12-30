@@ -13,7 +13,7 @@ export const prerender = false;
 const { slug } = Astro.params;
 if (!isCaseSlug(slug)) return new Response(null, { status: 404 }); // Astro answers with the 404 page
 
-const [doc, grounds] = await Promise.all([getPublishedCase(slug), getTileGrounds()]);
+const [doc, grounds] = await Promise.all([getPublishedCase(Astro, slug), getTileGrounds(Astro)]);
 ---
 
 <CasePage doc={doc} grounds={grounds} />
