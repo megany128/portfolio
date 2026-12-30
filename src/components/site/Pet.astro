@@ -748,6 +748,7 @@ import { HATS } from "../../lib/club";
     const EDGE = 8; // bubble's distance from the viewport edge
     const SNAP = 48; // dropped this far into a ledge, he hops onto it
     const TOSS_X = 800; // fastest he can be thrown, px a second
+    const TOSS_GIVE = 0.6; // how much of the hand's speed a throw gives him
     const TOSS_UP = 1300; // enough to reach a perch a few hundred px up
     const TOSS_DOWN = 800;
     const TOSS_ROOM = 24; // he never leaves the top of the screen
@@ -833,6 +834,8 @@ import { HATS } from "../../lib/club";
     let justDragged = false;
     let dragFromFooter = false;
     let fromDrag = false;
+    /** In the air by a hop of his own (one ledge to the next, or up into view), which he lands without a sound. */
+    let hopping = false;
     /** In the air from a throw, until he lands. */
     let tossed = false;
     let wallLock = false;
@@ -1229,6 +1232,7 @@ import { HATS } from "../../lib/club";
         jumpAt = now;
         const tx = dir === 1 ? next.x1 + 8 : next.x2 - W - 8;
         skip = floor;
+        hopping = true;
         vx = (tx - x) / JUMP_TIME;
         vy = (next.y - y - 0.5 * GRAVITY * JUMP_TIME * JUMP_TIME) / JUMP_TIME;
         return startFall();
@@ -1310,6 +1314,7 @@ import { HATS } from "../../lib/club";
         // He hops up into view from under the edge.
         y = ground.y + H;
         vy = -Math.sqrt(2 * GRAVITY * (H + 16));
+        hopping = true;
       }
       startFall();
     }
@@ -1386,8 +1391,12 @@ import { HATS } from "../../lib/club";
       }
       if (dizzy) dizzyUntil = Math.max(dizzyUntil, performance.now() + 1400);
       const dragged = fromDrag;
-      // Let go by the visitor, he is heard to land: harder for a longer fall, and not at all for a step down.
-      if (dragged && mode === "roam" && speed > 150) {
+      const hopped = hopping;
+      hopping = false;
+      // He is heard to land, harder for a longer fall and not at all for a step down: let go by
+      // the visitor, walked off a ledge, his perch gone from under him, or handed back by a game.
+      // The small hops he makes on his own all day are the one thing left quiet.
+      if (mode === "roam" && speed > 150 && (dragged || !hopped)) {
         play("land", { v: clamp((speed - 150) / 1400, 0, 1), tile: f.kind === "ledge" || f.kind === "drop" });
       }
       const line = pending;
@@ -2000,6 +2009,20 @@ import { HATS } from "../../lib/club";
         startDrag();
       }
 
+      // Carried into the side of the screen at a throw's speed, he is thrown at it: the hand
+      // lets go of him there. Held on until the pointer stopped, he had no speed left by the
+      // time he was let go, and only slid down the wall.
+      if (state === "drag" && mode === "roam" && freed && !wallLock && !reduce.matches && trail.length >= 2) {
+        const from = trail[0]!;
+        const toss = ((e.clientX - from.x) / Math.max(8, now - from.t)) * 1000 * TOSS_GIVE;
+        const at = e.clientX + window.scrollX - grab.x;
+        if ((at <= 0 && toss < -WALL_SPEED) || (at >= docW - W && toss > WALL_SPEED)) {
+          stepDrag();
+          endPress(true);
+          return;
+        }
+      }
+
       // Shaking: quick reversals of direction, four within 600ms.
       const dx = e.clientX - lastPX;
       if (Math.abs(dx) > 3) {
@@ -2095,9 +2118,9 @@ import { HATS } from "../../lib/club";
         // However hard the throw, its peak stays on screen.
         const room = Math.max(0, y - H - (fixed ? 0 : window.scrollY) - TOSS_ROOM);
         const up = Math.min(TOSS_UP, Math.sqrt(2 * GRAVITY * room));
-        vx = clamp(((b.x - a.x) / ms) * 1000 * 0.6, -TOSS_X, TOSS_X);
+        vx = clamp(((b.x - a.x) / ms) * 1000 * TOSS_GIVE, -TOSS_X, TOSS_X);
         tossed = true;
-        vy = clamp(((b.y - a.y) / ms) * 1000 * 0.6, -up, TOSS_DOWN);
+        vy = clamp(((b.y - a.y) / ms) * 1000 * TOSS_GIVE, -up, TOSS_DOWN);
       }
 
       if (mode !== "roam") {
@@ -2183,6 +2206,7 @@ import { HATS } from "../../lib/club";
       floor = null;
       vx = vy = 0;
       fromDrag = false;
+      hopping = false;
       pending = null;
       setWalking(inHand);
       setLook(0);
