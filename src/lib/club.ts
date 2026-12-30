@@ -5,6 +5,7 @@
 */
 import { STICKER_IDS, type StickerId } from "./stickers";
 import { syncCard } from "./club-sync";
+import { tally } from "./club-tally";
 
 /** Hats the pet can wear. `secret` hats do not count towards the hats sticker. */
 export const HATS = [
@@ -122,6 +123,15 @@ export function syncClubFlag() {
   document.documentElement.toggleAttribute("data-club-unseen", unseen().length > 0);
 }
 
+/** Counts this browser towards the site's totals: that it came, and how far it has got. */
+function tallyClub(state: ClubState) {
+  tally([
+    "visited",
+    ...state.found.map((id) => `found-${id}` as const),
+    ...(STICKER_IDS.every((id) => state.found.includes(id)) ? (["party-unlocked"] as const) : []),
+  ]);
+}
+
 export function updateClub(patch: Partial<ClubState>): ClubState {
   cache = { ...getClub(), ...patch };
   try {
@@ -133,6 +143,7 @@ export function updateClub(patch: Partial<ClubState>): ClubState {
   document.dispatchEvent(new CustomEvent("club:change", { detail: cache }));
   // The card is kept on the server too, so it can be reviewed and shown to other visitors.
   syncCard(cache);
+  tallyClub(cache);
   return cache;
 }
 
@@ -173,6 +184,7 @@ export function hatsLeft(state = getClub()): number {
 function settle() {
   const state = getClub();
   if (state.freed) findSticker("pet");
+  tallyClub(getClub());
 }
 
 /** Another tab changed the club: pick it up. */

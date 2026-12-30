@@ -562,6 +562,15 @@ export async function takeCardSlot(ctx: APIContext, kind: "save" | "start"): Pro
     : takeSlot(ctx, "card-start:", CARD_STARTS_PER_IP_PER_HOUR);
 }
 
+/** Tally posts one IP may make per UTC hour. A browser sends a handful in its
+ *  whole life (src/lib/club-tally.ts), so this leaves room for a shared address. */
+export const TALLY_POSTS_PER_IP_PER_HOUR = 60;
+
+/** The same count for posts to the Sticker Club tally. */
+export async function takeTallySlot(ctx: APIContext): Promise<boolean> {
+  return takeSlot(ctx, "tally:", TALLY_POSTS_PER_IP_PER_HOUR);
+}
+
 async function takeSlot(ctx: APIContext, bucket: string, cap: number): Promise<boolean> {
   const header = ctx.request.headers.get("cf-connecting-ip");
   // Cloudflare always sets the header in production. Local dev has none, and

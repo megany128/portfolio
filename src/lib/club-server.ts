@@ -11,7 +11,7 @@
  */
 
 import type { APIContext } from "astro";
-import { STICKER_IDS, type StickerId } from "./stickers";
+import { STICKER_IDS, TALLY_EVENTS, type StickerId, type TallyEvent } from "./stickers";
 import { isGeneratedVisitorName } from "./visitor-name";
 import { containsProfanity } from "./profanity";
 import { cardMark } from "./club-mark";
@@ -866,4 +866,69 @@ export async function approveAllPending(ctx: APIContext): Promise<number> {
   await dropCachedJson(ctx, PUBLIC_CACHE_NAME);
   const v1 = await approveAllVisitors(ctx);
   return Number(club.meta.changes ?? 0) + v1;
+}
+
+/* ------------------------------------------------------------------ */
+/*  The tally                                                         */
+/* ------------------------------------------------------------------ */
+
+/*
+ * How many browsers came, found each sticker, earned the party switch and
+ * turned the party on. Each browser reports each of these once
+ * (src/lib/club-tally.ts); they are kept in `counters` as club_<name>, with
+ * club_since holding when the first one arrived (Unix epoch milliseconds).
+ * Unlike the cards, this counts visitors who never open the Sticker Club page.
+ */
+
+const tallyKey = (name: TallyEvent) => `club_${name.replace(/-/g, "_")}`;
+const TALLY_SINCE = "club_since";
+
+/** The names in a posted body that are things the tally counts, each once. */
+export function parseTally(body: unknown): TallyEvent[] {
+  const sent = (body as { events?: unknown } | null)?.events;
+  if (!Array.isArray(sent)) return [];
+  return TALLY_EVENTS.filter((name) => sent.includes(name));
+}
+
+/** Add one to each of these counts. */
+export async function addTally(ctx: APIContext, names: TallyEvent[]): Promise<void> {
+  if (!names.length) return;
+  const d = db(ctx);
+  await d.batch([
+    d.prepare(`INSERT OR IGNORE INTO counters (key, value) VALUES (?, ?)`).bind(TALLY_SINCE, Date.now()),
+    ...names.map((name) =>
+      d
+        .prepare(
+          `INSERT INTO counters (key, value) VALUES (?, 1)
+           ON CONFLICT(key) DO UPDATE SET value = value + 1`
+        )
+        .bind(tallyKey(name))
+    ),
+  ]);
+}
+
+export interface Tally {
+  counts: Record<TallyEvent, number>;
+  /** When counting began, or null before the first count. */
+  since: number | null;
+  /** Cards saved, whatever their status: these go back to the launch. */
+  cards: number;
+}
+
+export async function readTally(ctx: APIContext): Promise<Tally> {
+  const d = db(ctx);
+  const keys = [TALLY_SINCE, ...TALLY_EVENTS.map(tallyKey)];
+  const [counted, cards] = await d.batch([
+    d.prepare(`SELECT key, value FROM counters WHERE key IN (${keys.map(() => "?").join(", ")})`).bind(...keys),
+    d.prepare(`SELECT COUNT(*) AS n FROM club_cards`),
+  ]);
+  const by = new Map((counted as D1Result<{ key: string; value: number }>).results.map((r) => [r.key, r.value]));
+  return {
+    counts: Object.fromEntries(TALLY_EVENTS.map((name) => [name, by.get(tallyKey(name)) ?? 0])) as Record<
+      TallyEvent,
+      number
+    >,
+    since: by.get(TALLY_SINCE) ?? null,
+    cards: (cards as D1Result<{ n: number }>).results[0]?.n ?? 0,
+  };
 }
