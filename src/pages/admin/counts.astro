@@ -1,0 +1,130 @@
+---
+/*
+  Counts — how far visitors get in the Sticker Club: how many browsers came,
+  found each sticker, earned the party switch and turned the party on, each
+  browser counted once (src/lib/club-tally.ts), beside how many cards are saved.
+*/
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { STICKERS, type TallyEvent } from "../../lib/stickers";
+
+export const prerender = false;
+
+const ROWS: { id: TallyEvent | "cards"; label: string }[] = [
+  { id: "visited", label: "Visitors" },
+  ...STICKERS.map((s) => ({ id: `found-${s.id}` as const, label: `Found ${s.name.replace(/^The/, "the")}` })),
+  { id: "party-unlocked", label: "Unlocked party mode" },
+  { id: "party-on", label: "Turned the party on" },
+  { id: "cards", label: "Cards saved, since the launch" },
+];
+---
+
+<AdminLayout title="Counts — Admin" current="counts">
+  <main class="counts">
+    <header class="counts__head">
+      <h1 class="t-title c-ink">Counts</h1>
+      <p class="c-mute" role="status" data-counts-note>Loading the counts…</p>
+    </header>
+
+    <table class="counts__table">
+      <thead class="admin-sr">
+        <tr>
+          <th scope="col">What</th>
+          <th scope="col">How many</th>
+          <th scope="col">Share of visitors</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          ROWS.map((row) => (
+            <tr data-count={row.id}>
+              <th scope="row">{row.label}</th>
+              <td class="c-ink" data-count-n>
+                –
+              </td>
+              <td class="c-mute" data-count-share />
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </main>
+</AdminLayout>
+
+<style is:global>
+  .counts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: calc(var(--space-30) * 4 + var(--page-pad) * 2);
+    padding: var(--space-10) var(--page-pad) var(--space-30);
+  }
+  .counts__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .counts__table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: var(--border-hairline) solid var(--color-line);
+  }
+  .counts__table tbody tr {
+    border-bottom: var(--border-hairline) solid var(--color-line);
+  }
+  .counts__table tbody th,
+  .counts__table tbody td {
+    padding: var(--space-3) 0;
+    font-weight: var(--font-weight-regular);
+    text-align: left;
+  }
+  .counts__table tbody th {
+    color: var(--color-mute);
+  }
+  .counts__table tbody td {
+    padding-left: var(--space-4);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* The share takes a fixed width, so the numbers before it line up whether or not a row has one. */
+  .counts__table [data-count-share] {
+    width: var(--space-16);
+  }
+</style>
+
+<script>
+  import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
+
+  type Tally = { counts: Record<string, number>; since: number | null; cards: number };
+
+  const note = document.querySelector<HTMLElement>("[data-counts-note]")!;
+  const whole = new Intl.NumberFormat();
+
+  function show(tally: Tally) {
+    const visitors = tally.counts.visited ?? 0;
+    for (const row of document.querySelectorAll<HTMLElement>("[data-count]")) {
+      const id = row.dataset.count!;
+      const n = id === "cards" ? tally.cards : (tally.counts[id] ?? 0);
+      row.querySelector<HTMLElement>("[data-count-n]")!.textContent = whole.format(n);
+      // A share of the visitors counted: not for the visitors themselves, nor
+      // for the cards, which were being saved before the counting began.
+      const share = id === "visited" || id === "cards" || !visitors ? "" : `${((n / visitors) * 100).toFixed(1)}%`;
+      row.querySelector<HTMLElement>("[data-count-share]")!.textContent = share;
+    }
+    note.textContent = tally.since
+      ? `Each browser is counted once. Counting began on ${new Date(tally.since).toLocaleDateString(undefined, { dateStyle: "long" })}.`
+      : "Nothing has been counted yet. Each browser is counted once.";
+  }
+
+  whenSignedIn(async () => {
+    try {
+      const res = await api("/api/admin/club-tally");
+      if (!res.ok) throw new Error();
+      show((await res.json()) as Tally);
+    } catch (error) {
+      if (error instanceof Unauthorized) throw error;
+      note.textContent = "The counts could not be loaded. Reload the page to try again.";
+    }
+  });
+</script>

@@ -69,13 +69,13 @@ export const PROJECTS: Project[] = [
     frame: "fill",
     size: [760, 720],
     banner: {
-      image: "/images/work/tiles/variants/lingofable-r3-progress.webp",
-      video: { mp4: "/images/work/tiles/variants/lingofable-r3-progress.mp4" },
+      image: "/images/work/tiles/variants/lingofable-r4-explore.webp",
+      video: { mp4: "/images/work/tiles/variants/lingofable-r4-explore.mp4" },
       frame: "phone",
       size: [624, 1352],
       sides: [
         {
-          image: "/images/work/tiles/variants/lingofable-r3-stories.webp",
+          image: "/images/work/tiles/variants/lingofable-r4-progress.webp",
           size: [624, 1352],
         },
         {

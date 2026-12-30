@@ -28,7 +28,7 @@ const { label, items } = Astro.props;
           <span class="timeline__what">
             {item.href ? (
               <a
-                class="link"
+                class="link hit"
                 href={item.href}
                 target="_blank"
                 rel="noopener"
@@ -73,6 +73,12 @@ const { label, items } = Astro.props;
     grid-template-columns: max-content 1fr;
     column-gap: var(--space-10);
     row-gap: var(--space-4);
+  }
+  /* Touch (see .hit in global.css): the rows are 16 apart, so each link's pad reaches 8. */
+  @media (pointer: coarse) {
+    .timeline__rows {
+      --hit-y: var(--space-2);
+    }
   }
   .timeline__row {
     display: contents;

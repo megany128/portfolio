@@ -21,7 +21,7 @@ const Tag = specimen ? "div" : "header";
 ---
 
 <Tag class="site-header" data-notify={notify ? "" : undefined}>
-  <a class="site-header__mark link t-body" href="/">Megan Yap</a>
+  <a class="site-header__mark link hit t-body" href="/">Megan Yap</a>
 
   <nav class="site-header__nav" aria-label={specimen ? undefined : "Primary"}>
     {
@@ -43,7 +43,7 @@ const Tag = specimen ? "div" : "header";
     {
       !specimen && (
         <button
-          class="party-toggle t-body"
+          class="party-toggle hit t-body"
           type="button"
           role="switch"
           aria-checked="false"
@@ -88,7 +88,7 @@ const Tag = specimen ? "div" : "header";
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: var(--space-5) var(--page-pad);
+    padding: var(--space-5) var(--page-edge);
     border-bottom: var(--border-hairline) solid var(--color-line);
     background: var(--color-paper);
   }
@@ -241,10 +241,31 @@ const Tag = specimen ? "div" : "header";
     color: var(--accent);
   }
 
+  /* Touch (see .hit in global.css): the switch and the resume are 16 apart, and the
+     switch is a shorter thing than a line of text. */
+  @media (pointer: coarse) {
+    .site-header__icons {
+      --hit-x: var(--space-2);
+    }
+    .party-toggle {
+      --hit-y: var(--space-4);
+    }
+  }
+
   @media (max-width: 640px) {
     .site-header {
       grid-template-columns: 1fr auto;
       row-gap: var(--space-4);
+    }
+    /* Two rows, 16 apart: each row's touch pads stop halfway between them. */
+    .site-header__mark,
+    .site-header__icons {
+      --hit-top: var(--space-4);
+      --hit-bottom: var(--space-2);
+    }
+    .site-header__nav {
+      --hit-top: var(--space-2);
+      --hit-bottom: var(--space-4);
     }
     .site-header__nav {
       grid-row: 2;

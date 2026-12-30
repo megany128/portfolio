@@ -25,10 +25,10 @@ const slugOf = (href?: string) => href?.match(/^\/work\/([^/]+)$/)?.[1] ?? "";
 >
   <h1 class="sr-only">Megan Yap’s work</h1>
   <div class="work-filter t-body" role="group" aria-label="Show" data-work-filter>
-    <button type="button" class="link-quiet" aria-pressed="true" data-show="all">All</button>
+    <button type="button" class="link-quiet hit" aria-pressed="true" data-show="all">All</button>
     {
       Object.entries(KINDS).map(([kind, label]) => (
-        <button type="button" class="link-quiet" aria-pressed="false" data-show={kind}>
+        <button type="button" class="link-quiet hit" aria-pressed="false" data-show={kind}>
           {label}
         </button>
       ))
@@ -83,6 +83,13 @@ const slugOf = (href?: string) => href?.match(/^\/work\/([^/]+)$/)?.[1] ?? "";
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-6);
     margin-bottom: var(--space-4);
+  }
+  /* Touch (see .hit in global.css): where the filters wrap to a second row, on the
+     narrowest phones, the rows sit as far apart as the buttons so their pads meet. */
+  @media (pointer: coarse) {
+    .work-filter {
+      row-gap: var(--space-6);
+    }
   }
   .work-filter button[aria-pressed="true"] {
     color: var(--color-ink);
