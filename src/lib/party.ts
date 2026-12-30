@@ -21,6 +21,7 @@
 */
 import { getClub } from "./club";
 import { tally } from "./club-tally";
+import { soundOn } from "./sound";
 import { STICKER_IDS } from "./stickers";
 
 export interface PartyState {
@@ -540,6 +541,8 @@ function pump() {
 }
 
 function start() {
+  // With the site's sound off the party goes on without its music, however it was asked for.
+  if (!soundOn()) return;
   const c = audio();
   if (!c || !out || playing) return;
   void c.resume();
@@ -621,7 +624,7 @@ export function skip(by: 1 | -1) {
     beatTimers.forEach((id) => window.clearTimeout(id));
     beatTimers.clear();
     start();
-  } else if (on) {
+  } else if (on && soundOn()) {
     start();
   } else publish();
 }
@@ -698,4 +701,10 @@ export function initParty() {
     if (now !== document.documentElement.hasAttribute("data-party-unlocked")) publish();
   });
   document.addEventListener("visibilitychange", pump);
+  // The sound switch in the header is the party's too: off stops the music, and back on
+  // picks it up again unless the visitor had paused it themselves.
+  document.addEventListener("sound:change", (e) => {
+    if (!e.detail.on) stop();
+    else if (on && !playing && !paused) start();
+  });
 }

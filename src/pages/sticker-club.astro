@@ -1376,6 +1376,8 @@ const PAST = await getPastCards(Astro);
     const FAR_DIM = parseFloat(getComputedStyle(stage).getPropertyValue("--club-far-dim")) || 0;
     const HAZE_STEPS = 6;
     let p = 0; // which card is in the middle; in between two while the row moves
+    let heard = 0; // the card last heard to pass the middle
+    let pWas = 0;
     let pv = 0;
     let target = 0;
     let spread = mode === "empty" || reduce ? 1 : 0;
@@ -1584,7 +1586,16 @@ const PAST = await getPastCards(Astro);
         target -= lap;
         p = target;
         pv = 0;
+        heard -= lap;
+        pWas = p;
       }
+      /* Each card that passes the middle is heard, quieter and higher the quicker the row is going
+         (eight cards a second and up is as quick as it gets). */
+      if (mode !== "empty" && Math.round(p) !== heard) {
+        heard = Math.round(p);
+        if (rise >= 1) play("flick", { v: clamp(Math.abs(p - pWas) / dt / 8, 0, 1) });
+      }
+      pWas = p;
       layout();
       follow();
       if (mode !== "empty") setPerch(still && rise >= 1 ? (items[(((Math.round(target) % M) + M) % M)] ?? null) : null);

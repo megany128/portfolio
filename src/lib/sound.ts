@@ -5,7 +5,8 @@
 
   `play(name)` is safe to call anywhere: it does nothing on the server,
   before the first gesture, while the tab is hidden, or when sound is off
-  (`localStorage["site:sound"] = "off"`).
+  (`localStorage["site:sound"] = "off"`, which the switch in the header sets;
+  <html data-sound-off> says the same to CSS and to anything that lasts).
 
   `scratch()` is the one sound that is held rather than played: a pen on the
   card, heard for as long as it moves.
@@ -19,6 +20,11 @@ export type SoundName =
   | "sunrise" // a visitor's first card coming up
   | "spill" // stickers falling out of the footer's quote
   | "hat" // a hat collected or put on
+  | "poke" // the pet clicked
+  | "land" // the pet let go, coming down on the floor or on a tile
+  | "bump" // the pet thrown into the side of the screen
+  | "dizzy" // the pet shaken until he sees stars
+  | "flick" // a visitor card passing the middle of the row
   | "shot" // invaders: a laser
   | "hit" // invaders: a ship destroyed
   | "power" // invaders: a power-up collected
@@ -56,7 +62,30 @@ const GAME: ReadonlySet<SoundName> = new Set<SoundName>([
   "skitter",
 ]);
 /** The least time between two plays of the same sound, so nothing machine-guns. */
-const GAP_MS: Partial<Record<SoundName, number>> = { shot: 320, hit: 60, peel: 320, stick: 120, spill: 120, paddle: 60, return: 60, wall: 60, skitter: 900 };
+const GAP_MS: Partial<Record<SoundName, number>> = {
+  shot: 320,
+  hit: 60,
+  peel: 320,
+  stick: 120,
+  spill: 120,
+  paddle: 60,
+  return: 60,
+  wall: 60,
+  skitter: 900,
+  poke: 70,
+  land: 80,
+  bump: 80,
+  dizzy: 600,
+  flick: 35,
+};
+
+/** How a sound is played, for the few that have more than one way of sounding. */
+export interface How {
+  /** How hard or fast: a fall, a throw, the cards going by. 0 to 1. */
+  v?: number;
+  /** A landing on a tile or a card, not on the floor. */
+  tile?: boolean;
+}
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
@@ -65,7 +94,11 @@ let unlocked = false;
 let noise: AudioBuffer | null = null;
 const lastAt = new Map<SoundName, number>();
 
+/** What the visitor chose on this visit. Storage only carries it to the next one, and may not be there at all. */
+let chosen: boolean | null = null;
+
 export function soundOn(): boolean {
+  if (chosen !== null) return chosen;
   try {
     return localStorage.getItem(KEY) !== "off";
   } catch {
@@ -74,11 +107,23 @@ export function soundOn(): boolean {
 }
 
 export function setSound(on: boolean) {
+  chosen = on;
   try {
     if (on) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, "off");
   } catch {
-    /* No storage: the choice lasts for this page only. */
+    /* No storage: the choice lasts for this visit only. */
+  }
+  // Off is off at once: whatever is sounding or held (a pen on the card, a bell's tail) goes with it.
+  if (ctx && out) out.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, 0.01);
+  document.documentElement.toggleAttribute("data-sound-off", !on);
+  document.dispatchEvent(new CustomEvent("sound:change", { detail: { on } }));
+}
+
+declare global {
+  interface DocumentEventMap {
+    /** Sound was switched on or off. */
+    "sound:change": CustomEvent<{ on: boolean }>;
   }
 }
 
@@ -91,7 +136,7 @@ function unlock() {
   try {
     ctx = new Ctor();
     out = ctx.createGain();
-    out.gain.value = MASTER;
+    out.gain.value = soundOn() ? MASTER : 0;
     // A limiter last, so a pile-up of effects never clips.
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -6;
@@ -128,7 +173,7 @@ interface Tone {
   type?: OscillatorType;
 }
 
-function tone(c: AudioContext, dest: AudioNode, t0: number, n: Tone) {
+export function tone(c: AudioContext, dest: AudioNode, t0: number, n: Tone) {
   const start = t0 + (n.at ?? 0);
   const osc = c.createOscillator();
   const g = c.createGain();
@@ -200,7 +245,7 @@ function tick(c: AudioContext, dest: AudioNode, t0: number, n: { at?: number; fr
 }
 
 /** A note that comes up slowly and fades: `rise` seconds to its fullest, gone by `for`. */
-function swell(c: AudioContext, dest: AudioNode, t0: number, n: { from: number; at?: number; rise: number; for: number; gain: number; type?: OscillatorType }) {
+export function swell(c: AudioContext, dest: AudioNode, t0: number, n: { from: number; at?: number; rise: number; for: number; gain: number; type?: OscillatorType }) {
   const start = t0 + (n.at ?? 0);
   const osc = c.createOscillator();
   const g = c.createGain();
@@ -216,7 +261,10 @@ function swell(c: AudioContext, dest: AudioNode, t0: number, n: { from: number; 
 
 /* ── The sounds ──────────────────────────────────────────────────────── */
 
-const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) => void> = {
+/** A pitch within a few percent of the one written, so a sound heard often is never quite the same twice. */
+const near = (f: number, by = 0.06) => f * (1 - by + Math.random() * by * 2);
+
+const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number, how: Required<How>) => void> = {
   // Glue letting go: a dry run of tiny crackles, unevenly spaced and each at its own pitch, with
   // a last slightly firmer one as the corner lifts. No air in it, and nothing that rises. No two alike.
   peel: (c, d, t) => {
@@ -278,6 +326,53 @@ const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) =>
   },
   // A small pop.
   hat: (c, d, t) => tone(c, d, t, { from: 520, to: 880, for: 0.09, gain: 0.5, type: "triangle" }),
+  // A poke: one round, soft note, falling.
+  poke: (c, d, t) => tone(c, d, t, { from: near(520), to: near(390), for: 0.09, gain: 0.5 }),
+  // He comes down: a thud with a spring in it, lower and louder for a longer fall, and on a
+  // tile or a card the paper of it under him.
+  land: (c, d, t, { v, tile }) => {
+    tone(c, d, t, { from: 160 - 30 * v, to: 80, for: 0.09 + 0.05 * v, gain: 0.3 + 0.4 * v, type: "triangle" });
+    tone(c, d, t, { from: 110, to: 165, at: 0.1 + 0.03 * v, for: 0.08, gain: 0.08 + 0.2 * v, type: "triangle" });
+    if (tile) {
+      tick(c, d, t, { freq: 1700, for: 0.016, gain: 0.22 + 0.2 * v, q: 0.8 });
+      tick(c, d, t, { at: 0.012, freq: 3400, for: 0.01, gain: 0.09 + 0.08 * v });
+    }
+  },
+  // The side of the screen, met in the air: hollow, and a little comic.
+  bump: (c, d, t, { v }) => {
+    tone(c, d, t, { from: 260, to: 140, for: 0.09, gain: 0.3 + 0.3 * v, type: "triangle" });
+    tick(c, d, t, { freq: 800, for: 0.012, gain: 0.2 + 0.2 * v, q: 0.9 });
+  },
+  // Dizzy: a note that staggers on its way down.
+  dizzy: (c, d, t) => {
+    const osc = c.createOscillator();
+    osc.frequency.setValueAtTime(560, t);
+    osc.frequency.exponentialRampToValueAtTime(300, t + 0.9);
+    const sway = c.createOscillator();
+    sway.frequency.setValueAtTime(11, t);
+    sway.frequency.linearRampToValueAtTime(5, t + 0.9);
+    const depth = c.createGain();
+    depth.gain.value = 45;
+    sway.connect(depth).connect(osc.frequency);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.28, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    osc.connect(g).connect(d);
+    osc.start(t);
+    sway.start(t);
+    osc.stop(t + 0.95);
+    sway.stop(t + 0.95);
+  },
+  // The edge of a card going by: quieter and higher the quicker the row.
+  flick: (c, d, t, { v }) => {
+    let at = 0;
+    for (let i = 0; i < 3; i++) {
+      tick(c, d, t, { at, freq: 1500 + 1500 * v + Math.random() * 500, for: 0.006, gain: (0.55 - 0.25 * v) * (i === 2 ? 1 : 0.6), q: 1.6 });
+      at += 0.006 + Math.random() * 0.006;
+    }
+    hiss(c, d, t, { for: 0.05, from: 2600, to: 1200, gain: 0.06, q: 0.9 });
+  },
   // The games are pixelled, so their sounds are square, but kept very quiet.
   shot: (c, d, t) => tone(c, d, t, { from: 880, to: 440, for: 0.07, gain: 0.1, type: "square" }),
   hit: (c, d, t) => hiss(c, d, t, { for: 0.1, from: 900, to: 300, gain: 0.4 }),
@@ -334,17 +429,24 @@ const SOUNDS: Record<SoundName, (c: AudioContext, dest: AudioNode, t: number) =>
   },
 };
 
-export function play(name: SoundName) {
+export function play(name: SoundName, how: How = {}) {
   if (!ctx || !out || document.hidden || !soundOn()) return;
   const now = performance.now();
   if (now - (lastAt.get(name) ?? -1e9) < (GAP_MS[name] ?? 0)) return;
   lastAt.set(name, now);
   try {
     if (ctx.state === "suspended") void ctx.resume();
-    SOUNDS[name](ctx, GAME.has(name) && loud ? loud : out, ctx.currentTime + 0.005);
+    SOUNDS[name](ctx, GAME.has(name) && loud ? loud : out, ctx.currentTime + 0.005, { v: how.v ?? 0.5, tile: how.tile ?? false });
   } catch {
     /* Sound is never worth an error. */
   }
+}
+
+/** For anything that lasts (the maze's music): the context and the way out of it. Null when there is no sound to be had. */
+export function line(): { ctx: AudioContext; out: AudioNode } | null {
+  if (!ctx || !out || !soundOn()) return null;
+  if (ctx.state === "suspended") void ctx.resume();
+  return { ctx, out };
 }
 
 /* ── A pen on the card ───────────────────────────────────────────────── */
