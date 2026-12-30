@@ -6,12 +6,12 @@ export interface DsItem {
 }
 
 export const DS_ITEMS: DsItem[] = [
-  { slug: "colour", title: "Colour", description: "Neutrals, the four accents and the two veils." },
-  { slug: "type", title: "Type", description: "One family and seven roles for all text." },
-  { slug: "space", title: "Space", description: "One scale in multiples of 8." },
-  { slug: "motion", title: "Motion", description: "Easings and durations, and when each is used." },
-  { slug: "icons", title: "Icons", description: "Six glyphs drawn in the current text colour." },
-  { slug: "components", title: "Components", description: "Links, tiles, photos, the cursor and the pet, in every state." },
+  { slug: "color", title: "Color", description: "Neutrals and the four accent colors." },
+  { slug: "type", title: "Type", description: "DM Sans and its six text styles." },
+  { slug: "space", title: "Space", description: "Spacing scale in multiples of 8." },
+  { slug: "motion", title: "Motion", description: "Easings and durations for animations." },
+  { slug: "icons", title: "Icons", description: "Small icons that match the text color." },
+  { slug: "components", title: "Components", description: "Interactive elements and their states." },
 ];
 
 export const dsItem = (slug: string) => DS_ITEMS.find((i) => i.slug === slug)!;

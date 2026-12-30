@@ -39,7 +39,7 @@ export const GET: APIRoute = async (ctx) => {
     "",
     `- [About Megan](${SITE_URL}/about): her background, what she is working on and how to reach her.`,
     `- [Sticker Club](${SITE_URL}/sticker-club): hidden stickers to find around the site, collected on a visitor card.`,
-    `- [Design system](${SITE_URL}/design-system): the colour, type, spacing and components the site is built from.`,
+    `- [Design system](${SITE_URL}/design-system): the color, type, spacing and components the site is built from.`,
     "",
     "## Elsewhere",
     "",

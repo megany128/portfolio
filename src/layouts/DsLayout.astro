@@ -15,7 +15,7 @@ const item = slug ? dsItem(slug) : null;
 const title = item ? item.title : "Design system";
 const description = item
   ? item.description
-  : "Colour, type, space, motion and the parts every page on this site is built from.";
+  : "Design system for my portfolio.";
 const pages = [
   { href: "/design-system", label: "Introduction", current: !slug },
   ...DS_ITEMS.map((i) => ({ href: `/design-system/${i.slug}`, label: i.title, current: i.slug === slug })),
