@@ -1871,9 +1871,11 @@ import { HATS } from "../../lib/club";
       } else {
         clicks = now - clickedAt > 6000 ? 1 : clicks + 1;
         const pool = clicks <= 2 ? CLICK_MILD : clicks <= 4 ? CLICK_MEH : clicks <= 7 ? CLICK_ANNOYED : CLICK_DONE;
-        // A first poke or two: about one time in three he answers with what is on his mind
-        // here instead. Once he is being pestered he only says so.
-        const aside = clicks <= 2 && Math.random() < 1 / 3 ? pokeAside() : null;
+        // More often than not a first poke or two is answered with what is on his mind here
+        // instead (the page, the hour, the sky), and a third or fourth now and then. Once he
+        // is being pestered he only says so.
+        const odds = clicks <= 2 ? 2 / 3 : clicks <= 4 ? 1 / 3 : 0;
+        const aside = Math.random() < odds ? pokeAside() : null;
         say(aside ?? pick(pool), undefined, { aloud: true });
       }
       clickedAt = now;
