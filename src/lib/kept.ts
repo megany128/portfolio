@@ -86,8 +86,13 @@ export async function kept<T>(
   let entry = memo.get(name) as Kept<T> | undefined;
   if (!entry || now - entry.at >= FRESH_MS) {
     // Another isolate here may have read it since.
+    const save = saves.get(name) ?? 0;
     const shared = await readCachedJson<Kept<T>>(ctx, edgeName(name));
-    if (isKept(shared) && (!entry || shared.at > entry.at)) {
+    // While that was looked up, this isolate may have read or saved the value itself:
+    // what it holds now is what counts, and after a save the edge copy is from before it.
+    entry = memo.get(name) as Kept<T> | undefined;
+    const saved = (saves.get(name) ?? 0) !== save;
+    if (!saved && isKept(shared) && (!entry || shared.at > entry.at)) {
       entry = shared as Kept<T>;
       memo.set(name, entry);
     }
