@@ -170,6 +170,8 @@ export const prerender = false;
 
   const PAGE = 60;
   const DRAWINGS_PER_ASK = 24;
+  /** How many of those asks are out at once. */
+  const ASKS_AT_ONCE = 3;
   /** How long an approval or rejection can be undone before it is sent. */
   const UNDO_MS = 6000;
   /** Plain marks approved unseen can be taken back for longer: nobody watched them go. */
@@ -209,6 +211,8 @@ export const prerender = false;
   /* ── Reading ─────────────────────────────────────────────────────── */
 
   async function load(offset = 0) {
+    // A long queue takes a while to read: until the list is drawn, the page says so.
+    if (!offset) count.textContent = "Reading the cards…";
     const res = await api(`/api/admin/club-cards?status=${status}&limit=${PAGE}&offset=${offset}`);
     if (!res.ok) throw new Error("load");
     const data = (await res.json()) as { cards: AdminCard[]; more: boolean; counts: AdminCounts };
@@ -226,18 +230,35 @@ export const prerender = false;
       }
       drawnAt.set(card.key, card.at);
     }
-    await fetchDrawings(offset ? fresh : cards);
+    await fetchDrawings(offset ? fresh : cards, !offset);
     if (status === "pending") await clearPlain();
     draw();
   }
 
-  async function fetchDrawings(of: AdminCard[]) {
+  /** Fetches the drawings not yet held, a few asks at a time. `tell` counts them off where the list will be. */
+  async function fetchDrawings(of: AdminCard[], tell = false) {
     const keys = of.filter((c) => c.hasDrawing && !drawings.has(c.key)).map((c) => c.key);
-    for (let i = 0; i < keys.length; i += DRAWINGS_PER_ASK) {
-      const res = await api(`/api/admin/club-cards?drawings=${encodeURIComponent(keys.slice(i, i + DRAWINGS_PER_ASK).join(","))}`);
-      if (!res.ok) continue;
-      const data = (await res.json()) as { drawings: Record<string, string> };
-      for (const [key, url] of Object.entries(data.drawings)) drawings.set(key, url);
+    const asks: string[][] = [];
+    for (let i = 0; i < keys.length; i += DRAWINGS_PER_ASK) asks.push(keys.slice(i, i + DRAWINGS_PER_ASK));
+    let read = 0;
+    const said = () => {
+      if (tell && asks.length > 1) count.textContent = `Reading drawings, ${read} of ${keys.length}…`;
+    };
+    said();
+    const ask = async (part: string[]) => {
+      const res = await api(`/api/admin/club-cards?drawings=${encodeURIComponent(part.join(","))}`);
+      if (res.ok) {
+        const data = (await res.json()) as { drawings: Record<string, string> };
+        for (const [key, url] of Object.entries(data.drawings)) drawings.set(key, url);
+      }
+      read += part.length;
+      said();
+    };
+    for (let i = 0; i < asks.length; i += ASKS_AT_ONCE) {
+      // Each ask of a group ends before a failure is passed on: none is left to count on after it.
+      const ended = await Promise.allSettled(asks.slice(i, i + ASKS_AT_ONCE).map(ask));
+      const failed = ended.find((end) => end.status === "rejected");
+      if (failed) throw failed.reason;
     }
   }
 
@@ -592,6 +613,7 @@ export const prerender = false;
 
   function fail() {
     list.replaceChildren();
+    count.textContent = "\u00a0";
     empty.hidden = false;
     empty.textContent = "The cards can’t be read right now. Reload to try again.";
   }
