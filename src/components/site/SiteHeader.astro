@@ -274,10 +274,11 @@ const Tag = specimen ? "div" : "header";
   /* The sound switch. The choice is kept by lib/sound and shown from <html data-sound-off>,
      which the page sets before it draws; this keeps the button's own state in step with it. */
   import { play, setSound, soundOn } from "../../lib/sound";
-  import { partyState, togglePlay } from "../../lib/party";
 
   const sync = () => {
     const on = soundOn();
+    // Where the choice could not be saved, the page's own reading of it is wrong: this one is right.
+    document.documentElement.toggleAttribute("data-sound-off", !on);
     document.querySelectorAll<HTMLElement>("[data-sound-toggle]").forEach((b) => {
       b.setAttribute("aria-pressed", String(on));
       b.setAttribute("aria-label", on ? "Sound, on" : "Sound, off");
@@ -288,9 +289,8 @@ const Tag = specimen ? "div" : "header";
     const on = !soundOn();
     setSound(on);
     sync();
-    // Back on, it says so. Off means everything: the party's music stops with the rest.
+    // Back on, it says so. Off means everything, the party's music included (lib/party).
     if (on) play("hat");
-    else if (partyState().playing) togglePlay();
   });
   document.addEventListener("astro:page-load", sync);
 </script>

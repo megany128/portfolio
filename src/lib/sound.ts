@@ -94,7 +94,11 @@ let unlocked = false;
 let noise: AudioBuffer | null = null;
 const lastAt = new Map<SoundName, number>();
 
+/** What the visitor chose on this visit. Storage only carries it to the next one, and may not be there at all. */
+let chosen: boolean | null = null;
+
 export function soundOn(): boolean {
+  if (chosen !== null) return chosen;
   try {
     return localStorage.getItem(KEY) !== "off";
   } catch {
@@ -103,12 +107,15 @@ export function soundOn(): boolean {
 }
 
 export function setSound(on: boolean) {
+  chosen = on;
   try {
     if (on) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, "off");
   } catch {
-    /* No storage: the choice lasts for this page only. */
+    /* No storage: the choice lasts for this visit only. */
   }
+  // Off is off at once: whatever is sounding or held (a pen on the card, a bell's tail) goes with it.
+  if (ctx && out) out.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, 0.01);
   document.documentElement.toggleAttribute("data-sound-off", !on);
   document.dispatchEvent(new CustomEvent("sound:change", { detail: { on } }));
 }
@@ -129,7 +136,7 @@ function unlock() {
   try {
     ctx = new Ctor();
     out = ctx.createGain();
-    out.gain.value = MASTER;
+    out.gain.value = soundOn() ? MASTER : 0;
     // A limiter last, so a pile-up of effects never clips.
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -6;
