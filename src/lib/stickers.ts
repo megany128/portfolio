@@ -36,3 +36,17 @@ export const STICKERS = [
 
 export type StickerId = (typeof STICKERS)[number]["id"];
 export const STICKER_IDS = STICKERS.map((s) => s.id) as StickerId[];
+
+/**
+ * What is counted across all visitors, once for each browser: that it came,
+ * each sticker it found, the party switch it earned (every sticker), and the
+ * party turned on for the first time. Sent by club-tally.ts, kept in
+ * `counters` as club_<name>, read on the admin Counts page.
+ */
+export const TALLY_EVENTS = [
+  "visited",
+  ...STICKER_IDS.map((id) => `found-${id}` as const),
+  "party-unlocked",
+  "party-on",
+] as const;
+export type TallyEvent = (typeof TALLY_EVENTS)[number];

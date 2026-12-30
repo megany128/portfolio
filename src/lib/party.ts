@@ -20,6 +20,7 @@
     party:drop     the drop began or ended (detail: { on, ms }; ms is how long it lasts)
 */
 import { getClub } from "./club";
+import { tally } from "./club-tally";
 import { STICKER_IDS } from "./stickers";
 
 export interface PartyState {
@@ -595,6 +596,7 @@ export function setParty(next: boolean) {
   on = next;
   write(KEY, on ? "on" : null);
   if (on) write(TRIED_KEY, "1");
+  if (on) tally(["party-on"]);
   if (on) start();
   else stop();
   publish();
@@ -677,6 +679,8 @@ export function initParty() {
   track = Number.isInteger(saved) && saved >= 0 && saved < TRACKS.length ? saved : 0;
   on = read(KEY) === "on" && partyUnlocked();
   if (on) write(TRIED_KEY, "1");
+  // A party turned on before the counting began is counted now.
+  if (partyTried()) tally(["party-on"]);
   publish();
 
   // A browser won't make a sound until the visitor has done something: a

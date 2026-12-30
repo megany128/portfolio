@@ -3,7 +3,7 @@
   AdminLayout — the shell every admin page shares: the site's tokens and
   type in ink on paper (no pet, no cursor, no accent colour), one sign-in
   (the admin token, kept in this browser, so signing in on any admin page
-  covers them all) and one navigation: Cards, Location, Case studies, Pet, Hints,
+  covers them all) and one navigation: Cards, Location, Case studies, Pet, Hints, Counts,
   with the number of cards waiting beside Cards. The page shows once the token is
   good (see scripts/admin/auth.ts).
 */
@@ -12,7 +12,7 @@ import "../styles/global.css";
 interface Props {
   title?: string;
   /** The section this page belongs to. Worked out from the address when left out. */
-  current?: "cards" | "location" | "cases" | "pet" | "hints";
+  current?: "cards" | "location" | "cases" | "pet" | "hints" | "counts";
 }
 const { title = "Admin — Megan Yap" } = Astro.props;
 const path = Astro.url.pathname;
@@ -26,7 +26,9 @@ const current =
         ? "pet"
         : path.startsWith("/admin/hints")
           ? "hints"
-          : "cards");
+          : path.startsWith("/admin/counts")
+            ? "counts"
+            : "cards");
 
 const SECTIONS = [
   { id: "cards", label: "Cards", href: "/admin/moderate" },
@@ -34,6 +36,7 @@ const SECTIONS = [
   { id: "cases", label: "Case studies", short: "Cases", href: "/admin/case-studies" },
   { id: "pet", label: "Pet", href: "/admin/pet" },
   { id: "hints", label: "Hints", href: "/admin/hints" },
+  { id: "counts", label: "Counts", href: "/admin/counts" },
 ] as { id: string; label: string; short?: string; href: string }[];
 ---
 
