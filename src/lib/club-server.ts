@@ -11,7 +11,7 @@
  */
 
 import type { APIContext } from "astro";
-import { STICKER_IDS, TALLY_EVENTS, type StickerId, type TallyEvent } from "./stickers";
+import { STICKER_IDS, TALLY_COUNT, TALLY_EVENTS, type StickerId, type TallyEvent } from "./stickers";
 import { isGeneratedVisitorName } from "./visitor-name";
 import { containsProfanity } from "./profanity";
 import { cardMark } from "./club-mark";
@@ -884,6 +884,11 @@ export async function approveAllPending(ctx: APIContext): Promise<number> {
    covers the same visitors. The first is still there as club_<name>, no longer read or added to. */
 const tallyKey = (name: TallyEvent) => `club2_${name.replace(/-/g, "_")}`;
 const TALLY_SINCE = "club2_since";
+
+/** Whether a posted body is telling the count the tally is on now, not one that is over. */
+export function tellsThisCount(body: unknown): boolean {
+  return (body as { count?: unknown } | null)?.count === TALLY_COUNT;
+}
 
 /** The names in a posted body that are things the tally counts, each once. */
 export function parseTally(body: unknown): TallyEvent[] {

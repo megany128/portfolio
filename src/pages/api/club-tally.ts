@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { addTally, parseTally } from "../../lib/club-server";
+import { addTally, parseTally, tellsThisCount } from "../../lib/club-server";
 import { takeTallySlot } from "../../lib/site-server";
 
 export const prerender = false;
@@ -15,9 +15,11 @@ const json = (body: unknown, status = 200) =>
 
 /**
  * POST — count things a browser has done, each of which it sends once:
- * `{ events: ["visited", "found-pet", "party-unlocked", "party-on", …] }`
- * (the names are TALLY_EVENTS in src/lib/stickers.ts). Names it does not know
- * are left out; a body with none it knows is a 400. Answers `{ ok: true }`.
+ * `{ count: 2, events: ["visited", "found-pet", "party-unlocked", "party-on", …] }`
+ * (the names are TALLY_EVENTS in src/lib/stickers.ts, the count TALLY_COUNT). A body
+ * for another count, or none, is from a page opened before the count began again: a
+ * 409, which that page takes as final. Names it does not know are left out; a body
+ * with none it knows is a 400. Answers `{ ok: true }`.
  */
 export const POST: APIRoute = async (ctx) => {
   let body: unknown;
@@ -28,6 +30,7 @@ export const POST: APIRoute = async (ctx) => {
   } catch {
     return json({ error: "Invalid JSON." }, 400);
   }
+  if (!tellsThisCount(body)) return json({ error: "That count is over." }, 409);
   const names = parseTally(body);
   if (!names.length) return json({ error: "Nothing to count." }, 400);
 

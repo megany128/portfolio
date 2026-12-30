@@ -19,7 +19,7 @@
   nothing from then on, and the admin's Counts page takes off what it had told
   before (leaveOut).
 */
-import { TALLY_EVENTS, type TallyEvent } from "./stickers";
+import { TALLY_COUNT, TALLY_EVENTS, type TallyEvent } from "./stickers";
 
 const ENDPOINT = "/api/club-tally";
 /* The count was begun again when the games' starts were added to it (":2"): every browser
@@ -149,7 +149,7 @@ async function send(leaving = false): Promise<void> {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ events: batch }),
+        body: JSON.stringify({ count: TALLY_COUNT, events: batch }),
         credentials: "omit",
         keepalive: leaving,
       });

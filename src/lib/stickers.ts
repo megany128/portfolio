@@ -58,3 +58,10 @@ export const TALLY_EVENTS = [
   "party-on",
 ] as const;
 export type TallyEvent = (typeof TALLY_EVENTS)[number];
+
+/**
+ * Which count the tally is on: the second, begun when the games' starts were added. A
+ * browser says which count it is telling and the server takes only this one, so a page
+ * left open from before the count began again adds nothing to it.
+ */
+export const TALLY_COUNT = 2;
