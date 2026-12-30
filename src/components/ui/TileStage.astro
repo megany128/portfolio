@@ -239,6 +239,14 @@ const uiStyle = [
       rotate: 1turn;
     }
   }
+  /* A scene that takes the whole tile, its ground painted into the clip. */
+  [data-frame="fill"] .tile__ui {
+    inset: 0;
+    aspect-ratio: auto !important;
+  }
+  [data-frame="fill"] .tile__ui :is(img, video) {
+    object-position: center;
+  }
   /* A logo, small, in the middle. */
   [data-frame="mark"] .tile__ui {
     top: 50%;

@@ -38,6 +38,8 @@ export interface Project extends TileArt {
   meta?: string;
   href?: string;
   external?: boolean;
+  /** The picture for the case study's banner, where it is not the tile's. */
+  banner?: TileArt;
 }
 
 /**
@@ -48,8 +50,9 @@ export interface Project extends TileArt {
  * phone-whole: the whole phone, in the middle, with room all round.
  * card: centred.
  * mark: a logo, small, in the middle.
+ * fill: the whole tile. The clip is a scene with its ground painted in, not one piece of UI.
  */
-export type TileFrame = "window" | "window-side" | "phone" | "phone-low" | "phone-whole" | "card" | "mark";
+export type TileFrame = "window" | "window-side" | "phone" | "phone-low" | "phone-whole" | "card" | "mark" | "fill";
 
 /** A base path ("/images/x" → x.webm + x.mp4) or the files themselves. */
 export type TileVideo = string | { mp4: string; webm?: string };
@@ -60,21 +63,27 @@ export const PROJECTS: Project[] = [
     kind: "side",
     meta: "1.3K+ stories read",
     href: "/work/lingofable",
-    image: "/images/work/tiles/variants/lingofable-r3-progress.webp",
-    video: { mp4: "/images/work/tiles/variants/lingofable-r3-progress.mp4" },
+    image: "/images/work/tiles/variants/lingofable-r4-motion2.webp",
+    video: { mp4: "/images/work/tiles/variants/lingofable-r4-motion2.mp4" },
     ground: "sage",
-    frame: "phone",
-    size: [624, 1352],
-    sides: [
-      {
-        image: "/images/work/tiles/variants/lingofable-r3-stories.webp",
-        size: [624, 1352],
-      },
-      {
-        image: "/images/work/tiles/variants/lingofable-r3-tap-word-tapped.webp",
-        size: [624, 1352],
-      },
-    ],
+    frame: "fill",
+    size: [760, 720],
+    banner: {
+      image: "/images/work/tiles/variants/lingofable-r3-progress.webp",
+      video: { mp4: "/images/work/tiles/variants/lingofable-r3-progress.mp4" },
+      frame: "phone",
+      size: [624, 1352],
+      sides: [
+        {
+          image: "/images/work/tiles/variants/lingofable-r3-stories.webp",
+          size: [624, 1352],
+        },
+        {
+          image: "/images/work/tiles/variants/lingofable-r3-tap-word-tapped.webp",
+          size: [624, 1352],
+        },
+      ],
+    },
   },
   {
     title: "Splunk",
@@ -180,6 +189,6 @@ export function artOf(href: string, grounds: Record<string, Ground | undefined> 
   const slug = href.replace(/^\/work\//, "").replace(/\/$/, "");
   const project = PROJECTS.find((p) => p.href === `/work/${slug}`);
   if (!project?.frame) return undefined;
-  const { image, video, ground, frame, size, glow, reveal, sides } = project;
-  return { image, video, ground: grounds[slug] ?? ground, frame, size, glow, reveal, sides };
+  const { image, video, frame, size, glow, reveal, sides } = project.banner ?? project;
+  return { image, video, ground: grounds[slug] ?? project.ground, frame, size, glow, reveal, sides };
 }

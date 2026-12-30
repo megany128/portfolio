@@ -92,6 +92,20 @@ const PROJECTS: Entry[] = [
     title: "Lingofable",
     round3: [
       {
+        key: "r4-flow",
+        note: "Home, a story tapped, its details, the reader, a sentence tapped",
+        frame: "phone",
+        size: SCREEN,
+        mp4Only: true,
+      },
+      {
+        key: "r4-motion2",
+        note: "Covers swiped along a shelf, one opens, a sentence tapped for its translation, a word held for its meaning",
+        frame: "fill",
+        size: [760, 720],
+        mp4Only: true,
+      },
+      {
         key: "r3-tap-word",
         note: "Reader: tap a sentence, hold a word for its meaning",
         frame: "phone",
@@ -195,7 +209,7 @@ const defaultGround = (title: string): Ground =>
             {p.round3.map((v) => (
               <li>
                 <ProjectTile
-                  title={v.key.replace(/^r3-?/, "").replace(/-/g, " ") || "Round 3"}
+                  title={v.key.replace(/^r\d-?/, "").replace(/-/g, " ") || "Round 3"}
                   image={`${base}/${p.slug}-${v.key}.webp`}
                   video={
                     v.mp4Only
