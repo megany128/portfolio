@@ -477,39 +477,20 @@ export interface PastCard {
   placements?: Partial<Record<StickerId, Placement>>;
   /** A full-card drawing (a visitor's own). */
   ink?: string;
-  /** A small doodle in the corner (the placeholder cards). */
-  drawing?: string;
 }
 
-const foundOf = (n: number) => STICKER_IDS.slice(0, n) as StickerId[];
-const DOODLE = "/images/stickers-club/doodle-heart.svg";
-/** Stand-ins for earlier visitors, for as long as there are fewer real cards than places. */
 /** The most cards from other visitors the Sticker Club page shows; the ring loops round them. */
 export const PAST_CARDS_MAX = 20;
 
-export const PLACEHOLDER_PAST: PastCard[] = [
-  { name: "rosy pearl", date: "02/08/26", color: "pink", found: foundOf(1), drawing: DOODLE },
-  { name: "snowy flower", date: "02/08/26", color: "ink", found: foundOf(3), drawing: DOODLE },
-  { name: "dreaming elf", date: "02/08/26", color: "green", found: foundOf(2), drawing: DOODLE },
-  { name: "tangerine drifter", date: "02/11/26", color: "orange", found: foundOf(4), drawing: DOODLE },
-  { name: "lovely philosophist", date: "02/14/26", color: "teal", found: foundOf(1), drawing: DOODLE },
-  { name: "quiet comet", date: "02/19/26", color: "ink", found: foundOf(2), drawing: DOODLE },
-  { name: "paper lantern", date: "02/23/26", color: "pink", found: foundOf(4), drawing: DOODLE },
-  { name: "mossy wanderer", date: "03/02/26", color: "green", found: foundOf(1), drawing: DOODLE },
-  { name: "salty breeze", date: "03/07/26", color: "teal", found: foundOf(3), drawing: DOODLE },
-  { name: "golden hour", date: "03/15/26", color: "orange", found: foundOf(2), drawing: DOODLE },
-];
-
 /**
  * The cards beside the visitor's own on the Sticker Club page: approved cards
- * from other visitors, topped up with the placeholders while there are fewer
- * than `count`. Never throws: with no database it is the placeholders.
+ * from other visitors, at most `count`. Never throws: with no database there
+ * are none.
  */
 export async function getPastCards(ctx: APIContext, count = PAST_CARDS_MAX): Promise<PastCard[]> {
-  let real: PastCard[] = [];
   try {
     const [cards, own] = await Promise.all([listPublicCards(ctx, count + 1), getOwnCard(ctx)]);
-    real = cards
+    return cards
       .filter((card) => card.pid !== own?.pid)
       .slice(0, count)
       .map((card) => ({
@@ -521,11 +502,8 @@ export async function getPastCards(ctx: APIContext, count = PAST_CARDS_MAX): Pro
         ...(card.ink ? { ink: card.ink } : {}),
       }));
   } catch {
-    real = [];
+    return [];
   }
-  // Stand-ins only fill the ring out while real cards are few.
-  const fill = Math.min(count, PLACEHOLDER_PAST.length) - real.length;
-  return [...real, ...PLACEHOLDER_PAST.slice(0, Math.max(0, fill))];
 }
 
 /* ------------------------------------------------------------------ */
