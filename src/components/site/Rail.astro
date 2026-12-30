@@ -5,6 +5,11 @@
   list: a case study's sections, with the one being read marked, or the pages
   of the design system. There the way back to the top takes the clock's place.
   It stays on screen as the page scrolls.
+
+  Above the clock is the pet's box: where he is shut in until a visitor drags
+  him out, and his home after that (Pet.astro reads `data-pet-box-floor`).
+  It is his room: a sprout in a pot at one end and his bed at the other, drawn
+  in squares like he is. He walks in front of them.
 */
 import { BIO, DEFAULT_LOCATION, WEATHER_WORDS, type WeatherKind } from "../../lib/site";
 import WeatherIcon from "../ui/WeatherIcon.astro";
@@ -90,30 +95,50 @@ function formatTime(tz: string) {
       )
     }
   </div>
-  {
-    listed ? (
-      <a class="rail__up nav-link" href="#main" data-rail-up data-cursor="grow">
-        <span class="rail__arrow" aria-hidden="true">↑</span> Back to top
-      </a>
-    ) : (
-      <p class="rail__clock">
-        {weather && (
-          <a
-            class="rail__weather"
-            href="https://open-meteo.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Weather data by Open-Meteo.com"
-            aria-label={`${WEATHER_WORDS[weather]} in ${city}. Weather data by Open-Meteo.com`}
-            data-cursor="grow"
-          >
-            <WeatherIcon kind={weather} />
-          </a>
-        )}
-        <span><time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}</span>
-      </p>
-    )
-  }
+  <div class="rail__foot">
+    <div class="rail__box" data-pet-box>
+      <svg class="rail__thing rail__thing--sprout" viewBox="0 0 16 22" shape-rendering="crispEdges" aria-hidden="true">
+        <rect class="rail__thing-leaf" x="9" y="0" width="4" height="2"></rect>
+        <rect class="rail__thing-leaf" x="3" y="2" width="4" height="2"></rect>
+        <rect class="rail__thing-leaf" x="7" y="4" width="2" height="8"></rect>
+        <rect class="rail__thing-frame" x="0" y="12" width="16" height="2"></rect>
+        <rect class="rail__thing-frame" x="2" y="14" width="12" height="8"></rect>
+      </svg>
+      <svg class="rail__thing rail__thing--bed" viewBox="0 0 46 20" shape-rendering="crispEdges" aria-hidden="true">
+        <rect class="rail__thing-frame" x="44" y="0" width="2" height="10"></rect>
+        <rect class="rail__thing-pillow" x="34" y="4" width="8" height="6"></rect>
+        <rect class="rail__thing-cover" x="2" y="6" width="30" height="4"></rect>
+        <rect class="rail__thing-frame" x="0" y="10" width="46" height="4"></rect>
+        <rect class="rail__thing-frame" x="0" y="14" width="2" height="6"></rect>
+        <rect class="rail__thing-frame" x="44" y="14" width="2" height="6"></rect>
+      </svg>
+      <div class="rail__box-floor" data-pet-box-floor></div>
+    </div>
+    {
+      listed ? (
+        <a class="rail__up nav-link" href="#main" data-rail-up data-cursor="grow">
+          <span class="rail__arrow" aria-hidden="true">↑</span> Back to top
+        </a>
+      ) : (
+        <p class="rail__clock">
+          {weather && (
+            <a
+              class="rail__weather"
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Weather data by Open-Meteo.com"
+              aria-label={`${WEATHER_WORDS[weather]} in ${city}. Weather data by Open-Meteo.com`}
+              data-cursor="grow"
+            >
+              <WeatherIcon kind={weather} />
+            </a>
+          )}
+          <span><time data-rail-clock data-tz={timeZone}>{formatTime(timeZone)}</time>, {city}</span>
+        </p>
+      )
+    }
+  </div>
 </aside>
 
 <style>
@@ -133,10 +158,9 @@ function formatTime(tz: string) {
     gap: var(--text-body--line-height);
   }
   /* The column is as tall as the page: the bio and contents stay at the top
-     of the screen and the clock at the bottom of it while the page scrolls. */
+     of the screen, and the box and the clock at the bottom of it, while the page scrolls. */
   .rail__top,
-  .rail__clock,
-  .rail__up {
+  .rail__foot {
     position: sticky;
   }
   .rail__top {
@@ -196,8 +220,54 @@ function formatTime(tz: string) {
       transition: none;
     }
   }
-  .rail__clock {
+  .rail__foot {
     bottom: var(--rail-inset);
+    /* With the pet's own layer, so what he says in there is not cut off by the page beside it. */
+    z-index: var(--z-pet);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* The pet's box: a hairline like the header's. He stands on the floor of it. */
+  .rail__box {
+    position: relative;
+    height: var(--space-16);
+    border: var(--border-hairline) solid var(--color-line);
+  }
+  .rail__box-floor {
+    position: absolute;
+    inset: auto 0 0;
+    height: 0;
+  }
+  /* His things stand on the floor, one at each end, whatever the width of the room. */
+  .rail__thing {
+    position: absolute;
+    bottom: 0;
+    display: block;
+  }
+  .rail__thing--sprout {
+    left: var(--space-2);
+    width: 16px;
+    height: 22px;
+  }
+  .rail__thing--bed {
+    right: var(--space-2);
+    width: 46px;
+    height: 20px;
+  }
+  .rail__thing-frame {
+    fill: var(--color-fill);
+  }
+  .rail__thing-cover {
+    fill: var(--color-fill-soft);
+  }
+  .rail__thing-pillow {
+    fill: var(--color-line);
+  }
+  .rail__thing-leaf {
+    fill: var(--accent);
+  }
+  .rail__clock {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -215,7 +285,6 @@ function formatTime(tz: string) {
   }
   /* The way back up: appears once the top is out of sight. */
   .rail__up {
-    bottom: var(--rail-inset);
     align-self: flex-start;
     display: inline-flex;
     gap: var(--space-2);
@@ -254,11 +323,18 @@ function formatTime(tz: string) {
       gap: var(--space-4);
     }
     .rail__top,
-    .rail__clock {
+    .rail__foot {
       position: static;
     }
+    /* The clock closes the bio, and the box comes after it. */
+    .rail__foot {
+      flex-direction: column-reverse;
+      gap: var(--space-4);
+    }
     .rail__list,
-    .rail__up {
+    .rail__up,
+    /* A long page opens on its title here, not on an empty box. */
+    .rail__foot:has(.rail__up) {
       display: none;
     }
     /* Sibling pages stay, as a row that wraps. */

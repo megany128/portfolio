@@ -27,7 +27,7 @@ export interface ClubState {
   /** Hats collected, and the one being worn. */
   hats: HatId[];
   hat: HatId | null;
-  /** The pet has been dragged out of the footer at least once. */
+  /** The pet has been dragged out of his box at least once. */
   freed: boolean;
   /** Name on the visitor's card. Null until generated. */
   name: string | null;

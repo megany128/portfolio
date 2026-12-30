@@ -1,9 +1,10 @@
 ---
 /*
   Pet — the little square fellow who lives on the site.
-  He paces the floor of the footer until a visitor drags him out; after that
-  he lives on the page: he falls, lands on ledges (`[data-pet-ledge]`) and
-  walks along whatever he stands on. He collects hats (HatSpot), gets dizzy
+  He paces his box in the sidebar (Rail.astro) until a visitor drags him out;
+  after that he lives on the page: he falls, lands on ledges (`[data-pet-ledge]`)
+  and walks along whatever he stands on, and the box is his to be put back in.
+  Until he is out, a page without the box is a page without him. He collects hats (HatSpot), gets dizzy
   when shaken, and reports being dropped on `[data-pet-drop]` elements.
   One instance persists across page navigations. Games drive him through
   `window.pet` (see src/lib/pet-api.ts).
@@ -92,11 +93,15 @@ import { HATS } from "../../lib/club";
   .pet[data-ready] {
     visibility: visible;
   }
+  /* Not let out yet, on a page that has no box for him to be in. */
+  .pet[data-away] {
+    visibility: hidden;
+  }
   .pet[data-fixed] {
     position: fixed;
   }
   /*
-    The strip he stands on once he is out of the footer: the bottom of the
+    The strip he stands on once he is out of his box: the bottom of the
     screen while the footer is out of sight, then the footer's top edge.
     Sticky, so scrolling never has to wait for a script to move him.
   */
@@ -640,13 +645,15 @@ import { HATS } from "../../lib/club";
      The words themselves are in lib/pet-lines, where the admin page can change them. */
   const FIRST = petLine("first-hello");
   const FREE = petLine("freed");
-  /* Clicked in the footer before he has ever been let out, in order. */
+  /* Clicked in his box before he has ever been let out, in order. */
   const FOOTER_CLICKS = petLines("footer-clicks");
   const FOOTER_PLEAS = petLines("footer-pleas");
   const CLICK_MILD = petLines("click-mild");
   const CLICK_MEH = petLines("click-meh");
   const CLICK_ANNOYED = petLines("click-annoyed");
   const CLICK_DONE = petLines("click-done");
+  /* Poked in his box once he has been put back in it. */
+  const CLICK_HOME = petLines("click-home");
   /* Once a visit: {nth} is the count of every poke he has ever had. */
   const POKE_COUNT = petLine("poke-count");
   const DRAG = petLines("drag");
@@ -720,7 +727,7 @@ import { HATS } from "../../lib/club";
   const HAT_OFF = petLines("hat-off");
 
   /* ── Engine ────────────────────────────────────────────────────────── */
-  type FloorKind = "footer-floor" | "footer-top" | "ledge" | "drop";
+  type FloorKind = "footer-floor" | "footer-top" | "box" | "ledge" | "drop";
   interface Floor {
     kind: FloorKind;
     el: HTMLElement | null;
@@ -745,6 +752,8 @@ import { HATS } from "../../lib/club";
     const SPEED = 34; // px a second
     const GRAVITY = 2000;
     const START_X = 56; // from the footer's left edge
+    const BOX_START_X = 24; // from his box's left wall
+    const BOX_PAD = 4; // how near a wall of his box he walks
     const EDGE = 8; // bubble's distance from the viewport edge
     const SNAP = 48; // dropped this far into a ledge, he hops onto it
     const TOSS_X = 800; // fastest he can be thrown, px a second
@@ -752,7 +761,6 @@ import { HATS } from "../../lib/club";
     const TOSS_UP = 1300; // enough to reach a perch a few hundred px up
     const TOSS_DOWN = 800;
     const TOSS_ROOM = 24; // he never leaves the top of the screen
-    const FREE_LIFT = 96; // how far above the bottom of the screen counts as out
     const JUMP_GAP = 120; // widest gap between two ledges he will jump
     const JUMP_RISE = 80; // most he will jump up or down
     const JUMP_TIME = 0.45; // seconds in the air
@@ -803,6 +811,18 @@ import { HATS } from "../../lib/club";
     let ground: Floor | null = null;
     /* The footer's floor. It stays with the footer. */
     let base: Floor | null = null;
+    /* The floor of his box in the sidebar, on a page that has one: where he is shut in until
+       he is let out, and his home after. */
+    let home: Floor | null = null;
+    /* How tall the box is inside, and where its floor was at which scroll position: it stays
+       on screen with the clock, so its place in the document moves with the page. */
+    let homeH = 0;
+    let homeY = 0;
+    let homeAt = -1;
+    /** Not let out yet, on a page with no box: he is not shown. */
+    let away = false;
+    /** Let go inside his box: its floor is the one he comes down on. */
+    let boxFall = false;
     const strips: { top: HTMLElement | null; base: HTMLElement | null } = { top: null, base: null };
     let stripX = 0;
     let freed = false;
@@ -832,7 +852,7 @@ import { HATS } from "../../lib/club";
     const grab = { x: 0, y: 0 };
     let trail: { t: number; x: number; y: number }[] = [];
     let justDragged = false;
-    let dragFromFooter = false;
+    let dragFromHome = false;
     let fromDrag = false;
     /** In the air by a hop of his own (one ledge to the next, or up into view), which he lands without a sound. */
     let hopping = false;
@@ -887,7 +907,7 @@ import { HATS } from "../../lib/club";
       null;
     let invMoving = false;
     const keys = { l: false, r: false };
-    let nav: { kind: FloorKind | null; vx: number; vy: number } | null = null;
+    let nav: { kind: FloorKind | null; vx: number; vy: number; dx: number } | null = null;
     let measureTimer = 0;
 
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
@@ -1016,25 +1036,59 @@ import { HATS } from "../../lib/club";
           zone: el.dataset.petDrop ?? "",
         });
       });
+      const boxFloor = document.querySelector<HTMLElement>("[data-pet-box-floor]");
+      if (boxFloor && visible(boxFloor)) {
+        const r = boxFloor.getBoundingClientRect();
+        if (r.width >= W + BOX_PAD * 2 + 8) {
+          const x1 = r.left + sx;
+          const x2 = r.right + sx;
+          homeH = boxFloor.parentElement?.clientHeight ?? 0;
+          homeY = r.top + sy;
+          homeAt = sy;
+          next.push({
+            kind: "box",
+            el: boxFloor,
+            y: homeY,
+            x1,
+            x2,
+            bottom: homeY,
+            ranges: [[x1 + BOX_PAD, x2 - W - BOX_PAD]],
+            zone: "",
+          });
+        }
+      }
       floors = next;
       ground = next.find((f) => f.kind === "footer-top") ?? null;
       base = next.find((f) => f.kind === "footer-floor") ?? null;
+      home = next.find((f) => f.kind === "box") ?? null;
       strips.top = document.querySelector<HTMLElement>('[data-pet-ground="top"]');
       strips.base = document.querySelector<HTMLElement>('[data-pet-ground="base"]');
       stripX = strips.base ? strips.base.getBoundingClientRect().left + sx : 0;
       syncGround();
     }
 
-    /**
-     * Where one of the two grounds is now, in document px. The footer's top
-     * edge comes up with the bottom of the screen. The footer's floor never
-     * does: shut in or put back there, the footer is where he stays.
-     */
-    const lineOf = (f: Floor) => (f === base ? footerBottom : Math.min(footerTop, window.scrollY + window.innerHeight));
+    /** Where the floor of his box is now, in document px: read again only once the page has moved. */
+    function homeLine() {
+      const sy = window.scrollY;
+      if (sy !== homeAt && home?.el) {
+        homeAt = sy;
+        homeY = home.el.getBoundingClientRect().top + sy;
+      }
+      return homeY;
+    }
 
-    /** Keeps both grounds, and him if he stands on one, level with the screen. */
+    /**
+     * Where one of the grounds is now, in document px. The footer's top edge
+     * comes up with the bottom of the screen, and his box stays on it beside
+     * the clock. The footer's floor never moves: put down there, the footer is
+     * where he stays.
+     */
+    const lineOf = (f: Floor) =>
+      f === base ? footerBottom : f === home ? homeLine() : Math.min(footerTop, window.scrollY + window.innerHeight);
+
+    /** Keeps the grounds, and him if he stands on one, level with the screen. */
     function syncGround() {
-      for (const f of [ground, base]) {
+      for (const f of [ground, base, home]) {
         if (!f) continue;
         f.y = lineOf(f);
         if (floor === f && (state === "rest" || state === "walk")) y = f.y;
@@ -1053,12 +1107,20 @@ import { HATS } from "../../lib/club";
 
     /** After a re-measure: keep him on his floor, or let him fall if it is gone. */
     function reattach() {
+      // The page has a box for him again (the window grew): he is back in it.
+      if (away) {
+        if (mode === "roam" && home) cell();
+        return;
+      }
       if (mode !== "roam" || state === "drag" || state === "glide" || state === "fall" || !floor) return;
       const now = floors.find((f) => f.kind === floor!.kind && f.el === floor!.el);
       if (now) {
         floor = now;
         y = now.y;
         x = clamp(x, Math.max(0, now.x1 - W / 2), Math.min(docW - W, now.x2 - W / 2));
+      } else if (floor.kind === "box" && !freed) {
+        // His box is gone and he has not been let out: he goes with it.
+        cell();
       } else {
         say(pick(LEDGE_FALL), 1800);
         startFall();
@@ -1084,6 +1146,7 @@ import { HATS } from "../../lib/club";
       for (const f of floors) {
         if (f === skip || cx < f.x1 || cx > f.x2 || f.y < y - 0.5) continue;
         if (f === ground && !freed) continue;
+        if (f === home && !boxFall) continue;
         if (!best || f.y < best.y || (f.y === best.y && f === ground)) best = f;
       }
       return best ?? floors[0]!;
@@ -1092,22 +1155,79 @@ import { HATS } from "../../lib/club";
     /* ── Drawing ─────────────────────────────────────────────────────── */
     function render() {
       if (!bound) return;
-      // On the ground he lives in the sticky strip, so the browser carries him
-      // as the page scrolls. He is never moved while a press holds him.
+      // On the ground he lives in the sticky strip, and in his box on its floor, so the
+      // browser carries him as the page scrolls. He is never moved while a press holds him.
       const held = (f: Floor | null, el: HTMLElement | null) => !!f && !!el && root.parentNode === el;
+      const boxEl = home?.el ?? null;
       if (!press) {
         const free = !fixed && mode === "roam" && state !== "glide";
-        const want = free && floor && floor === ground ? strips.top : null;
-        const at = held(ground, strips.top) ? strips.top : held(base, strips.base) ? strips.base : null;
+        const want = free && floor && floor === ground ? strips.top : free && floor && floor === home ? boxEl : null;
+        const at = held(ground, strips.top)
+          ? strips.top
+          : held(home, boxEl)
+            ? boxEl
+            : held(base, strips.base)
+              ? strips.base
+              : null;
         if (want !== at) (want ?? document.body).append(root);
       }
-      const on = fixed ? null : held(ground, strips.top) ? ground : held(base, strips.base) ? base : null;
-      const ox = on ? stripX : 0;
+      const on = fixed
+        ? null
+        : held(ground, strips.top)
+          ? ground
+          : held(home, boxEl)
+            ? home
+            : held(base, strips.base)
+              ? base
+              : null;
+      const ox = !on ? 0 : on === home ? on.x1 : stripX;
       const oy = on ? lineOf(on) : 0;
       root.style.transform = `translate3d(${Math.round((x - ox) * 2) / 2}px, ${Math.round((y - H - oy) * 2) / 2}px, 0)`;
       const z = !fixed && y > footerTop + 1 ? "footer" : "page";
       if (z !== zone) setZone(z);
+      // Where the rest of the site can see it (the party asks whether he can join in).
+      root.toggleAttribute("data-home", !!floor && floor === home);
       if (speaking || trayOpen) nudge();
+    }
+
+    /** His centre is inside the box. */
+    function overHome() {
+      if (!home) return false;
+      const cx = x + W / 2;
+      const cy = y - H / 2;
+      const line = lineOf(home);
+      return cx >= home.x1 && cx <= home.x2 && cy <= line && cy >= line - homeH;
+    }
+
+    function setAway(on: boolean) {
+      away = on;
+      root.toggleAttribute("data-away", on);
+    }
+
+    /**
+     * Where he is until he is let out: in his box, or nowhere on a page that has none.
+     * `dx` is how far along it he was on the page before.
+     */
+    function cell(dx = BOX_START_X) {
+      window.clearTimeout(plan);
+      vx = vy = 0;
+      state = "rest";
+      boxFall = false;
+      setWalking(false);
+      if (!home) {
+        setAway(true);
+        hush();
+        closeTray();
+        floor = base;
+        y = base?.y ?? footerBottom;
+        return;
+      }
+      setAway(false);
+      const [a, b] = rangeAt(home, home.x1 + dx);
+      floor = home;
+      x = clamp(home.x1 + dx, a, b);
+      y = home.y;
+      beginRest(rand(600, 1600));
     }
 
     function setZone(z: "footer" | "page") {
@@ -1198,7 +1318,7 @@ import { HATS } from "../../lib/club";
     }
 
     function beginWalk() {
-      if (!bound || mode !== "roam" || state !== "rest" || !floor || reduce.matches) return;
+      if (!bound || away || mode !== "roam" || state !== "rest" || !floor || reduce.matches) return;
       if (hovered || trayOpen || dizzy || press || performance.now() < holdUntil) {
         plan = window.setTimeout(beginWalk, 700);
         return;
@@ -1291,6 +1411,8 @@ import { HATS } from "../../lib/club";
     /** The page has stopped. If what he stands on has left the screen, he comes down to the bottom of it. */
     function settle() {
       if (!bound || mode !== "roam" || press || !floor || !ground || floor === ground || floor === base) return;
+      // In his box he stays, whether or not it is in sight.
+      if (floor === home) return;
       if (state !== "rest" && state !== "walk") return;
       const sy = window.scrollY;
       const gone = y - H < sy - 20 ? "above" : y - H > sy + window.innerHeight + 10 ? "below" : "";
@@ -1362,6 +1484,7 @@ import { HATS } from "../../lib/club";
         for (const f of floors) {
           if (f === skip || cx < f.x1 || cx > f.x2 || f.y < y - 0.5 || f.y > ny) continue;
           if (f === ground && !freed) continue;
+          if (f === home && !boxFall) continue;
           if (!best || f.y < best.y || (f.y === best.y && f === ground)) best = f;
         }
         if (best) return land(best);
@@ -1373,6 +1496,7 @@ import { HATS } from "../../lib/club";
     function land(f: Floor) {
       const speed = vy;
       tossed = false;
+      boxFall = false;
       y = f.y;
       vx = vy = 0;
       floor = f;
@@ -1416,13 +1540,17 @@ import { HATS } from "../../lib/club";
         beginRest(rand(500, 1200));
         if (dragged && !dizzy) {
           if (f.kind === "ledge") say(pick(LEDGE_LAND), 2200);
-          else if (line) say(pick(line));
+          else if (line === BACK_HOME) {
+            // Put back in his box: he would sooner have stayed out.
+            face("sad", 2600);
+            say(pick(line), 2600);
+          } else if (line) say(pick(line));
         }
       }
       savePos();
     }
 
-    /** Out of the footer for the first time. */
+    /** Out of his box for the first time. */
     function liberate() {
       freed = true;
       updateClub({ freed: true });
@@ -1435,7 +1563,7 @@ import { HATS } from "../../lib/club";
 
     /* ── Speech ──────────────────────────────────────────────────────── */
     function say(text: string, ms?: number, opts: { force?: boolean; hold?: boolean; aloud?: boolean } = {}) {
-      if (!bound) return;
+      if (!bound || away) return;
       const now = performance.now();
       if (!opts.force && now < lockUntil) return;
       const dur = ms ?? clamp(1200 + text.length * 60, 1800, 4200);
@@ -1502,11 +1630,11 @@ import { HATS } from "../../lib/club";
       const here = pageLines();
       // With the party on he still mostly talks about where he is, with the music now and then.
       const html = document.documentElement;
-      // Down in the footer he can hear it and cannot join in.
-      if (html.hasAttribute("data-party-playing") && zone === "footer") return [...here, ...PARTY_FOOTER, ...PARTY_FOOTER];
+      // Shut in his box he can hear it and cannot join in.
+      if (html.hasAttribute("data-party-playing") && floor === home && home) return [...here, ...PARTY_FOOTER, ...PARTY_FOOTER];
       if (html.hasAttribute("data-party-playing")) return [...here, ...here, ...IDLE, pick(PARTY), pick(PARTY)];
       if (!club.freed) return [...IDLE_FOOTER, ...here];
-      if (zone === "footer") return [...IDLE_HOME, ...here];
+      if (floor === home && home) return [...IDLE_HOME, ...here];
       const pool = floor?.kind === "ledge" ? [...LEDGE_IDLE, ...here] : [...IDLE, ...here, ...here];
       if (floor?.kind === "ledge" && floor.el?.closest("a.tile")) pool.push(...LEDGE_IDLE_TILE);
       const left = hatsLeft(club);
@@ -1575,7 +1703,7 @@ import { HATS } from "../../lib/club";
     }
 
     /* ── Faces and dizziness ─────────────────────────────────────────── */
-    function face(expression: Face) {
+    function face(expression: Face, ms = 1200) {
       if (!bound) return;
       window.clearTimeout(faceTimer);
       if (expression === "normal") delete root.dataset.face;
@@ -1584,7 +1712,7 @@ import { HATS } from "../../lib/club";
         faceTimer = window.setTimeout(() => {
           if (bound && !dizzy) delete root.dataset.face;
           else if (bound) root.dataset.face = "dizzy";
-        }, 1200);
+        }, ms);
       }
     }
 
@@ -1724,7 +1852,7 @@ import { HATS } from "../../lib/club";
            back to them; after that a click is a poke again. */
         if (isNew) remember({ wardrobe: true });
       };
-      if (!bound) return finish();
+      if (!bound || away) return finish();
 
       // He holds still to be crowned.
       holdUntil = performance.now() + DURATION_FLIGHT + 500;
@@ -1797,7 +1925,10 @@ import { HATS } from "../../lib/club";
         closeTray();
         liberate();
         say(KEY_OUT, 2800, { force: true, hold: true, aloud: true });
-        y = Math.min(footerTop, window.scrollY + window.innerHeight) - H;
+        // A hop, and he comes down through the floor of his box onto the page.
+        if (floor !== home) y = Math.min(footerTop, window.scrollY + window.innerHeight) - H;
+        skip = floor;
+        boxFall = false;
         vx = 0;
         vy = -260;
         state = "fall";
@@ -1874,14 +2005,18 @@ import { HATS } from "../../lib/club";
         });
         return;
       }
-      if (html.hasAttribute("data-party") && zone === "footer") {
-        // The party is on up there and he is stuck down here.
+      if (html.hasAttribute("data-party") && floor === home && home) {
+        // The party is on out there and he is in his box.
         say(pick(PARTY_FOOTER), undefined, { aloud: true });
       } else if (!freed) {
         // Not let out yet: the more he is clicked, the more he asks out.
         const line = footerClicks < FOOTER_CLICKS.length ? FOOTER_CLICKS[footerClicks]! : pick(FOOTER_PLEAS);
         footerClicks++;
         say(line, undefined, { aloud: true });
+      } else if (home && floor === home) {
+        // Put back in his box: he asks to come out again.
+        face("sad", 2000);
+        say(pick(CLICK_HOME), undefined, { aloud: true });
       } else if (html.hasAttribute("data-party")) {
         // With the party on he has better things to do than be poked.
         say(pick(PARTY_POKE), undefined, { aloud: true });
@@ -2047,7 +2182,7 @@ import { HATS } from "../../lib/club";
       window.clearTimeout(holdTimer);
       heldOpen = false;
       closeTray();
-      dragFromFooter = zone === "footer";
+      dragFromHome = !!floor && floor === home;
       grab.x = clamp(press.x + (fixed ? 0 : window.scrollX) - x, 0, W);
       grab.y = clamp(press.y + (fixed ? 0 : window.scrollY) - y, -H, 0);
       state = "drag";
@@ -2132,18 +2267,22 @@ import { HATS } from "../../lib/club";
       }
 
       fromDrag = true;
-      // Let go clear of the footer, and well above the bottom of the screen.
-      const high = y <= Math.min(footerTop + 1, window.scrollY + window.innerHeight - FREE_LIFT);
-      if (!freed && high) {
+      // Let go inside his box, he comes straight down onto its floor, however he was flung.
+      // Anywhere else he is out: the first time, that is him let out.
+      boxFall = overHome();
+      if (boxFall) {
+        vx = vy = 0;
+        tossed = false;
+        y = Math.min(y, lineOf(home!));
+        pending = !freed ? SO_CLOSE : dragFromHome ? DROP : BACK_HOME;
+      } else if (!freed) {
         liberate();
-      } else if (y <= footerTop + 1) {
-        pending = !freed ? SO_CLOSE : dragFromFooter ? FREE_AGAIN : DROP;
       } else {
-        pending = !dragFromFooter ? BACK_HOME : freed ? DROP : SO_CLOSE;
+        pending = dragFromHome ? FREE_AGAIN : DROP;
       }
 
       // Let go over a ledge or a drop zone: he hops up onto its edge.
-      const perch = perchUnder();
+      const perch = boxFall ? null : perchUnder();
       if (perch && y > perch.y) {
         x = clamp(x, perch.x1 - W / 2 + 1, perch.x2 - W / 2 - 1);
         if (reduce.matches) {
@@ -2199,6 +2338,8 @@ import { HATS } from "../../lib/club";
         glide = null;
         g.done();
       }
+      // A game has him: he is there to be seen, box or no box.
+      if (next !== "roam") setAway(false);
       mode = next;
       root.dataset.mode = next;
       root.removeAttribute("data-running");
@@ -2231,7 +2372,10 @@ import { HATS } from "../../lib/club";
         root.style.removeProperty("--pet-spin");
         setFixed(false);
         if (prev === "invaders") unlockShake();
-        startFall();
+        // Whatever took him before he was let out puts him back in his box, or out of
+        // sight again on a page that has none.
+        if (!freed) cell();
+        else startFall();
       }
       render();
     }
@@ -2383,7 +2527,7 @@ import { HATS } from "../../lib/club";
           JSON.stringify({
             p: location.pathname,
             k: floor.kind,
-            i: floor.el ? ledges.indexOf(floor.el) : -1,
+            i: floor.kind === "ledge" && floor.el ? ledges.indexOf(floor.el) : -1,
             x: Math.round(x),
             dx: Math.round(x - floor.x1),
           }),
@@ -2411,13 +2555,19 @@ import { HATS } from "../../lib/club";
           f = floors.find((fl) => fl.kind === "ledge" && fl.el === el);
           if (f) px = f.x1 + (saved.dx ?? 0);
         }
+        if (saved.k === "box" && home) {
+          f = home;
+          px = home.x1 + (saved.dx ?? BOX_START_X);
+        }
         f ??= byKind(saved.k === "footer-floor" ? "footer-floor" : "footer-top");
       } else {
-        f = byKind(getClub().freed ? "footer-top" : "footer-floor");
+        f = byKind("footer-top");
         px = (f?.x1 ?? 0) + START_X;
       }
-      // Until he is let out his place is the footer's floor.
-      if (!getClub().freed) f = byKind("footer-floor") ?? f;
+      placed = true;
+      // Until he is let out his place is his box.
+      if (!getClub().freed) return cell(saved?.k === "box" ? saved.dx : undefined);
+      setAway(false);
       f ??= floors[0]!;
       const [a, b] = rangeAt(f, px);
       floor = f;
@@ -2425,7 +2575,6 @@ import { HATS } from "../../lib/club";
       y = f.y;
       vx = vy = 0;
       state = "rest";
-      placed = true;
       beginRest(rand(600, 1600));
     }
 
@@ -2453,17 +2602,24 @@ import { HATS } from "../../lib/club";
       }
       if (fresh || !placed) {
         place();
+      } else if (mode === "roam" && !freed) {
+        // Not let out yet: he is in his box on this page too, or not on it at all.
+        cell(nav?.kind === "box" ? nav.dx : undefined);
+      } else if (away) {
+        // Let out in another tab while this one had no box to show him in.
+        place();
       } else if (nav && mode === "roam") {
         const f =
-          nav.kind === "footer-floor" || nav.kind === "footer-top"
+          nav.kind === "footer-floor" || nav.kind === "footer-top" || nav.kind === "box"
             ? floors.find((fl) => fl.kind === nav!.kind)
             : undefined;
         if (f) {
-          // He comes along with the footer.
+          // He comes along with the footer, or in his box.
+          if (f === home) x = f.x1 + nav.dx;
           const [a, b] = rangeAt(f, x);
           floor = f;
           y = f.y;
-          x = clamp(x, Math.min(a, x), Math.max(b, x));
+          x = f === home ? clamp(x, a, b) : clamp(x, Math.min(a, x), Math.max(b, x));
           if (state !== "walk") beginRest(rand(400, 1200));
         } else {
           // He was on something this page does not have: same spot on screen, then down.
@@ -2474,7 +2630,7 @@ import { HATS } from "../../lib/club";
       } else {
         reattach();
       }
-      if (nav || fresh) remark();
+      if ((nav || fresh) && !away) remark();
       nav = null;
       root.setAttribute("data-ready", "");
       render();
@@ -2580,7 +2736,14 @@ import { HATS } from "../../lib/club";
       floor = null;
     }
 
-    document.addEventListener("club:change", () => syncHats());
+    document.addEventListener("club:change", () => {
+      syncHats();
+      // Let out in another tab while this page was keeping him out of sight: here he is.
+      if (away && freed && mode === "roam") {
+        place();
+        render();
+      }
+    });
 
     // Party mode: he dances, a hop and a lean on every beat of the music.
     document.addEventListener("party:beat", (e) => {
@@ -2673,6 +2836,7 @@ import { HATS } from "../../lib/club";
         kind: floor?.kind ?? null,
         vx: x - (fixed ? 0 : window.scrollX),
         vy: y - (fixed ? 0 : window.scrollY),
+        dx: floor ? x - floor.x1 : 0,
       };
     });
     // A sticker found anywhere on the site rings the same small bell.

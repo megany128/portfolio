@@ -1043,8 +1043,8 @@
     } else if (toggle) {
       const next = !partyState().on;
       setParty(next);
-      // From the footer he cannot join in, and says so.
-      const stuck = document.querySelector<HTMLElement>("[data-site-pet]")?.dataset.zone === "footer";
+      // From inside his box he cannot join in, and says so.
+      const stuck = !!document.querySelector<HTMLElement>("[data-site-pet]")?.hasAttribute("data-home");
       const hello = stuck ? petLine("party-footer") : petLine("party-on");
       window.setTimeout(() => window.pet?.say(next ? hello : pickOne(OVER), 2800), 300);
     } else if (el.closest("[data-party-off]")) {

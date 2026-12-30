@@ -10,29 +10,35 @@
 */
 
 export const PET_LINES = {
-  /* ── In the footer, before he is let out ─────────────────────────── */
+  /* ── In his box, before he is let out ────────────────────────────── */
   "first-hello": ["you found me!"],
-  "footer-clicks": ["hi!", "drag me out, please", "let me out!", "can you get me out of here?", "pick me up and drag me up there"],
+  "footer-clicks": ["hi!", "drag me out, please", "let me out!", "can you get me out of here?", "pick me up and drag me out there"],
   "footer-pleas": [
     "let me out!",
     "can you get me out of here?",
     "drag me out, please",
-    "pick me up and drag me up there",
+    "pick me up and drag me out there",
     "LET ME OUT!!!",
-    "it's cramped down here",
+    "it's cramped in here",
   ],
   "idle-footer": [
     "zzz...",
     "anyone there?",
     "psst",
-    "hello? up there?",
-    "it's cramped down here",
+    "hello? out there?",
+    "it's cramped in here",
     "i can see the page from here...",
     "you could drag me out, you know",
     "megan hasn't fed me in three days",
+    "i've counted every pixel in here",
+    "nice room, right?",
+    "i made my bed!",
+    "say hi to my sprout",
+    "tick tock tick tock",
+    "wish i had a window",
   ],
-  "drag-out": ["yes! up, up!", "keep going!", "to the page!"],
-  "so-close": ["so close!", "higher! onto the page!", "almost. try again?"],
+  "drag-out": ["yes! out, out!", "keep going!", "to the page!"],
+  "so-close": ["so close!", "further! onto the page!", "almost. try again?"],
   freed: ["i'm free!!!"],
   "key-out": ["fine, i'll let myself out"],
 
@@ -41,13 +47,14 @@ export const PET_LINES = {
   "click-meh": ["still here", "again?", "hi again", "yes?", "pspsps"],
   "click-annoyed": ["why do you keep poking me?", "stop that", "okay okay", "quit it", "enough."],
   "click-done": ["rude.", "really?", "ow.", "i'm not a button", "stop!"],
+  "click-home": ["can i come out again?", "drag me out again, please", "it's lonely in here :(", "i miss the page", "pretty please?"],
   "poke-count": ["this is the {nth} time someone has poked me :("],
 
   /* ── Picked up, dropped and shaken ───────────────────────────────── */
   drag: ["where are you taking me?", "put me down!", "wheeee", "careful, careful", "oh no"],
   drop: ["phew", "back on land", "on my feet again!"],
   "free-again": ["free again!", "fresh air!", "much better"],
-  "back-home": ["back home", "cozy in here", "okay okay i'll stay"],
+  "back-home": ["aw. back in here?", "nooo, not the box", "but i liked it out there :(", "okay okay i'll stay"],
   dizzy: ["whoaa....", "ugh.", "...stars", "head spinny"],
 
   /* ── Up on something ─────────────────────────────────────────────── */
@@ -101,7 +108,15 @@ export const PET_LINES = {
     "do you ever just... walk?",
     "i've counted every pixel down here",
   ],
-  "idle-home": ["cozy in here", "just walking", "hmm"],
+  "idle-home": [
+    "it's quiet in here",
+    "hmm",
+    "i miss the page",
+    "is it fun out there?",
+    "just me and my sprout",
+    "can i come out now?",
+    "the clock is so loud",
+  ],
   "idle-ledges": ["i bet i could stand on one of those...", "try dropping me on something!"],
   "idle-pong": ["don't throw me at the side of the screen", "i bounce, you know"],
 
@@ -190,7 +205,7 @@ export const PET_LINES = {
   "club-complete": ["you found them all!!"],
 
   /* ── Sticker hints (the Sticker Club page shows these; he does not say them) ── */
-  "sticker-hint-pet": ["Someone is trapped underground!"],
+  "sticker-hint-pet": ["Someone is trapped in a box!"],
   "sticker-hint-pong": ["He's full of energy! Always bouncing off the walls."],
   "sticker-hint-invaders": ["Sproutie might have been a pepper shaker in a past life."],
   "sticker-hint-maze": ["Not every page can be found."],
@@ -322,7 +337,7 @@ export function fill(line: string, values: Record<string, string | number>): str
 /* ── What each group is, for the admin page ────────────────────────── */
 
 export const PET_SECTIONS = [
-  { id: "footer", title: "In the footer" },
+  { id: "footer", title: "In his box" },
   { id: "poke", title: "Poked" },
   { id: "carry", title: "Picked up and dropped" },
   { id: "ledge", title: "Up on something" },
@@ -366,14 +381,14 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "footer-clicks": {
     section: "footer",
     title: "First clicks",
-    when: "Clicked in the footer before he has been let out, one line per click.",
+    when: "Clicked in his box before he has been let out, one line per click.",
     how: "order",
   },
-  "footer-pleas": { section: "footer", title: "Asking to be let out", when: "Clicked in the footer after the first clicks have run out." },
-  "idle-footer": { section: "footer", title: "Waiting in the footer", when: "Now and then while he is still shut in the footer." },
+  "footer-pleas": { section: "footer", title: "Asking to be let out", when: "Clicked in his box after the first clicks have run out." },
+  "idle-footer": { section: "footer", title: "Waiting in his box", when: "Now and then while he is still shut in his box." },
   "drag-out": { section: "footer", title: "Being carried out", when: "Picked up before he has ever been let out." },
-  "so-close": { section: "footer", title: "Not quite out", when: "Dropped back before reaching the page, while still shut in." },
-  freed: { section: "footer", title: "Let out", when: "The moment he is out of the footer for the first time.", how: "single" },
+  "so-close": { section: "footer", title: "Not quite out", when: "Dropped back inside his box, while still shut in." },
+  freed: { section: "footer", title: "Let out", when: "The moment he is out of his box for the first time.", how: "single" },
   "key-out": {
     section: "footer",
     title: "Lets himself out",
@@ -389,6 +404,7 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "click-meh": { section: "poke", title: "A few pokes", when: "The third and fourth click in a row." },
   "click-annoyed": { section: "poke", title: "Too many pokes", when: "The fifth to seventh click in a row." },
   "click-done": { section: "poke", title: "Far too many pokes", when: "Every click after the seventh in a row." },
+  "click-home": { section: "poke", title: "Poked in his box", when: "Clicked in his box after he has been put back in it. He is sad there." },
   "poke-count": {
     section: "poke",
     title: "Pokes ever",
@@ -400,8 +416,8 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
 
   drag: { section: "carry", title: "Carried", when: "Picked up once he is out." },
   drop: { section: "carry", title: "Put down", when: "Set down on the page or back where he started." },
-  "free-again": { section: "carry", title: "Out again", when: "Carried from the footer up onto the page." },
-  "back-home": { section: "carry", title: "Back in the footer", when: "Carried from the page down into the footer." },
+  "free-again": { section: "carry", title: "Out again", when: "Carried out of his box onto the page, once he has been let out." },
+  "back-home": { section: "carry", title: "Back in his box", when: "Carried from the page back into his box. He is sad about it." },
   dizzy: { section: "carry", title: "Dizzy", when: "Shaken from side to side." },
 
   "ledge-land": { section: "ledge", title: "Lands on something", when: "Dropped onto a card, a picture or anything else he can stand on." },
@@ -411,7 +427,7 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "ledge-wobble": { section: "ledge", title: "The page moves", when: "The page scrolls while he is up on something." },
 
   idle: { section: "idle", title: "Walking about", when: "Now and then on any page, once he is out." },
-  "idle-home": { section: "idle", title: "Back in the footer", when: "Now and then when he has gone back into the footer." },
+  "idle-home": { section: "idle", title: "Back in his box", when: "Now and then when he has been put back in his box." },
   "idle-ledges": { section: "idle", title: "Things to stand on", when: "Now and then on a page with something he could stand on." },
   "idle-pong": { section: "idle", title: "Hinting at sprout pong", when: "Now and then until the sprout pong sticker is found." },
 
@@ -555,7 +571,7 @@ export const PET_GROUPS: Record<PetGroupId, PetGroupInfo> = {
   "party-on": { section: "party", title: "Party starts", when: "The party switch is turned on.", how: "single" },
   party: { section: "party", title: "Dancing", when: "Now and then while the music is playing." },
   "party-poke": { section: "party", title: "Poked at the party", when: "Clicked while the party is on." },
-  "party-footer": { section: "party", title: "Stuck in the footer at the party", when: "The party is on and he is down in the footer: when it starts, when he is clicked, and now and then." },
+  "party-footer": { section: "party", title: "Stuck in his box at the party", when: "The party is on and he is in his box: when it starts, when he is clicked, and now and then." },
   "party-build": { section: "party", title: "Before the drop", when: "The crowd meter fills and the drop is on its way.", how: "single" },
   "party-drop": { section: "party", title: "The drop", when: "The drop lands.", how: "single" },
   "party-over": { section: "party", title: "Party ends", when: "The party is turned off." },
