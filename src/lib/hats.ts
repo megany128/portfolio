@@ -4,12 +4,15 @@
   the sides. `fill` names a colour from Hat.astro, so a hat can be recoloured
   where its own colour would vanish (pink on the pink footer).
 */
-/** Hats the pet can wear. `secret` hats do not count towards the hats sticker. */
+/**
+ * Hats the pet can wear. `secret` hats do not count towards the hats sticker.
+ * `page` names where the hat lies waiting (its HatSpot), for the admin's counts.
+ */
 export const HATS = [
-  { id: "sprout", name: "Sprout", secret: false },
-  { id: "party", name: "Party hat", secret: false },
-  { id: "bucket", name: "Yellow hat", secret: false },
-  { id: "wizard", name: "Wizard hat", secret: true },
+  { id: "sprout", name: "Sprout", secret: false, page: "Home" },
+  { id: "party", name: "Party hat", secret: false, page: "Case studies" },
+  { id: "bucket", name: "Yellow hat", secret: false, page: "About" },
+  { id: "wizard", name: "Wizard hat", secret: true, page: "Design system, Colour" },
 ] as const;
 export type HatId = (typeof HATS)[number]["id"];
 export const HAT_IDS = HATS.map((h) => h.id) as HatId[];

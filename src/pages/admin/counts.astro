@@ -15,11 +15,16 @@ import { STICKERS, type TallyEvent } from "../../lib/stickers";
 
 export const prerender = false;
 
-/** `art`: the sticker's picture. `hat`: the hat, drawn. */
-const ROWS: { id: TallyEvent | "cards"; label: string; art?: string; hat?: HatId }[] = [
+/** `art`: the sticker's picture (`eyes`: the pet's, which the picture leaves to the page). `hat`: the hat, drawn. */
+const ROWS: { id: TallyEvent | "cards"; label: string; art?: string; eyes?: boolean; hat?: HatId }[] = [
   { id: "visited", label: "Visitors" },
-  ...STICKERS.map((s) => ({ id: `found-${s.id}` as const, label: `Found ${s.name.replace(/^The/, "the")}`, art: s.art })),
-  ...HATS.map((h) => ({ id: `hat-${h.id}` as const, label: `Found the ${h.name.toLowerCase()}`, hat: h.id })),
+  ...STICKERS.map((s) => ({
+    id: `found-${s.id}` as const,
+    label: `Found ${s.name.replace(/^The/, "the")}`,
+    art: s.art,
+    eyes: s.id === "pet",
+  })),
+  ...HATS.map((h) => ({ id: `hat-${h.id}` as const, label: `Found the ${h.name.toLowerCase()} (${h.page})`, hat: h.id })),
   { id: "party-unlocked", label: "Unlocked party mode" },
   { id: "party-on", label: "Turned the party on" },
   { id: "cards", label: "Cards saved, since the launch" },
@@ -48,7 +53,14 @@ const ROWS: { id: TallyEvent | "cards"; label: string; art?: string; hat?: HatId
               <th scope="row">
                 <span class="counts__what">
                   <span class="counts__pic">
-                    {row.art && <img src={row.art} alt="" />}
+                    {row.art && !row.eyes && <img src={row.art} alt="" />}
+                    {row.art && row.eyes && (
+                      <span class="counts__pet">
+                        <img src={row.art} alt="" />
+                        <span class="counts__eye counts__eye--l" />
+                        <span class="counts__eye counts__eye--r" />
+                      </span>
+                    )}
                     {row.hat && <Hat hat={row.hat} />}
                   </span>
                   {row.label}
@@ -115,6 +127,31 @@ const ROWS: { id: TallyEvent | "cards"; label: string; art?: string; hat?: HatId
   .counts__pic img {
     max-width: 100%;
     max-height: 100%;
+  }
+  /* The pet sticker is its picture plus two square eyes, placed as Sticker.astro places them. */
+  .counts__pet {
+    position: relative;
+    display: block;
+    height: 100%;
+  }
+  .counts__pet img {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 100%;
+  }
+  .counts__eye {
+    position: absolute;
+    top: 37.55%;
+    width: 11.554%;
+    height: 10.09%;
+    background: var(--color-paper);
+  }
+  .counts__eye--l {
+    left: 28.82%;
+  }
+  .counts__eye--r {
+    left: 59.63%;
   }
   .counts__table tbody td {
     padding-left: var(--space-4);
