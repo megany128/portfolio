@@ -907,6 +907,15 @@ export async function addTally(ctx: APIContext, names: TallyEvent[]): Promise<vo
   ]);
 }
 
+/** Take one off each of these counts: a browser of Megan's own had added them. */
+export async function removeTally(ctx: APIContext, names: TallyEvent[]): Promise<void> {
+  if (!names.length) return;
+  const d = db(ctx);
+  await d.batch(
+    names.map((name) => d.prepare(`UPDATE counters SET value = MAX(0, value - 1) WHERE key = ?`).bind(tallyKey(name)))
+  );
+}
+
 export interface Tally {
   counts: Record<TallyEvent, number>;
   /** When counting began, or null before the first count. */

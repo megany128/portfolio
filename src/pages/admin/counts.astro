@@ -1,17 +1,25 @@
 ---
 /*
   Counts — how far visitors get in the Sticker Club: how many browsers came,
-  found each sticker, earned the party switch and turned the party on, each
-  browser counted once (src/lib/club-tally.ts), beside how many cards are saved.
+  found each sticker, collected each hat, earned the party switch and turned
+  the party on, each browser counted once (src/lib/club-tally.ts), beside how
+  many cards are saved. Each sticker and hat is shown beside its count.
+
+  Megan is not a visitor: the browser this page is opened in is taken off the
+  counts, what it had told and the card it saved, and tells nothing after.
 */
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import Hat from "../../components/ui/Hat.astro";
+import { HATS, type HatId } from "../../lib/hats";
 import { STICKERS, type TallyEvent } from "../../lib/stickers";
 
 export const prerender = false;
 
-const ROWS: { id: TallyEvent | "cards"; label: string }[] = [
+/** `art`: the sticker's picture. `hat`: the hat, drawn. */
+const ROWS: { id: TallyEvent | "cards"; label: string; art?: string; hat?: HatId }[] = [
   { id: "visited", label: "Visitors" },
-  ...STICKERS.map((s) => ({ id: `found-${s.id}` as const, label: `Found ${s.name.replace(/^The/, "the")}` })),
+  ...STICKERS.map((s) => ({ id: `found-${s.id}` as const, label: `Found ${s.name.replace(/^The/, "the")}`, art: s.art })),
+  ...HATS.map((h) => ({ id: `hat-${h.id}` as const, label: `Found the ${h.name.toLowerCase()}`, hat: h.id })),
   { id: "party-unlocked", label: "Unlocked party mode" },
   { id: "party-on", label: "Turned the party on" },
   { id: "cards", label: "Cards saved, since the launch" },
@@ -37,7 +45,15 @@ const ROWS: { id: TallyEvent | "cards"; label: string }[] = [
         {
           ROWS.map((row) => (
             <tr data-count={row.id}>
-              <th scope="row">{row.label}</th>
+              <th scope="row">
+                <span class="counts__what">
+                  <span class="counts__pic">
+                    {row.art && <img src={row.art} alt="" />}
+                    {row.hat && <Hat hat={row.hat} />}
+                  </span>
+                  {row.label}
+                </span>
+              </th>
               <td class="c-ink" data-count-n>
                 –
               </td>
@@ -81,6 +97,25 @@ const ROWS: { id: TallyEvent | "cards"; label: string }[] = [
   .counts__table tbody th {
     color: var(--color-mute);
   }
+  .counts__what {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  /* Every row keeps the room, so the words line up whether or not there is a picture. */
+  .counts__pic {
+    --pet-w: calc(var(--space-4) * 2);
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--space-6) * 2);
+    height: calc(var(--space-4) * 2);
+  }
+  .counts__pic img {
+    max-width: 100%;
+    max-height: 100%;
+  }
   .counts__table tbody td {
     padding-left: var(--space-4);
     font-variant-numeric: tabular-nums;
@@ -95,6 +130,7 @@ const ROWS: { id: TallyEvent | "cards"; label: string }[] = [
 
 <script>
   import { api, Unauthorized, whenSignedIn } from "../../scripts/admin/auth";
+  import { countedStill, leaveOut } from "../../lib/club-tally";
 
   type Tally = { counts: Record<string, number>; since: number | null; cards: number };
 
@@ -113,16 +149,22 @@ const ROWS: { id: TallyEvent | "cards"; label: string }[] = [
       row.querySelector<HTMLElement>("[data-count-share]")!.textContent = share;
     }
     note.textContent = tally.since
-      ? `Each browser is counted once. Counting began on ${new Date(tally.since).toLocaleDateString(undefined, { dateStyle: "long" })}.`
-      : "Nothing has been counted yet. Each browser is counted once.";
+      ? `Each browser is counted once, apart from this one. Counting began on ${new Date(tally.since).toLocaleDateString(undefined, { dateStyle: "long" })}.`
+      : "Nothing has been counted yet. Each browser is counted once, apart from this one.";
   }
 
   whenSignedIn(async () => {
+    // What this browser had told as a visitor comes off first, once.
+    const mine = leaveOut();
     try {
-      const res = await api("/api/admin/club-tally");
+      const res = mine.length
+        ? await api("/api/admin/club-tally", { method: "POST", body: JSON.stringify({ events: mine }) })
+        : await api("/api/admin/club-tally");
       if (!res.ok) throw new Error();
       show((await res.json()) as Tally);
     } catch (error) {
+      // Not seen to come off: it is asked again the next time the page opens.
+      if (mine.length) countedStill();
       if (error instanceof Unauthorized) throw error;
       note.textContent = "The counts could not be loaded. Reload the page to try again.";
     }
