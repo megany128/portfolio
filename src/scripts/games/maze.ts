@@ -43,6 +43,7 @@
 */
 import { findSticker } from "../../lib/club";
 import { play } from "../../lib/sound";
+import { mazeMusic, type MazeMusic } from "../../lib/maze-music";
 import { petLine, petLines } from "../../lib/pet-lines";
 import { claim, pet, reducedMotion, release, token } from "./session";
 
@@ -852,6 +853,25 @@ export function startMaze(): boolean {
     }
   }
 
+  /* Music, for as long as he is in the dark: it starts with the first key or tap (a browser
+     plays nothing before one), gives way to the party's own, and stops as the sticker is
+     found, so that the bell for it rings in the quiet. */
+  let music: MazeMusic | null = null;
+  function tune() {
+    const html = document.documentElement;
+    const want =
+      (phase === "play" || phase === "caught") && !html.hasAttribute("data-party-playing") && !html.hasAttribute("data-sound-off");
+    if (want && !music) music = mazeMusic();
+    else if (!want && music) {
+      music.stop(phase === "found" ? 0.5 : 1.2);
+      music = null;
+    }
+  }
+  signal.addEventListener("abort", () => {
+    music?.stop(0.4);
+    music = null;
+  });
+
   /** How far the nearest bug is, on screen, and whether it is after him. */
   function nearestBug() {
     let best = Infinity;
@@ -902,6 +922,7 @@ export function startMaze(): boolean {
 
   /* ── A frame ──────────────────────────────────────────────────────── */
   function step(dt: number, now: number) {
+    tune();
     const lightWas = light;
     if (reduce) light = lightTo;
     else light += (lightTo - light) * Math.min(1, dt * (phase === "found" ? 3.2 : 7));
@@ -1013,6 +1034,8 @@ export function startMaze(): boolean {
     dirty = true; // the bugs never stand still
 
     const bug = nearestBug();
+    // One after him is heard in the music from two lights off, and more the nearer it gets.
+    music?.chase(bug.hunting ? 1 - bug.d / (light * 2) : 0);
     if (bug.d < light * 0.8 && !saidBugs) {
       saidBugs = true;
       saidAt = walked;
@@ -1069,6 +1092,7 @@ export function startMaze(): boolean {
   function caught(now: number) {
     phase = "caught";
     phaseAt = now;
+    music?.chase(0);
     dazed = true;
     catches++;
     vx = vy = 0;

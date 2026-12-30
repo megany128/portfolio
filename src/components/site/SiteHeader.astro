@@ -1,7 +1,8 @@
 ---
 /*
   SiteHeader — wordmark, the three sections, and at the right the switch for
-  party mode (locked until every sticker is found) and a link to the resume.
+  party mode (locked until every sticker is found), the one for the site's
+  sounds, and a link to the resume.
   The Sticker Club link turns accent and gains a dot when a sticker has been
   found but not yet seen (html[data-club-unseen], set by the sticker store).
 */
@@ -59,6 +60,17 @@ const Tag = specimen ? "div" : "header";
           <span class="party-toggle__track" aria-hidden="true">
             <span class="party-toggle__thumb" />
           </span>
+        </button>
+      )
+    }
+    {
+      !specimen && (
+        <button class="icon-link sound-toggle" type="button" aria-pressed="true" aria-label="Sound" data-sound-toggle data-cursor="grow">
+          <svg class="sound-toggle__icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1.5 5.75h3L8.5 2.5v11l-4-3.25h-3z" />
+            <path class="sound-toggle__on" d="M10.75 5.5a3.4 3.4 0 0 1 0 5M12.75 3.5a6.2 6.2 0 0 1 0 9" />
+            <path class="sound-toggle__off" d="M11 6l3.75 4M14.75 6 11 10" />
+          </svg>
         </button>
       )
     }
@@ -128,6 +140,26 @@ const Tag = specimen ? "div" : "header";
     display: flex;
     align-items: center;
     gap: var(--space-4);
+  }
+  /* Sound: a speaker, its waves struck out while the site is silent. */
+  .sound-toggle__icon {
+    width: var(--space-4);
+    height: var(--space-4);
+    fill: currentColor;
+  }
+  .sound-toggle__on,
+  .sound-toggle__off {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+  }
+  .sound-toggle__off,
+  :global(html[data-sound-off]) .sound-toggle__on {
+    display: none;
+  }
+  :global(html[data-sound-off]) .sound-toggle__off {
+    display: inline;
   }
   /* Party mode: a small switch, always there. Until every sticker is found it is grey and
      does nothing but say so (Party.astro); found, it takes the visitor's colour and works. */
@@ -237,3 +269,28 @@ const Tag = specimen ? "div" : "header";
     }
   }
 </style>
+
+<script>
+  /* The sound switch. The choice is kept by lib/sound and shown from <html data-sound-off>,
+     which the page sets before it draws; this keeps the button's own state in step with it. */
+  import { play, setSound, soundOn } from "../../lib/sound";
+  import { partyState, togglePlay } from "../../lib/party";
+
+  const sync = () => {
+    const on = soundOn();
+    document.querySelectorAll<HTMLElement>("[data-sound-toggle]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-label", on ? "Sound, on" : "Sound, off");
+    });
+  };
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest("[data-sound-toggle]")) return;
+    const on = !soundOn();
+    setSound(on);
+    sync();
+    // Back on, it says so. Off means everything: the party's music stops with the rest.
+    if (on) play("hat");
+    else if (partyState().playing) togglePlay();
+  });
+  document.addEventListener("astro:page-load", sync);
+</script>

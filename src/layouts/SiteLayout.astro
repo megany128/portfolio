@@ -71,9 +71,9 @@ const canonicalUrl = new URL(canonical ?? Astro.url.pathname, Astro.site).href;
 const ogImageUrl = new URL(image, Astro.site).href;
 
 /* Runs before first paint so the accent never flashes. A visitor keeps the
-   accent they were dealt. It also raises the unseen-sticker and party-mode
-   flags, so neither pops in after the page has drawn. */
-const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS)};function apply(){var a=null;try{a=localStorage.getItem(K)}catch(e){}if(A.indexOf(a)<0){a=A[Math.floor(Math.random()*A.length)];try{localStorage.setItem(K,a)}catch(e){}}document.documentElement.dataset.accent=a;var u=false;try{var c=JSON.parse(localStorage.getItem("club:v1")||"{}");u=(c.found||[]).some(function(i){return (c.seen||[]).indexOf(i)<0})}catch(e){}document.documentElement.toggleAttribute("data-club-unseen",u);var p=false,o=false;try{var f=(JSON.parse(localStorage.getItem("club:v1")||"{}").found)||[];p=${JSON.stringify([...STICKER_IDS])}.every(function(i){return f.indexOf(i)>=0});o=p&&localStorage.getItem("site:party")==="on"}catch(e){}document.documentElement.toggleAttribute("data-party-unlocked",p);document.documentElement.toggleAttribute("data-party",o)}apply();document.addEventListener("astro:after-swap",apply)})();`;
+   accent they were dealt. It also raises the unseen-sticker, party-mode and
+   sound-off flags, so none of them pops in after the page has drawn. */
+const accentScript = `(function(){var K="site:accent",A=${JSON.stringify(ACCENTS)};function apply(){var a=null;try{a=localStorage.getItem(K)}catch(e){}if(A.indexOf(a)<0){a=A[Math.floor(Math.random()*A.length)];try{localStorage.setItem(K,a)}catch(e){}}document.documentElement.dataset.accent=a;var u=false;try{var c=JSON.parse(localStorage.getItem("club:v1")||"{}");u=(c.found||[]).some(function(i){return (c.seen||[]).indexOf(i)<0})}catch(e){}document.documentElement.toggleAttribute("data-club-unseen",u);var p=false,o=false;try{var f=(JSON.parse(localStorage.getItem("club:v1")||"{}").found)||[];p=${JSON.stringify([...STICKER_IDS])}.every(function(i){return f.indexOf(i)>=0});o=p&&localStorage.getItem("site:party")==="on"}catch(e){}document.documentElement.toggleAttribute("data-party-unlocked",p);document.documentElement.toggleAttribute("data-party",o);var q=false;try{q=localStorage.getItem("site:sound")==="off"}catch(e){}document.documentElement.toggleAttribute("data-sound-off",q)}apply();document.addEventListener("astro:after-swap",apply)})();`;
 ---
 
 <!doctype html>
