@@ -4,6 +4,7 @@
   page navigation clean up.
 */
 import type { PetApi } from "../../lib/pet-api";
+import { tally } from "../../lib/club-tally";
 
 export type GameId = "invaders" | "pong" | "maze";
 
@@ -20,6 +21,15 @@ export function claim(id: GameId, quit: () => void): boolean {
   if (active) return false;
   active = { id, quit };
   return true;
+}
+
+const begun = new Set<GameId>();
+
+/** Counts that this browser started a game, whether or not it goes on to win the sticker. */
+export function played(id: GameId) {
+  if (begun.has(id)) return;
+  begun.add(id);
+  tally([`played-${id}`]);
 }
 
 /** Swap what quitting means as a game moves from playing to its results. */

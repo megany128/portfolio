@@ -45,7 +45,7 @@ import { findSticker } from "../../lib/club";
 import { play } from "../../lib/sound";
 import { mazeMusic, type MazeMusic } from "../../lib/maze-music";
 import { petLine, petLines } from "../../lib/pet-lines";
-import { claim, pet, reducedMotion, release, token } from "./session";
+import { claim, pet, played, reducedMotion, release, token } from "./session";
 
 const STICKER_ART = "/images/stickers-club/lost.svg";
 /** Drawn width over height of the sticker art. */
@@ -999,6 +999,8 @@ export function startMaze(): boolean {
     if (vx || vy) move(vx * dt, vy * dt, want.x, want.y, dt, pace);
     const moved = Math.abs(x - x0) > 0.01 || Math.abs(y - y0) > 0.01;
     if (moved) {
+      // Landing on the page is not playing: walking him into the maze is.
+      played("maze");
       walked += dt;
       if (Math.abs(x - x0) > 0.2) facing = x > x0 ? 1 : -1;
     }

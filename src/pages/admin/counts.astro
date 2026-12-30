@@ -1,7 +1,7 @@
 ---
 /*
   Counts — how far visitors get in the Sticker Club: how many browsers came,
-  found each sticker, collected each hat, earned the party switch and turned
+  found each sticker, started each game, collected each hat, earned the party switch and turned
   the party on, each browser counted once (src/lib/club-tally.ts), beside how
   many cards are saved. Each sticker and hat is shown beside its count.
 
@@ -11,19 +11,20 @@
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Hat from "../../components/ui/Hat.astro";
 import { HATS, type HatId } from "../../lib/hats";
-import { STICKERS, type TallyEvent } from "../../lib/stickers";
+import { GAME_IDS, STICKERS, type TallyEvent } from "../../lib/stickers";
 
 export const prerender = false;
 
 /** `art`: the sticker's picture (`eyes`: the pet's, which the picture leaves to the page). `hat`: the hat, drawn. */
+const GAMES: readonly string[] = GAME_IDS;
+const lower = (name: string) => name.replace(/^The/, "the");
 const ROWS: { id: TallyEvent | "cards"; label: string; art?: string; eyes?: boolean; hat?: HatId }[] = [
   { id: "visited", label: "Visitors" },
-  ...STICKERS.map((s) => ({
-    id: `found-${s.id}` as const,
-    label: `Found ${s.name.replace(/^The/, "the")}`,
-    art: s.art,
-    eyes: s.id === "pet",
-  })),
+  /* A game's sticker follows how many started the game. */
+  ...STICKERS.flatMap((s) => [
+    ...(GAMES.includes(s.id) ? [{ id: `played-${s.id}` as TallyEvent, label: `Started ${lower(s.name)}`, art: s.art }] : []),
+    { id: `found-${s.id}` as const, label: `Found ${lower(s.name)}`, art: s.art, eyes: s.id === "pet" },
+  ]),
   ...HATS.map((h) => ({ id: `hat-${h.id}` as const, label: `Found the ${h.name.toLowerCase()} (${h.page})`, hat: h.id })),
   { id: "party-unlocked", label: "Unlocked party mode" },
   { id: "party-on", label: "Turned the party on" },

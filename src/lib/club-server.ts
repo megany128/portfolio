@@ -875,13 +875,15 @@ export async function approveAllPending(ctx: APIContext): Promise<number> {
 /*
  * How many browsers came, found each sticker, earned the party switch and
  * turned the party on. Each browser reports each of these once
- * (src/lib/club-tally.ts); they are kept in `counters` as club_<name>, with
- * club_since holding when the first one arrived (Unix epoch milliseconds).
+ * (src/lib/club-tally.ts); they are kept in `counters` as club2_<name>, with
+ * club2_since holding when the first one arrived (Unix epoch milliseconds).
  * Unlike the cards, this counts visitors who never open the Sticker Club page.
  */
 
-const tallyKey = (name: TallyEvent) => `club_${name.replace(/-/g, "_")}`;
-const TALLY_SINCE = "club_since";
+/* The second count: it was begun again when the games' starts were added, so every row
+   covers the same visitors. The first is still there as club_<name>, no longer read or added to. */
+const tallyKey = (name: TallyEvent) => `club2_${name.replace(/-/g, "_")}`;
+const TALLY_SINCE = "club2_since";
 
 /** The names in a posted body that are things the tally counts, each once. */
 export function parseTally(body: unknown): TallyEvent[] {

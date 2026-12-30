@@ -5,7 +5,7 @@
   Only those names are sent: nothing about the visitor, and no cookie is set.
   Client only.
 
-  What has been told is remembered in this browser ("club:told"), so a visitor
+  What has been told is remembered in this browser ("club:told:2"), so a visitor
   who was here before the counting began is counted on their next visit.
 
   Nothing is counted twice. A thing is marked as told before it is sent, with
@@ -22,7 +22,10 @@
 import { TALLY_EVENTS, type TallyEvent } from "./stickers";
 
 const ENDPOINT = "/api/club-tally";
-const TOLD_KEY = "club:told";
+/* The count was begun again when the games' starts were added to it (":2"): every browser
+   tells what is true of it once more, under this name, and the server keeps the new counts
+   apart from the old (club2_ in club-server). */
+const TOLD_KEY = "club:told:2";
 /** Set in a browser of Megan's own: "1" while what it told is still counted, "off" once that is taken off. */
 const OWN_KEY = "club:own";
 /** Where the admin pages keep their sign-in (src/scripts/admin/auth.ts). */
