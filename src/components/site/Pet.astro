@@ -4,7 +4,7 @@
   He paces his box in the sidebar (Rail.astro) until a visitor drags him out;
   after that he lives on the page: he falls, lands on ledges (`[data-pet-ledge]`)
   and walks along whatever he stands on, and the box is his to be put back in.
-  Until he is out, a page without the box is a page without him. He collects hats (HatSpot), gets dizzy
+  While he is in it, a page without the box is a page without him. He collects hats (HatSpot), gets dizzy
   when shaken, and reports being dropped on `[data-pet-drop]` elements.
   One instance persists across page navigations. Games drive him through
   `window.pet` (see src/lib/pet-api.ts).
@@ -819,8 +819,12 @@ import { HATS } from "../../lib/club";
     let homeH = 0;
     let homeY = 0;
     let homeAt = -1;
-    /** Not let out yet, on a page with no box: he is not shown. */
+    /** In his box, on a page with no box: he is not shown. */
     let away = false;
+    /** How far along his box he is, kept while a page has no box to show him in. */
+    let homeDx = BOX_START_X;
+    /** He was in his box when a game took him: that is where it puts him back. */
+    let wasBoxed = false;
     /** Let go inside his box: its floor is the one he comes down on. */
     let boxFall = false;
     const strips: { top: HTMLElement | null; base: HTMLElement | null } = { top: null, base: null };
@@ -1109,7 +1113,7 @@ import { HATS } from "../../lib/club";
     function reattach() {
       // The page has a box for him again (the window grew): he is back in it.
       if (away) {
-        if (mode === "roam" && home) cell();
+        if (mode === "roam" && home) cell(homeDx);
         return;
       }
       if (mode !== "roam" || state === "drag" || state === "glide" || state === "fall" || !floor) return;
@@ -1118,9 +1122,9 @@ import { HATS } from "../../lib/club";
         floor = now;
         y = now.y;
         x = clamp(x, Math.max(0, now.x1 - W / 2), Math.min(docW - W, now.x2 - W / 2));
-      } else if (floor.kind === "box" && !freed) {
-        // His box is gone and he has not been let out: he goes with it.
-        cell();
+      } else if (floor.kind === "box") {
+        // His box is gone (the window shrank): he goes with it.
+        cell(x - floor.x1);
       } else {
         say(pick(LEDGE_FALL), 1800);
         startFall();
@@ -1205,10 +1209,11 @@ import { HATS } from "../../lib/club";
     }
 
     /**
-     * Where he is until he is let out: in his box, or nowhere on a page that has none.
+     * Where he is while he is in his box: in it, or nowhere on a page that has none.
      * `dx` is how far along it he was on the page before.
      */
     function cell(dx = BOX_START_X) {
+      homeDx = dx;
       window.clearTimeout(plan);
       vx = vy = 0;
       state = "rest";
@@ -2338,6 +2343,11 @@ import { HATS } from "../../lib/club";
         glide = null;
         g.done();
       }
+      if (prev === "roam") {
+        wasBoxed = away || (!!home && floor === home);
+        // Where in his box he was standing, so that is where he is put back.
+        if (home && floor === home) homeDx = x - home.x1;
+      }
       // A game has him: he is there to be seen, box or no box.
       if (next !== "roam") setAway(false);
       mode = next;
@@ -2372,10 +2382,11 @@ import { HATS } from "../../lib/club";
         root.style.removeProperty("--pet-spin");
         setFixed(false);
         if (prev === "invaders") unlockShake();
-        // Whatever took him before he was let out puts him back in his box, or out of
-        // sight again on a page that has none.
-        if (!freed) cell();
+        // Whatever took him from his box puts him back in it, or out of sight again
+        // on a page that has none.
+        if (!freed || wasBoxed) cell(homeDx);
         else startFall();
+        wasBoxed = false;
       }
       render();
     }
@@ -2519,17 +2530,18 @@ import { HATS } from "../../lib/club";
 
     /* ── Where he is, across pages ───────────────────────────────────── */
     function savePos() {
-      if (!bound || mode !== "roam" || !floor) return;
+      if (!bound || mode !== "roam" || (!floor && !away)) return;
       try {
         const ledges = Array.from(document.querySelectorAll("[data-pet-ledge]"));
         sessionStorage.setItem(
           POS_KEY,
           JSON.stringify({
             p: location.pathname,
-            k: floor.kind,
-            i: floor.kind === "ledge" && floor.el ? ledges.indexOf(floor.el) : -1,
+            // Out of sight on a page with no box, he is still in his box.
+            k: away || !floor ? "box" : floor.kind,
+            i: !away && floor?.kind === "ledge" && floor.el ? ledges.indexOf(floor.el) : -1,
             x: Math.round(x),
-            dx: Math.round(x - floor.x1),
+            dx: Math.round(away || !floor ? homeDx : x - floor.x1),
           }),
         );
       } catch {
@@ -2537,8 +2549,8 @@ import { HATS } from "../../lib/club";
       }
     }
 
-    /** First placement after a full page load. */
-    function place() {
+    /** First placement after a full page load. `out` shows him even though his box is not on this page. */
+    function place(out = false) {
       let saved: { p?: string; k?: string; i?: number; x?: number; dx?: number } | null = null;
       try {
         saved = JSON.parse(sessionStorage.getItem(POS_KEY) || "null");
@@ -2565,8 +2577,8 @@ import { HATS } from "../../lib/club";
         px = (f?.x1 ?? 0) + START_X;
       }
       placed = true;
-      // Until he is let out his place is his box.
-      if (!getClub().freed) return cell(saved?.k === "box" ? saved.dx : undefined);
+      // Until he is let out his place is his box, and so it is if that is where he was left.
+      if (!getClub().freed || (!out && saved?.k === "box" && !home)) return cell(saved?.k === "box" ? saved.dx : undefined);
       setAway(false);
       f ??= floors[0]!;
       const [a, b] = rangeAt(f, px);
@@ -2602,12 +2614,9 @@ import { HATS } from "../../lib/club";
       }
       if (fresh || !placed) {
         place();
-      } else if (mode === "roam" && !freed) {
-        // Not let out yet: he is in his box on this page too, or not on it at all.
-        cell(nav?.kind === "box" ? nav.dx : undefined);
-      } else if (away) {
-        // Let out in another tab while this one had no box to show him in.
-        place();
+      } else if (mode === "roam" && (!freed || away || nav?.kind === "box" || (!!home && floor === home))) {
+        // In his box, let out yet or not: he is in it on this page too, or not on the page at all.
+        cell(nav?.kind === "box" ? nav.dx : homeDx);
       } else if (nav && mode === "roam") {
         const f =
           nav.kind === "footer-floor" || nav.kind === "footer-top" || nav.kind === "box"
@@ -2737,10 +2746,11 @@ import { HATS } from "../../lib/club";
     }
 
     document.addEventListener("club:change", () => {
+      const was = freed;
       syncHats();
       // Let out in another tab while this page was keeping him out of sight: here he is.
-      if (away && freed && mode === "roam") {
-        place();
+      if (!was && freed && away && mode === "roam") {
+        place(true);
         render();
       }
     });
@@ -2833,10 +2843,10 @@ import { HATS } from "../../lib/club";
       endPress();
       closeTray();
       nav = {
-        kind: floor?.kind ?? null,
+        kind: away ? "box" : (floor?.kind ?? null),
         vx: x - (fixed ? 0 : window.scrollX),
         vy: y - (fixed ? 0 : window.scrollY),
-        dx: floor ? x - floor.x1 : 0,
+        dx: away ? homeDx : floor ? x - floor.x1 : 0,
       };
     });
     // A sticker found anywhere on the site rings the same small bell.
