@@ -12,7 +12,7 @@ import { getPastCards } from "../lib/club-server";
 
 export const prerender = false;
 
-/* Earlier visitors: approved cards, topped up with stand-ins while there are few. */
+/* Earlier visitors: their approved cards. */
 const PAST = await getPastCards(Astro);
 ---
 
@@ -49,7 +49,6 @@ const PAST = await getPastCards(Astro);
                 color={p.color}
                 found={p.found}
                 placements={p.placements}
-                drawing={p.drawing}
                 ink={p.ink}
               />
             </li>
