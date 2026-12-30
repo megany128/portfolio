@@ -7,7 +7,11 @@
   Drawings that are only a plain mark (a dot, a tick, a straight line) are
   approved without being shown: nothing can be said with them. So is an
   approved card that has only had such a mark added. A line at the top says
-  how many, and can take that back.
+  how many, and View lays them out under it, each with a Reject of its own.
+
+  A card with no name typed and nothing drawn has nothing on it to judge: it
+  is approved the same way, uncounted, and in the Approved list it is one
+  short line with no buttons.
 
   Approve and reject act at once on screen and are sent a few seconds later,
   which is what lets the last one be undone exactly.
@@ -31,6 +35,14 @@ export const prerender = false;
       <span data-q-note-text></span>
       <button class="link-inline" type="button" data-q-note-undo hidden>Undo</button>
     </p>
+
+    <div class="q-auto" data-q-auto hidden>
+      <p class="q-note t-body" role="status">
+        <span data-q-auto-text></span>
+        <button class="link-inline" type="button" aria-expanded="false" aria-controls="q-auto-list" data-q-auto-view>View</button>
+      </p>
+      <ol class="q-list" id="q-auto-list" data-q-auto-list hidden></ol>
+    </div>
 
     <ol class="q-list" data-q-list></ol>
 
@@ -75,8 +87,21 @@ export const prerender = false;
     color: var(--color-ink);
   }
   .q-note[hidden],
-  .q-empty[hidden] {
+  .q-empty[hidden],
+  .q-auto[hidden] {
     display: none;
+  }
+  /* The cards approved unseen open straight under the line that counts them. */
+  .q-auto {
+    display: flex;
+    flex-direction: column;
+  }
+  .q-auto > .q-list {
+    border-top: 0;
+  }
+  /* The list below draws the line that ends these. */
+  .q-auto > .q-list > :last-child {
+    border-bottom: 0;
   }
   /* The same button again where a long list ends. */
   .q-end {
@@ -108,6 +133,10 @@ export const prerender = false;
   /* A name with no drawing needs no room for one. */
   .q-row[data-plain] {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* Nothing on the card and nothing to do about it: one short line. */
+  .q-row[data-blank] {
+    padding-block: var(--space-2);
   }
   /* The drawing is white ink made for a card: it lies on the card's colour, nothing else. */
   .q-draw {
@@ -160,9 +189,11 @@ export const prerender = false;
   /** Something done on screen and not yet sent: Undo takes it back whole. */
   interface Op {
     action: Action;
-    cards: { card: AdminCard; index: number }[];
+    /** `unseen`: where the card also stood among those approved unseen, when it was acted on in a list. */
+    cards: { card: AdminCard; index: number; unseen?: { card: AdminCard; index: number } }[];
     timer: number;
-    auto: boolean;
+    /** The cards came from the ones approved unseen, and go back there. */
+    peek: boolean;
   }
 
   /* An old address of the location form. */
@@ -174,10 +205,8 @@ export const prerender = false;
   const ASKS_AT_ONCE = 3;
   /** How long an approval or rejection can be undone before it is sent. */
   const UNDO_MS = 6000;
-  /** Plain marks approved unseen can be taken back for longer: nobody watched them go. */
-  const AUTO_UNDO_MS = 20000;
-  /** Cards she took back from an automatic approval: they are hers to judge from then on. */
-  const KEEP_KEY = "admin:cards-keep";
+  /** The most cards one approval may name (the server's ADMIN_ACTION_MAX). */
+  const KEYS_PER_SEND = 200;
 
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const list = $("[data-q-list]");
@@ -186,6 +215,10 @@ export const prerender = false;
   const note = $("[data-q-note]");
   const noteText = $("[data-q-note-text]");
   const noteUndo = $<HTMLButtonElement>("[data-q-note-undo]");
+  const auto = $("[data-q-auto]");
+  const autoText = $("[data-q-auto-text]");
+  const autoView = $<HTMLButtonElement>("[data-q-auto-view]");
+  const autoList = $("[data-q-auto-list]");
   const empty = $("[data-q-empty]");
   const more = $<HTMLButtonElement>("[data-q-more]");
   const approveAlls = [...document.querySelectorAll<HTMLButtonElement>("[data-q-approve-all]")];
@@ -201,12 +234,11 @@ export const prerender = false;
   /** When the card each kept drawing belongs to was sent in: a card sent in again has a drawing nobody has looked at. */
   const drawnAt = new Map<string, number>();
 
-  const keep = new Set<string>();
-  try {
-    for (const key of JSON.parse(sessionStorage.getItem(KEEP_KEY) ?? "[]") as string[]) keep.add(key);
-  } catch {
-    /* Nothing kept. */
-  }
+  /** The cards approved unseen on this visit, newest first: View shows them. */
+  let unseen: AdminCard[] = [];
+  let unseenOpen = false;
+  /** Cards already put up for approval unseen: one not taken then is hers to judge. */
+  const tried = new Set<string>();
 
   /* ── Reading ─────────────────────────────────────────────────────── */
 
@@ -390,13 +422,13 @@ export const prerender = false;
 
   /**
    * Whether a waiting card has nothing new on it worth a look. The name must be
-   * a generated one or the one already approved. The drawing must be a plain
-   * mark, or the approved drawing with no more than a plain mark added to it
-   * (or with some of it taken away).
+   * a generated one or the one already approved. The drawing, if there is one,
+   * must be a plain mark, or the approved drawing with no more than a plain
+   * mark added to it (or with some of it taken away).
    */
   async function nothingToSee(card: AdminCard): Promise<boolean> {
     if (card.nameEdited && !(card.resubmitted && !card.nameChanged)) return false;
-    if (!card.hasDrawing) return card.resubmitted;
+    if (!card.hasDrawing) return true;
     const url = drawings.get(card.key);
     const now = url ? await inkOf(url) : null;
     if (!now) return false;
@@ -417,22 +449,45 @@ export const prerender = false;
       const data = (await res.json()) as { drawings: Record<string, string> };
       for (const [key, url] of Object.entries(data.drawings)) approved.set(key, url);
     }
-    const plain: { card: AdminCard; index: number }[] = [];
-    for (const [index, card] of cards.entries()) {
-      if (keep.has(card.key)) continue;
-      if (await nothingToSee(card)) plain.push({ card, index });
+    const plain: AdminCard[] = [];
+    for (const card of cards) {
+      if (tried.has(card.key)) continue;
+      if (await nothingToSee(card)) plain.push(card);
     }
     if (!plain.length) return;
-    cards = cards.filter((c) => !plain.some((p) => p.card.key === c.key));
-    if (counts) counts = { ...counts, pending: Math.max(0, counts.pending - plain.length) };
-    queue({ action: "approve", cards: plain, auto: true });
+    const done = new Set<string>();
+    for (let i = 0; i < plain.length; i += KEYS_PER_SEND) {
+      const part = plain.slice(i, i + KEYS_PER_SEND);
+      for (const card of part) tried.add(card.key);
+      try {
+        const res = await api("/api/admin/club-cards", {
+          method: "POST",
+          body: JSON.stringify({
+            action: "approve",
+            keys: part.map((c) => c.key),
+            // A card changed since it was read here is not approved: it stays waiting.
+            seen: Object.fromEntries(part.map((c) => [c.key, c.at])),
+          }),
+        });
+        if (!res.ok) continue;
+        const data = (await res.json()) as { done: string[]; counts: AdminCounts };
+        counts = data.counts;
+        for (const key of data.done) done.add(key);
+      } catch (error) {
+        if (error instanceof Unauthorized) throw error;
+        // Not saved: these stay in the list, to be judged by hand.
+      }
+    }
+    // Only a drawing is worth a look afterwards: a card with none goes uncounted.
+    unseen = [...plain.filter((c) => done.has(c.key) && c.hasDrawing), ...unseen];
+    cards = cards.filter((c) => !done.has(c.key));
   }
 
   /* ── Acting ──────────────────────────────────────────────────────── */
 
   function queue(next: Omit<Op, "timer">) {
     if (op) void send();
-    op = { ...next, timer: window.setTimeout(() => void send(), next.auto ? AUTO_UNDO_MS : UNDO_MS) };
+    op = { ...next, timer: window.setTimeout(() => void send(), UNDO_MS) };
     say();
   }
 
@@ -456,7 +511,7 @@ export const prerender = false;
       const data = (await res.json()) as { done: string[]; counts: AdminCounts };
       counts = data.counts;
       if (!op) note.hidden = true;
-      if (data.done.length < sending.cards.length && status === "pending" && !keepalive) {
+      if (data.done.length < sending.cards.length && status === "pending" && !sending.peek && !keepalive) {
         cards = [];
         await load();
         return;
@@ -473,10 +528,14 @@ export const prerender = false;
   }
 
   function restore(from: Op) {
+    const into = from.peek ? unseen : cards;
     for (const { card, index } of [...from.cards].sort((a, b) => a.index - b.index)) {
-      if (!cards.some((c) => c.key === card.key)) cards.splice(Math.min(index, cards.length), 0, card);
+      if (!into.some((c) => c.key === card.key)) into.splice(Math.min(index, into.length), 0, card);
     }
-    if (counts && status === "pending") counts = { ...counts, pending: counts.pending + from.cards.length };
+    for (const { unseen: was } of from.cards) {
+      if (was && !unseen.some((c) => c.key === was.card.key)) unseen.splice(Math.min(was.index, unseen.length), 0, was.card);
+    }
+    if (counts && status === "pending" && !from.peek) counts = { ...counts, pending: counts.pending + from.cards.length };
     draw();
   }
 
@@ -485,24 +544,21 @@ export const prerender = false;
     if (!last) return;
     op = null;
     window.clearTimeout(last.timer);
-    if (last.auto) {
-      for (const { card } of last.cards) keep.add(card.key);
-      try {
-        sessionStorage.setItem(KEEP_KEY, JSON.stringify([...keep]));
-      } catch {
-        /* They are kept for this page only. */
-      }
-    }
     restore(last);
     note.hidden = true;
   }
 
-  function act(action: Action, key: string) {
-    const index = cards.findIndex((c) => c.key === key);
+  /** `peek`: the card is one of those approved unseen, not one in the list. */
+  function act(action: Action, key: string, peek = false) {
+    const from = peek ? unseen : cards;
+    const index = from.findIndex((c) => c.key === key);
     if (index < 0) return;
-    const [card] = cards.splice(index, 1);
-    if (counts && status === "pending") counts = { ...counts, pending: Math.max(0, counts.pending - 1) };
-    queue({ action, cards: [{ card: card!, index }], auto: false });
+    const [card] = from.splice(index, 1);
+    if (counts && status === "pending" && !peek) counts = { ...counts, pending: Math.max(0, counts.pending - 1) };
+    // Rejected from the Approved list: it is no longer one of those approved unseen either.
+    const at = peek ? -1 : unseen.findIndex((c) => c.key === key);
+    const was = at < 0 ? undefined : { card: unseen.splice(at, 1)[0]!, index: at };
+    queue({ action, cards: [{ card: card!, index, unseen: was }], peek });
     draw();
   }
 
@@ -511,10 +567,9 @@ export const prerender = false;
   function say() {
     if (!op) return;
     const n = op.cards.length;
-    const who = n === 1 ? (op.cards[0]!.card.nameEdited ? `“${op.cards[0]!.card.name}”` : "The drawing") : `${n} cards`;
-    noteText.textContent = op.auto
-      ? `${n} ${n === 1 ? "card" : "cards"} with only a line or a dot approved without review.`
-      : `${who} ${op.action === "approve" ? "approved" : op.action === "reject" ? "rejected" : "sent back to waiting"}.`;
+    const one = op.cards[0]!.card;
+    const who = n > 1 ? `${n} cards` : one.nameEdited ? `“${one.name}”` : one.hasDrawing ? "The drawing" : "The card";
+    noteText.textContent = `${who} ${op.action === "approve" ? "approved" : op.action === "reject" ? "rejected" : "sent back to waiting"}.`;
     noteUndo.hidden = false;
     note.hidden = false;
   }
@@ -539,7 +594,8 @@ export const prerender = false;
     return el;
   };
 
-  function row(card: AdminCard) {
+  /** `peek`: a card approved unseen, shown for a look: all there is to do is reject it. */
+  function row(card: AdminCard, peek = false) {
     const li = document.createElement("li");
     li.className = "q-row";
     const url = card.hasDrawing ? drawings.get(card.key) : undefined;
@@ -566,14 +622,22 @@ export const prerender = false;
     }
     const when = document.createElement("p");
     when.className = "c-mute";
-    when.textContent = [card.nameEdited ? "" : "Drawing only", ago(card.at), card.source === "v1" ? "old site" : ""].filter(Boolean).join(" · ");
+    // What the visitor left to the card: a made-up name says nothing of them.
+    const made = card.nameEdited ? "" : card.hasDrawing ? "Drawing only" : "No name or drawing";
+    when.textContent = [made, ago(card.at), card.source === "v1" ? "old site" : ""].filter(Boolean).join(" · ");
     what.append(when);
     li.append(what);
 
+    /* An approved card with nothing on it has nothing to judge. One still waiting (its approval
+       did not go through) or rejected keeps its buttons. */
+    if (!card.nameEdited && !card.hasDrawing && status === "approved") {
+      li.dataset.blank = "";
+      return li;
+    }
     const acts = document.createElement("div");
     acts.className = "q-acts";
-    if (status !== "approved") acts.append(button("Approve", "approve", card.key, true));
-    if (status !== "rejected") acts.append(button("Reject", "reject", card.key));
+    if (status !== "approved" && !peek) acts.append(button("Approve", "approve", card.key, true));
+    if (status !== "rejected" || peek) acts.append(button("Reject", "reject", card.key));
     li.append(acts);
     return li;
   }
@@ -589,7 +653,14 @@ export const prerender = false;
       btn.hidden = status !== "pending" || cards.length < (i ? 5 : 2);
       btn.textContent = `Approve all ${waiting || ""}`.trim();
     });
-    list.replaceChildren(...cards.map(row));
+    list.replaceChildren(...cards.map((card) => row(card)));
+    const n = unseen.length;
+    auto.hidden = status !== "pending" || !n;
+    autoText.textContent = `${n} ${n === 1 ? "card" : "cards"} with only a line or a dot approved without review.`;
+    autoView.textContent = unseenOpen ? "Hide" : "View";
+    autoView.setAttribute("aria-expanded", String(unseenOpen));
+    autoList.hidden = !unseenOpen;
+    autoList.replaceChildren(...(unseenOpen ? unseen.map((card) => row(card, true)) : []));
     empty.hidden = cards.length > 0;
     empty.textContent =
       status === "pending" ? "Every card has been looked at." : status === "approved" ? "No card has been approved yet." : "No card has been rejected.";
@@ -624,7 +695,11 @@ export const prerender = false;
     const el = event.target instanceof Element ? event.target : null;
     if (!el) return;
     const actBtn = el.closest<HTMLElement>("[data-q-act]");
-    if (actBtn) return act(actBtn.dataset.qAct as Action, actBtn.dataset.qKey!);
+    if (actBtn) return act(actBtn.dataset.qAct as Action, actBtn.dataset.qKey!, !!actBtn.closest("[data-q-auto-list]"));
+    if (el.closest("[data-q-auto-view]")) {
+      unseenOpen = !unseenOpen;
+      return draw();
+    }
     if (el.closest("[data-q-note-undo]")) return undo();
     const to = el.closest<HTMLElement>("[data-q-show]")?.dataset.qShow as ClubStatus | undefined;
     if (to) return void show(to);
@@ -632,7 +707,8 @@ export const prerender = false;
       /* The server counts Sticker Club cards only (the earlier site's all come with the first
          page), and still holds the ones acted on here but not yet sent. */
       const club = cards.filter((c) => c.source === "club").length;
-      const unsent = op ? op.cards.filter((c) => c.card.source === "club").length : 0;
+      // One rejected under View is approved there, not waiting: it is not among them.
+      const unsent = op && !op.peek ? op.cards.filter((c) => c.card.source === "club").length : 0;
       return void load(club + unsent).catch((error) => {
         if (!(error instanceof Unauthorized)) fail();
       });
