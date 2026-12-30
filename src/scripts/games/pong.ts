@@ -14,7 +14,7 @@
 import { findSticker } from "../../lib/club";
 import { play } from "../../lib/sound";
 import { petLine, petLines } from "../../lib/pet-lines";
-import { announceGameOver, claim, pet, reducedMotion, release, setQuit, token } from "./session";
+import { announceGameOver, claim, pet, played, reducedMotion, release, setQuit, token } from "./session";
 
 type Side = "left" | "right";
 const other = (s: Side): Side => (s === "left" ? "right" : "left");
@@ -61,6 +61,7 @@ export function startPong(hit: { side: Side; y: number; speed: number; vy?: numb
   const p = pet();
   if (!root || !p) return;
   if (!claim("pong", () => {})) return;
+  played("pong");
 
   const find = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const paddleEls: Record<Side, HTMLElement> = {

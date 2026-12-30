@@ -9,7 +9,7 @@
 */
 import { findSticker } from "../../lib/club";
 import { openResults } from "./leaderboard";
-import { announceGameOver, claim, pet, reducedMotion, release, setQuit, token } from "./session";
+import { announceGameOver, claim, pet, played, reducedMotion, release, setQuit, token } from "./session";
 import { play } from "../../lib/sound";
 import { fill, petLine } from "../../lib/pet-lines";
 
@@ -191,6 +191,7 @@ export function startInvaders() {
   const ctx = canvas?.getContext("2d");
   if (!root || !canvas || !ctx) return;
   if (!claim("invaders", () => {})) return;
+  played("invaders");
 
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-invaders-${name}]`)!;
   const scoreEl = find("score");

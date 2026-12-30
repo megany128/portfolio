@@ -3,7 +3,7 @@
   One source of truth for the pet, the header dot and the Sticker Club page.
   Client only: call from <script>, never from frontmatter.
 */
-import { STICKER_IDS, type StickerId } from "./stickers";
+import { GAME_IDS, STICKER_IDS, type StickerId } from "./stickers";
 import { syncCard } from "./club-sync";
 import { tally } from "./club-tally";
 import { HATS, HAT_IDS, type HatId } from "./hats";
@@ -121,6 +121,8 @@ function tallyClub(state: ClubState) {
   tally([
     "visited",
     ...state.found.map((id) => `found-${id}` as const),
+    // A game's sticker was won in the game: whoever has it started it, even before starts were counted.
+    ...GAME_IDS.filter((id) => state.found.includes(id)).map((id) => `played-${id}` as const),
     ...state.hats.map((id) => `hat-${id}` as const),
     ...(STICKER_IDS.every((id) => state.found.includes(id)) ? (["party-unlocked"] as const) : []),
   ]);
