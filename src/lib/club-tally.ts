@@ -6,8 +6,14 @@
   Client only.
 
   What has been told is remembered in this browser ("club:told"), so a visitor
-  who was here before the counting began is counted on their next visit, and
-  nobody is counted twice.
+  who was here before the counting began is counted on their next visit.
+
+  Nothing is counted twice. A thing is marked as told before it is sent, with
+  no other tab of this browser marking at the same moment, and the mark is
+  taken back if the send is seen to fail. So two tabs never send the same
+  thing, and a send made as the page goes away, whose answer nobody is left to
+  read, is not made again on the next visit. The price: such a parting send
+  that never arrives is not counted at all.
 */
 import { TALLY_EVENTS, type TallyEvent } from "./stickers";
 
@@ -39,13 +45,40 @@ function told(): Set<TallyEvent> {
   return all;
 }
 
-function remember(names: TallyEvent[]) {
-  names.forEach((name) => toldHere.add(name));
+function keep(all: Set<TallyEvent>) {
   try {
-    localStorage.setItem(TOLD_KEY, JSON.stringify([...told()]));
+    localStorage.setItem(TOLD_KEY, JSON.stringify([...all]));
   } catch {
     /* Private mode: remembered for this page only. */
   }
+}
+
+function remember(names: TallyEvent[]) {
+  names.forEach((name) => toldHere.add(name));
+  keep(told());
+}
+
+function forget(names: TallyEvent[]) {
+  names.forEach((name) => toldHere.delete(name));
+  const all = told();
+  names.forEach((name) => all.delete(name));
+  keep(all);
+}
+
+/** Runs `job` while no other tab of this browser runs its own, where the browser can promise that. */
+function alone<T>(job: () => T): Promise<T> {
+  return "locks" in navigator
+    ? (navigator.locks.request("club-tally", async () => job()) as Promise<T>)
+    : Promise.resolve(job());
+}
+
+/** Takes what is due and not yet told, and marks it told: from here no other page sends it. */
+function claim(): TallyEvent[] {
+  const done = told();
+  const batch = [...due].filter((name) => !done.has(name));
+  due.clear();
+  if (batch.length) remember(batch);
+  return batch;
 }
 
 function schedule(wait: number) {
@@ -54,35 +87,36 @@ function schedule(wait: number) {
 }
 
 async function send(leaving = false): Promise<void> {
-  if (sending) return;
-  // Another tab may have told some of these since they were noted.
-  const done = told();
-  for (const name of due) if (done.has(name)) due.delete(name);
-  if (!due.size) return;
-  const batch = [...due];
-  let settled = false;
+  if (sending || !due.size) return;
   sending = true;
-  try {
-    const res = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ events: batch }),
-      credentials: "omit",
-      keepalive: leaving,
-    });
-    // Counted, or refused for what it is: either way it is not sent again.
-    settled = res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429);
-  } catch {
-    /* Offline, or the page went away mid-request: it is tried again. */
-  } finally {
-    sending = false;
+  // A page going away cannot wait its turn: it claims at once, which is one
+  // read and one write with nothing in between.
+  const batch = leaving ? claim() : await alone(claim);
+  /* Settled: counted, or refused for what it is. Either way it is not sent again. */
+  let settled = !batch.length;
+  if (batch.length) {
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ events: batch }),
+        credentials: "omit",
+        keepalive: leaving,
+      });
+      settled = res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429);
+    } catch {
+      /* Offline: it is tried again. */
+    }
   }
+  sending = false;
   if (settled) {
     misses = 0;
-    remember(batch);
-    batch.forEach((name) => due.delete(name));
+    // Noted while this one was on its way.
     if (due.size) schedule(QUIET_MS);
   } else {
+    // Seen to fail: the mark comes off, and it waits its turn again.
+    forget(batch);
+    batch.forEach((name) => due.add(name));
     schedule(Math.min(RETRY_MS * 2 ** misses++, RETRY_MAX_MS));
   }
 }
