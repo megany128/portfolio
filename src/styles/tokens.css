@@ -88,6 +88,10 @@
 
   /* ── Layout measures (all on the 8/4 grid) ─────────────────────────── */
   --page-pad: 24px; /* left/right page margin */
+  --frame-w: 1440px; /* the site stops growing here: wider screens gain margin on both sides */
+  /* The page margin once the frame is reached. A percentage of the box it pads, so it is
+     only for the inline padding of a block as wide as the window. */
+  --page-edge: max(var(--page-pad), calc((100% - var(--frame-w)) / 2 + var(--page-pad)));
   --header-h: 61px; /* the header: 20 above and below one 20px line, and its hairline */
   --rail-w: 208px; /* bio column */
   --rail-gap: 48px; /* bio column → content */
