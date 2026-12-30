@@ -7,6 +7,7 @@
 import SiteLayout from "../layouts/SiteLayout.astro";
 import StickerCard from "../components/club/StickerCard.astro";
 import Sticker from "../components/club/Sticker.astro";
+import Icon from "../components/ui/Icon.astro";
 import { STICKER_IDS, type StickerId } from "../lib/stickers";
 import { getPastCards } from "../lib/club-server";
 
@@ -29,6 +30,9 @@ const PAST = await getPastCards(Astro);
       <p class="club__sub t-aside c-mute">
         <span data-club-sub></span>
         <button class="link-inline hit" type="button" data-club-hint hidden>Give me a hint</button>
+        <button class="club__again icon-link" type="button" aria-label="Show another hint" data-club-again hidden>
+          <Icon name="rotate" />
+        </button>
       </p>
     </header>
 
@@ -138,6 +142,15 @@ const PAST = await getPastCards(Astro);
   }
   .club__sub button {
     font: inherit;
+  }
+  /* After a hint, the way to another: it sits on the hint's own line. */
+  .club__again {
+    display: inline-flex;
+    margin-left: var(--space-1);
+    vertical-align: middle;
+  }
+  .club__again[hidden] {
+    display: none;
   }
 
   .club__stage {
@@ -504,6 +517,7 @@ const PAST = await getPastCards(Astro);
     const subWrap = root.querySelector<HTMLElement>(".club__sub")!;
     const sub = root.querySelector<HTMLElement>("[data-club-sub]")!;
     const hintBtn = root.querySelector<HTMLButtonElement>("[data-club-hint]")!;
+    const againBtn = root.querySelector<HTMLButtonElement>("[data-club-again]")!;
     const stage = root.querySelector<HTMLElement>("[data-club-stage]")!;
     const main = root.querySelector<HTMLElement>("[data-club-main]")!;
     const card = main.querySelector<HTMLElement>("[data-sticker-card]")!;
@@ -561,7 +575,14 @@ const PAST = await getPastCards(Astro);
     };
     park();
 
-    hintBtn.hidden = mode !== "count" && mode !== "empty";
+    /* The very first sticker, just found: under the headline is the way to the next hint,
+       at once, where a later one has a line of words. */
+    const first = state.found.length === 1 && fresh.length > 0;
+    /* Both are set each time: a sticker found with the page open starts it over (see below),
+       and what the last time left on show, a hint and the way to another, is put away. */
+    hintBtn.textContent = first ? "Reveal the next hint" : "Give me a hint";
+    hintBtn.hidden = !first && mode !== "count" && mode !== "empty";
+    againBtn.hidden = true;
     /* With no card yet there is no row: earlier visitors' cards hang in a space to look around in,
        as many as it takes to fill it, going round the ones there are. */
     const field = root.querySelector<HTMLElement>("[data-club-field]");
@@ -596,23 +617,47 @@ const PAST = await getPastCards(Astro);
                 "Poke around my portfolio to find more :)",
               ]
             : [`You’ve found ${found}/${total} stickers`, ""];
+    /* Once a hint has been asked for it stays: the words under the headline are left alone. */
+    let hinted = false;
+    const say = (found: number, news: number) => {
+      const [head, under] = headline(found, news);
+      title.textContent = head;
+      if (!hinted) sub.textContent = first ? "" : under;
+    };
     /* With one still on its way the words are those of a moment ago, if there was a card then. */
     const waiting = carried && state.found.length > 1;
-    [title.textContent, sub.textContent] = waiting
-      ? headline(state.found.length - 1, fresh.length - 1)
-      : headline(state.found.length, fresh.length);
+    if (waiting) say(state.found.length - 1, fresh.length - 1);
+    else say(state.found.length, fresh.length);
 
+    /* The stickers still to find, and the one the hint on show is about. With another
+       still to find there is a way to its hint beside this one; with none, there is not. */
+    const toFind = () => STICKER_IDS.filter((id) => !getClub().found.includes(id));
+    let hintOf: StickerId | null = null;
+    const showHint = (id: StickerId) => {
+      hinted = true;
+      hintOf = id;
+      subWrap.setAttribute("data-swapping", "");
+      later(() => {
+        hintBtn.hidden = true;
+        sub.textContent = `Hint: ${petLine(`sticker-hint-${id}`)}`;
+        againBtn.hidden = toFind().length < 2;
+        subWrap.removeAttribute("data-swapping");
+      }, 160);
+    };
     hintBtn.addEventListener(
       "click",
       () => {
-        const next = STICKER_IDS.find((id) => !getClub().found.includes(id));
-        if (!next) return;
-        subWrap.setAttribute("data-swapping", "");
-        later(() => {
-          hintBtn.hidden = true;
-          sub.textContent = `Hint: ${petLine(`sticker-hint-${next}`)}`;
-          subWrap.removeAttribute("data-swapping");
-        }, 160);
+        const next = toFind()[0];
+        if (next) showHint(next);
+      },
+      { signal },
+    );
+    againBtn.addEventListener(
+      "click",
+      () => {
+        const left = toFind();
+        if (left.length < 2) return;
+        showHint(left[(left.indexOf(hintOf!) + 1) % left.length]!);
       },
       { signal },
     );
@@ -2119,12 +2164,12 @@ const PAST = await getPastCards(Astro);
               const copy = root.querySelector<HTMLElement>("[data-club-copy]");
               copy?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT }).finished.then(
                 () => {
-                  [title.textContent, sub.textContent] = headline(state.found.length, fresh.length);
+                  say(state.found.length, fresh.length);
                   copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE_OUT });
                 },
                 () => undefined,
               );
-            } else [title.textContent, sub.textContent] = headline(state.found.length, fresh.length);
+            } else say(state.found.length, fresh.length);
             if (mode === "all") later(celebrate, 240);
           }),
         landed + 300,
