@@ -351,7 +351,7 @@ export type ScoreEntry = { name: string; score: number };
 export const SCORE_NAME_MAX = 24;
 export const SCORE_MAX = 100_000;
 /** Leaderboard size returned by the API. */
-export const TOP_SCORES = 10;
+export const TOP_SCORES = 5;
 /** Rows kept per game; anything ranked below this is pruned on insert so the
  *  table (and the rank count) stays bounded however many scores are posted. */
 const SCORES_KEPT_PER_GAME = 1000;

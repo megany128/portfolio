@@ -1,5 +1,5 @@
 /*
-  The results panel a game ends on: the score, the top ten, a name field with
+  The results panel a game ends on: the score, the top five, a name field with
   Save under it, "Play again" and a cross to close. Save is the main button
   while there is a score to save; after that "Play again" is. A person is on
   the board once: someone already there is not asked again, and a better score
@@ -143,11 +143,25 @@ export function openResults(opts: ResultsOptions): () => void {
     return li;
   }
 
+  /** Stands for the ranks left out between the top five and the visitor's own row. */
+  function gap() {
+    const li = document.createElement("li");
+    li.className = "game-results__row game-results__gap";
+    li.setAttribute("aria-hidden", "true");
+    const span = document.createElement("span");
+    span.className = "game-results__rank t-body";
+    span.textContent = "…";
+    li.append(span);
+    return li;
+  }
+
   /** `own` is the visitor's one entry: their best score, which an earlier run may have set. */
   function showBoard(scores: ScoreEntry[], own?: OwnEntry) {
     board.replaceChildren(...scores.map((entry, i) => row(i + 1, entry, own?.rank === i + 1)));
-    // Saved, but below the top ten: show the visitor's own row under it.
+    // Saved, but below the top five: show the visitor's own row under it,
+    // after a gap when there are ranks between that the list leaves out.
     if (own && own.rank > scores.length) {
+      if (own.rank > scores.length + 1) board.append(gap());
       board.append(row(own.rank, { name: own.name, score: own.score }, true));
     }
     board.hidden = board.childElementCount === 0;

@@ -24,7 +24,7 @@ function text(message: string, status: number): Response {
   return new Response(message, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** GET ?game=invaders|trivia → { scores: [{ name, score }], own } : the top 10, and the
+/** GET ?game=invaders|trivia → { scores: [{ name, score }], own } : the top 5, and the
  *  entry this browser already has ({ name, score, rank }), or null. */
 export async function GET(ctx: APIContext) {
   const game = ctx.url.searchParams.get("game");
