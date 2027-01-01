@@ -412,7 +412,7 @@ const PUBLIC_CACHE_NAME = "club-cards";
 /** What the drawing of one approved version is kept under at the edge. */
 export const drawingCacheId = (pid: string, version: number | string) => `club:${pid}:${version}`;
 
-/** Approved cards, the ones with a drawing first, then newest first. */
+/** Approved cards: the ones with the most stickers first, then the ones with a drawing, then newest. */
 export async function listPublicCards(ctx: APIContext, limit = 12): Promise<PublicCard[]> {
   const n = Math.max(1, Math.min(PUBLIC_CARDS_MAX, Math.round(limit) || 12));
   // One list is kept, the longest anyone may ask for, and cut to length.
@@ -425,7 +425,7 @@ export async function listPublicCards(ctx: APIContext, limit = 12): Promise<Publ
           `SELECT pid, live_name, issued, color, found, placements, live_has_drawing, live_at
              FROM club_cards
             WHERE live_at IS NOT NULL
-            ORDER BY live_has_drawing DESC, live_at DESC
+            ORDER BY found_count DESC, live_has_drawing DESC, live_at DESC
             LIMIT ?`
         )
         .bind(PUBLIC_CARDS_MAX)

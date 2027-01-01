@@ -183,7 +183,7 @@ if (typeof window !== "undefined") {
   });
 }
 
-/** Approved cards from other visitors, drawn ones first, then newest first. */
+/** Approved cards from other visitors: most stickers first, then drawn ones, then newest. */
 export async function fetchApprovedCards(limit = 12): Promise<PublicCard[]> {
   try {
     const res = await fetch(`/api/club-cards?limit=${Math.round(limit)}`);
