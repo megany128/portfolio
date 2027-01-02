@@ -5,8 +5,8 @@ export const prerender = false;
 
 /**
  * GET ?limit=1–24 → `{ cards: [{ pid, name, date, color, found, ink }] }`.
- * Approved Sticker Club cards: the ones with the most stickers first, then the
- * ones with a drawing, then newest. `ink` is the address of the drawing (a PNG), or null.
+ * Approved Sticker Club cards, mixed by how many stickers they have: cards with
+ * all four come up most often. `ink` is the address of the drawing (a PNG), or null.
  */
 export const GET: APIRoute = async (ctx) => {
   const asked = Number(ctx.url.searchParams.get("limit"));

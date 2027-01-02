@@ -446,7 +446,29 @@ const PUBLIC_CACHE_NAME = "club-cards";
 /** What the drawing of one approved version is kept under at the edge. */
 export const drawingCacheId = (pid: string, version: number | string) => `club:${pid}:${version}`;
 
-/** Approved cards: the ones with the most stickers first, then the ones with a drawing, then newest. */
+/**
+ * Whose turn it is in the public list, by how many stickers the card has. Two
+ * places in five go to cards with all four; the rest are shared out evenly.
+ */
+const PUBLIC_MIX = [4, 3, 4, 2, 1] as const;
+const PUBLIC_MIX_COUNTS = [...new Set<number>(PUBLIC_MIX)];
+
+type PublicRow = {
+  pid: string;
+  live_name: string;
+  issued: string;
+  color: string;
+  found: string;
+  placements: string | null;
+  live_has_drawing: number;
+  live_at: number;
+};
+
+/**
+ * Approved cards, mixed by how many stickers they have: cards with all four
+ * come up most often, and cards with fewer sit between them (see PUBLIC_MIX).
+ * Among cards with the same number, the ones with a drawing come first, then newest.
+ */
 export async function listPublicCards(ctx: APIContext, limit = 12): Promise<PublicCard[]> {
   const n = Math.max(1, Math.min(PUBLIC_CARDS_MAX, Math.round(limit) || 12));
   // One list is kept, the longest anyone may ask for, and cut to length.
@@ -454,26 +476,34 @@ export async function listPublicCards(ctx: APIContext, limit = 12): Promise<Publ
     ctx,
     PUBLIC_CACHE_NAME,
     async () => {
-      const rows = await db(ctx)
-        .prepare(
-          `SELECT pid, live_name, issued, color, found, placements, live_has_drawing, live_at
-             FROM club_cards
-            WHERE live_at IS NOT NULL
-            ORDER BY found_count DESC, live_has_drawing DESC, live_at DESC
-            LIMIT ?`
+      const d = db(ctx);
+      // A pile for each number of stickers, each long enough to fill the list alone
+      // if the others run out.
+      const piles = (
+        await d.batch<PublicRow>(
+          PUBLIC_MIX_COUNTS.map((count) =>
+            d
+              .prepare(
+                `SELECT pid, live_name, issued, color, found, placements, live_has_drawing, live_at
+                   FROM club_cards
+                  WHERE live_at IS NOT NULL AND found_count = ?
+                  ORDER BY live_has_drawing DESC, live_at DESC
+                  LIMIT ?`
+              )
+              .bind(count, PUBLIC_CARDS_MAX)
+          )
         )
-        .bind(PUBLIC_CARDS_MAX)
-        .all<{
-          pid: string;
-          live_name: string;
-          issued: string;
-          color: string;
-          found: string;
-          placements: string | null;
-          live_has_drawing: number;
-          live_at: number;
-        }>();
-      return rows.results.map(
+      ).map((pile) => pile.results);
+      // Deal from the piles in turn. A pile that has run out misses its turn.
+      const rows: PublicRow[] = [];
+      let left = piles.reduce((sum, pile) => sum + pile.length, 0);
+      for (let turn = 0; rows.length < PUBLIC_CARDS_MAX && left > 0; turn++) {
+        const row = piles[PUBLIC_MIX_COUNTS.indexOf(PUBLIC_MIX[turn % PUBLIC_MIX.length]!)]!.shift();
+        if (!row) continue;
+        rows.push(row);
+        left--;
+      }
+      return rows.map(
         (row): PublicCard => ({
           pid: row.pid,
           name: row.live_name,
