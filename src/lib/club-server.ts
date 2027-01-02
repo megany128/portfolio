@@ -1,7 +1,7 @@
 /*
  * Sticker Club cards — server-side (D1, migrations/0013).
  *
- * A visitor's card is saved under their visitor cookie. What other visitors
+ * A visitor's card is saved under a cookie of its own (`mp_cid`). What other visitors
  * see is the last approved version of it (the `live_*` columns): a change to
  * the name or the drawing waits for review while the approved version stays
  * up, and a rejected card is shown to nobody.
@@ -24,7 +24,6 @@ import {
   invalidateSignatureCache,
   readVisitorId,
   rejectVisitor,
-  writeVisitorId,
 } from "./visitor-server";
 
 /* ------------------------------------------------------------------ */
@@ -231,6 +230,36 @@ async function needsReview(d: D1Database, card: Pick<CardInput, "name" | "drawin
 /*  The visitor's own card                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The cookie a visitor's card is kept under. It is the card's own, and secret:
+ * whoever sends it may change the card. The visitor cookie will not do. The
+ * earlier site gives a visitor a new one when they make a card there, and its
+ * ids are shown to everyone (the gallery lists them).
+ */
+const CLUB_ID_COOKIE = "mp_cid";
+const CLUB_ID_SECONDS = 60 * 60 * 24 * 365;
+
+function writeClubId(ctx: APIContext, id: string) {
+  ctx.cookies.set(CLUB_ID_COOKIE, id, {
+    path: "/",
+    maxAge: CLUB_ID_SECONDS,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: import.meta.env.PROD,
+  });
+}
+
+/**
+ * The id the visitor's card is kept under, and whether it came from the card's
+ * own cookie. Cards from before there was one are under the visitor cookie.
+ */
+function readClubId(ctx: APIContext): { id: string; own: boolean } | null {
+  const own = ctx.cookies.get(CLUB_ID_COOKIE)?.value;
+  if (own) return { id: own, own: true };
+  const earlier = readVisitorId(ctx);
+  return earlier ? { id: earlier, own: false } : null;
+}
+
 type OwnRow = { pid: string; status: ClubStatus; hash: string; live_hash: string | null; drawing?: string | null };
 
 export type SaveResult =
@@ -259,7 +288,8 @@ export async function saveCard(
   const d = db(ctx);
   const now = Date.now();
 
-  let id = readVisitorId(ctx);
+  const known = readClubId(ctx);
+  let id = known?.id ?? null;
   const existing = id
     ? await (
         input.keep
@@ -269,6 +299,9 @@ export async function saveCard(
         .bind(id)
         .first<OwnRow>()
     : null;
+  // A card from before it had a cookie of its own: it has one from now on, so a
+  // new visitor cookie does not leave the card behind.
+  if (existing && id && !known?.own) writeClubId(ctx, id);
 
   let card = input;
   if (input.keep) {
@@ -285,9 +318,10 @@ export async function saveCard(
 
   if (!existing) {
     if (!(await mayStart())) return { ok: false, reason: "limit" };
-    if (!id) {
+    // A new card is never kept under the visitor cookie's id (see CLUB_ID_COOKIE).
+    if (!id || !known?.own) {
       id = crypto.randomUUID();
-      writeVisitorId(ctx, id);
+      writeClubId(ctx, id);
     }
     const pid = newPid();
     const status: ClubStatus = review ? "pending" : "approved";
@@ -358,7 +392,7 @@ export async function saveCard(
 
 /** Where the visitor's own card stands, or null if they have none saved. */
 export async function getOwnCard(ctx: APIContext): Promise<{ pid: string; status: ClubStatus } | null> {
-  const id = readVisitorId(ctx);
+  const id = readClubId(ctx)?.id;
   if (!id) return null;
   return db(ctx)
     .prepare(`SELECT pid, status FROM club_cards WHERE id = ?`)
