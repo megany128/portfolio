@@ -24,7 +24,7 @@ export const GET: APIRoute = async (ctx) => {
  * POST — save the visitor's own Sticker Club card: `{ pid, status }`.
  * Body: `{ name, color, issued, drawing, found, placements }` as the Sticker
  * Club page keeps them. In place of `drawing`, `drawingMark` (its cardMark)
- * says "the drawing you already have"; 409 if that is not the one stored. The card is tied to the visitor cookie, which is set
+ * says "the drawing you already have"; 409 if that is not the one stored. The card is tied to a cookie of its own, which is set
  * here if the visitor has none yet. A changed name or drawing waits for
  * review before anyone else sees it.
  */

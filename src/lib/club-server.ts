@@ -1,7 +1,7 @@
 /*
  * Sticker Club cards — server-side (D1, migrations/0013).
  *
- * A visitor's card is saved under their visitor cookie. What other visitors
+ * A visitor's card is saved under a cookie of its own (`mp_cid`). What other visitors
  * see is the last approved version of it (the `live_*` columns): a change to
  * the name or the drawing waits for review while the approved version stays
  * up, and a rejected card is shown to nobody.
@@ -24,7 +24,6 @@ import {
   invalidateSignatureCache,
   readVisitorId,
   rejectVisitor,
-  writeVisitorId,
 } from "./visitor-server";
 
 /* ------------------------------------------------------------------ */
@@ -231,6 +230,36 @@ async function needsReview(d: D1Database, card: Pick<CardInput, "name" | "drawin
 /*  The visitor's own card                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The cookie a visitor's card is kept under. It is the card's own, and secret:
+ * whoever sends it may change the card. The visitor cookie will not do. The
+ * earlier site gives a visitor a new one when they make a card there, and its
+ * ids are shown to everyone (the gallery lists them).
+ */
+const CLUB_ID_COOKIE = "mp_cid";
+const CLUB_ID_SECONDS = 60 * 60 * 24 * 365;
+
+function writeClubId(ctx: APIContext, id: string) {
+  ctx.cookies.set(CLUB_ID_COOKIE, id, {
+    path: "/",
+    maxAge: CLUB_ID_SECONDS,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: import.meta.env.PROD,
+  });
+}
+
+/**
+ * The id the visitor's card is kept under, and whether it came from the card's
+ * own cookie. Cards from before there was one are under the visitor cookie.
+ */
+function readClubId(ctx: APIContext): { id: string; own: boolean } | null {
+  const own = ctx.cookies.get(CLUB_ID_COOKIE)?.value;
+  if (own) return { id: own, own: true };
+  const earlier = readVisitorId(ctx);
+  return earlier ? { id: earlier, own: false } : null;
+}
+
 type OwnRow = { pid: string; status: ClubStatus; hash: string; live_hash: string | null; drawing?: string | null };
 
 export type SaveResult =
@@ -259,7 +288,8 @@ export async function saveCard(
   const d = db(ctx);
   const now = Date.now();
 
-  let id = readVisitorId(ctx);
+  const known = readClubId(ctx);
+  let id = known?.id ?? null;
   const existing = id
     ? await (
         input.keep
@@ -269,6 +299,9 @@ export async function saveCard(
         .bind(id)
         .first<OwnRow>()
     : null;
+  // A card from before it had a cookie of its own: it has one from now on, so a
+  // new visitor cookie does not leave the card behind.
+  if (existing && id && !known?.own) writeClubId(ctx, id);
 
   let card = input;
   if (input.keep) {
@@ -285,9 +318,10 @@ export async function saveCard(
 
   if (!existing) {
     if (!(await mayStart())) return { ok: false, reason: "limit" };
-    if (!id) {
+    // A new card is never kept under the visitor cookie's id (see CLUB_ID_COOKIE).
+    if (!id || !known?.own) {
       id = crypto.randomUUID();
-      writeVisitorId(ctx, id);
+      writeClubId(ctx, id);
     }
     const pid = newPid();
     const status: ClubStatus = review ? "pending" : "approved";
@@ -358,7 +392,7 @@ export async function saveCard(
 
 /** Where the visitor's own card stands, or null if they have none saved. */
 export async function getOwnCard(ctx: APIContext): Promise<{ pid: string; status: ClubStatus } | null> {
-  const id = readVisitorId(ctx);
+  const id = readClubId(ctx)?.id;
   if (!id) return null;
   return db(ctx)
     .prepare(`SELECT pid, status FROM club_cards WHERE id = ?`)
@@ -412,7 +446,29 @@ const PUBLIC_CACHE_NAME = "club-cards";
 /** What the drawing of one approved version is kept under at the edge. */
 export const drawingCacheId = (pid: string, version: number | string) => `club:${pid}:${version}`;
 
-/** Approved cards: the ones with the most stickers first, then the ones with a drawing, then newest. */
+/**
+ * Whose turn it is in the public list, by how many stickers the card has. Two
+ * places in five go to cards with all four; the rest are shared out evenly.
+ */
+const PUBLIC_MIX = [4, 3, 4, 2, 1] as const;
+const PUBLIC_MIX_COUNTS = [...new Set<number>(PUBLIC_MIX)];
+
+type PublicRow = {
+  pid: string;
+  live_name: string;
+  issued: string;
+  color: string;
+  found: string;
+  placements: string | null;
+  live_has_drawing: number;
+  live_at: number;
+};
+
+/**
+ * Approved cards, mixed by how many stickers they have: cards with all four
+ * come up most often, and cards with fewer sit between them (see PUBLIC_MIX).
+ * Among cards with the same number, the ones with a drawing come first, then newest.
+ */
 export async function listPublicCards(ctx: APIContext, limit = 12): Promise<PublicCard[]> {
   const n = Math.max(1, Math.min(PUBLIC_CARDS_MAX, Math.round(limit) || 12));
   // One list is kept, the longest anyone may ask for, and cut to length.
@@ -420,26 +476,34 @@ export async function listPublicCards(ctx: APIContext, limit = 12): Promise<Publ
     ctx,
     PUBLIC_CACHE_NAME,
     async () => {
-      const rows = await db(ctx)
-        .prepare(
-          `SELECT pid, live_name, issued, color, found, placements, live_has_drawing, live_at
-             FROM club_cards
-            WHERE live_at IS NOT NULL
-            ORDER BY found_count DESC, live_has_drawing DESC, live_at DESC
-            LIMIT ?`
+      const d = db(ctx);
+      // A pile for each number of stickers, each long enough to fill the list alone
+      // if the others run out.
+      const piles = (
+        await d.batch<PublicRow>(
+          PUBLIC_MIX_COUNTS.map((count) =>
+            d
+              .prepare(
+                `SELECT pid, live_name, issued, color, found, placements, live_has_drawing, live_at
+                   FROM club_cards
+                  WHERE live_at IS NOT NULL AND found_count = ?
+                  ORDER BY live_has_drawing DESC, live_at DESC
+                  LIMIT ?`
+              )
+              .bind(count, PUBLIC_CARDS_MAX)
+          )
         )
-        .bind(PUBLIC_CARDS_MAX)
-        .all<{
-          pid: string;
-          live_name: string;
-          issued: string;
-          color: string;
-          found: string;
-          placements: string | null;
-          live_has_drawing: number;
-          live_at: number;
-        }>();
-      return rows.results.map(
+      ).map((pile) => pile.results);
+      // Deal from the piles in turn. A pile that has run out misses its turn.
+      const rows: PublicRow[] = [];
+      let left = piles.reduce((sum, pile) => sum + pile.length, 0);
+      for (let turn = 0; rows.length < PUBLIC_CARDS_MAX && left > 0; turn++) {
+        const row = piles[PUBLIC_MIX_COUNTS.indexOf(PUBLIC_MIX[turn % PUBLIC_MIX.length]!)]!.shift();
+        if (!row) continue;
+        rows.push(row);
+        left--;
+      }
+      return rows.map(
         (row): PublicCard => ({
           pid: row.pid,
           name: row.live_name,
